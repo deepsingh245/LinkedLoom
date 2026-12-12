@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { Routes } from "@/lib/routes";
+import { APPROVAL_PROMISE, AUTOPILOT_AVAILABLE } from "@/lib/marketing";
 import { Reveal } from "./Reveal";
 
 const FAQS: { q: string; a: React.ReactNode }[] = [
   {
     q: "Will LinkedLoom post without asking me?",
-    a: "Not unless you turn that on. Every persona starts with manual approval. Auto-publish is a per-persona setting that stays off until you enable it and confirm, and the stop switch still overrides it.",
+    a: "Not unless you turn that on. Every persona starts with manual approval. Auto-publish is a per-persona setting that stays off until you enable it and confirm. Stop all prevents Autopilot from researching or scheduling anything new; posts already scheduled stay queued until you unschedule them.",
   },
   {
     q: "Which platforms does it support?",
@@ -22,7 +23,9 @@ const FAQS: { q: string; a: React.ReactNode }[] = [
   },
   {
     q: "What does “early access” mean?",
-    a: "Autopilot is new and still being rolled out. The AI writer, LinkedIn previews, calendar and analytics are available as soon as you create an account.",
+    a: AUTOPILOT_AVAILABLE
+      ? "Autopilot is new and still being refined, and every new account can use it. The AI writer, LinkedIn previews, calendar and analytics are available as soon as you create an account."
+      : "Autopilot is new and still being rolled out, and it isn't open to new accounts yet. The AI writer, LinkedIn previews, calendar and analytics are available as soon as you create an account.",
   },
   {
     q: "What happens to my data?",
@@ -48,7 +51,7 @@ export function Faq() {
             Questions, answered.
           </h2>
           <p className="mt-4 text-[16px] leading-relaxed text-muted-foreground">
-            Anything else? Create an account and look around. Nothing is published unless you approve it.
+            Anything else? Create an account and look around. {APPROVAL_PROMISE}
           </p>
           <Link
             href={Routes.REGISTER}

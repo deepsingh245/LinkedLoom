@@ -51,13 +51,13 @@ export function SchedulePostDialog({
     const [hour, setHour] = useState<string>(
         defaultDate ? defaultDate.getHours().toString().padStart(2, '0') : "09"
     );
-    const [minute, setMinute] = useState<string>(
-        defaultDate ? (Math.round(defaultDate.getMinutes() / 5) * 5).toString().padStart(2, '0') : "00"
-    );
+    // Keep the post's exact minute when rescheduling (rounding 58 up gave "60", which isn't a valid option).
+    const initialMinute = defaultDate ? defaultDate.getMinutes().toString().padStart(2, '0') : "00";
+    const [minute, setMinute] = useState<string>(initialMinute);
     const [connectingId, setConnectingId] = useState<string | null>(null);
 
     const hours = Array.from({ length: 24 }, (_, i) => i.toString().padStart(2, '0'));
-    const minutes = Array.from({ length: 12 }, (_, i) => (i * 5).toString().padStart(2, '0'));
+    const minutes = Array.from(new Set([...Array.from({ length: 12 }, (_, i) => (i * 5).toString().padStart(2, '0')), initialMinute])).sort();
 
     const finalDate = useMemo(() => {
         if (!date) return undefined;
@@ -80,7 +80,7 @@ export function SchedulePostDialog({
             {
                 onSuccess: () => {
                     onOpenChange(false);
-                    // Show the user their scheduled post in the Content Library queue.
+                    // Show the user their scheduled post in Posts (Scheduled tab).
                     router.push(`${Routes.SCHEDULE}?tab=scheduled`);
                 },
             }

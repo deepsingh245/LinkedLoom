@@ -5,48 +5,64 @@ import { PersonaMock } from "./mockups/PersonaMock";
 import { QueueMock } from "./mockups/QueueMock";
 import { SourcesMock } from "./mockups/SourcesMock";
 
-const BLOCKS = [
+// One walkthrough of Autopilot. Product terms (persona, approval inbox, posting windows) are introduced at the step where they matter.
+const STEPS = [
   {
-    eyebrow: "Set up once",
-    title: "Give each persona a brief, a reading list and a budget.",
-    text: "Describe who the persona is, who it writes for and the tone to use. Add the RSS feeds and sites it should follow, topics to avoid, and how often it researches.",
+    step: "Choose what to cover",
+    title: "Set up a persona: who it writes as and what it reads.",
+    text: "A persona is a writing voice with a brief: its role, the audience it writes for and the tone to use. Give it the topics to cover and avoid, the RSS feeds and sites to follow, how often to research, and a monthly credit limit.",
     points: ["Role, audience, tone and topics", "RSS feeds and websites to follow", "Research schedule and a monthly credit limit"],
     mock: <PersonaMock />,
   },
   {
-    eyebrow: "Sourced, not invented",
-    title: "Every draft shows where its facts came from.",
-    text: "Drafts arrive with their sources and the time each one was fetched. Stale links are left out, and ideas too close to something you've already posted are skipped.",
+    step: "Review sourced drafts",
+    title: "Drafts wait in your approval inbox, with their sources.",
+    text: "Autopilot reads your sources, leaves out stale links and skips ideas too close to something you've already posted. Each draft shows the sources behind it and when they were fetched. Edit it, approve it or reject it.",
     points: ["Links and fetch times on every draft", "Minimum number of sources per draft", "Near-duplicates filtered out"],
     mock: <SourcesMock />,
   },
   {
-    eyebrow: "Approve and it's scheduled",
-    title: "One click puts a post in the next free slot.",
-    text: "Approved drafts land in your posting windows on the calendar and go to LinkedIn exactly once. Pause a persona, or stop all Autopilot activity, whenever you need to.",
-    points: ["Your posting windows and time zone", "Published once, with a run log", "Pause one persona or stop everything"],
+    step: "Schedule approved posts",
+    title: "Approve a draft and it takes the next free slot.",
+    text: "Approved drafts go into the persona's posting windows on your calendar and are published to LinkedIn exactly once. You approve every draft by default; auto-publish is an opt-in you turn on per persona. Pause a persona, or use Stop all to halt research and approvals. Posts already scheduled stay queued until you unschedule them.",
+    points: ["Your posting windows and time zone", "Published once, with a run log", "Pause one persona, or stop all Autopilot"],
     mock: <QueueMock />,
   },
 ] as const;
 
 export function AutopilotSection() {
   return (
-    <section id="how-it-works" aria-labelledby="how-heading" className="scroll-mt-20">
+    <section id="how-it-works" aria-labelledby="how-heading" className="scroll-mt-20 border-t border-border">
+      {/* Old links to /#autopilot land here too. */}
+      <span id="autopilot" className="block scroll-mt-20" aria-hidden="true" />
       <div className="mx-auto w-full max-w-[1200px] px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
         <Reveal className="max-w-2xl">
-          <p className="text-[13px] font-medium text-teal-ink">How it works</p>
+          <p className="text-[13px] font-medium text-teal-ink">How Autopilot works</p>
           <h2 id="how-heading" className="mt-2 text-[28px] font-semibold leading-tight sm:text-[34px]">
-            A research desk for your LinkedIn, with you as the editor.
+            From your sources to a scheduled post, in three steps.
           </h2>
+          <p className="mt-4 max-w-[65ch] text-[16px] leading-relaxed text-muted-foreground">
+            Autopilot does the reading and the first draft. What gets posted, and when, stays your decision.
+          </p>
+          <ol className="mt-6 flex flex-wrap items-center gap-x-2 gap-y-2 text-[14px] font-medium" aria-label="Steps">
+            {STEPS.map((item, i) => (
+              <li key={item.step} className="flex items-center gap-2">
+                <span className="rounded-lg border border-border bg-card px-2.5 py-1">
+                  <span className="mr-1.5 font-mono text-[12px] text-muted-foreground">{i + 1}</span>{item.step}
+                </span>
+                {i < STEPS.length - 1 && <span aria-hidden="true" className="text-muted-foreground">→</span>}
+              </li>
+            ))}
+          </ol>
         </Reveal>
 
         <div className="mt-14 space-y-20 lg:mt-20 lg:space-y-28">
-          {BLOCKS.map((block, i) => (
+          {STEPS.map((block, i) => (
             <Reveal key={block.title}>
               <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-16">
                 <div className={cn("lg:col-span-5", i % 2 === 1 && "lg:order-2")}>
                   <p className="font-mono text-[12px] text-muted-foreground">
-                    {String(i + 1).padStart(2, "0")} · {block.eyebrow}
+                    Step {i + 1} · {block.step}
                   </p>
                   <h3 className="mt-3 text-[22px] font-semibold leading-snug sm:text-[26px]">{block.title}</h3>
                   <p className="mt-4 max-w-[65ch] text-[16px] leading-relaxed text-muted-foreground">{block.text}</p>

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Routes } from "@/lib/routes";
+import { START_FREE_PROMISE } from "@/lib/marketing";
 import { Reveal } from "./Reveal";
 
 export function FinalCta() {
@@ -14,7 +15,7 @@ export function FinalCta() {
               Start with one persona and a few sources.
             </h2>
             <p className="mt-3 text-[16px] leading-relaxed text-muted-foreground">
-              You&apos;ll review the first drafts before anything goes out.
+              {START_FREE_PROMISE} Autopilot drafts wait for your review by default.
             </p>
           </div>
           <div className="flex flex-col gap-3 sm:flex-row">

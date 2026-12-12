@@ -31,7 +31,7 @@ export function AutoPublishDialog({ personaName, mode, open, busy, onOpenChange,
                     <DialogDescription>
                         {turningOn
                             ? "Drafts from this persona's research that pass fact-checking with a high quality score will be scheduled in its next free posting slot and published on your LinkedIn profile without your review."
-                            : "New drafts will wait for your approval again. Posts that are already scheduled stay scheduled – unschedule them in Drafts if you don't want them to go out."}
+                            : "New drafts will wait for your approval again. Posts that are already scheduled stay scheduled – unschedule them from the Scheduled tab of the drafts inbox if you don't want them to go out."}
                     </DialogDescription>
                 </DialogHeader>
 
@@ -39,7 +39,7 @@ export function AutoPublishDialog({ personaName, mode, open, busy, onOpenChange,
                     <div className="space-y-3 text-xs leading-relaxed text-[#5f6b72]">
                         <ul className="list-disc space-y-1 pl-5">
                             <li>Only LinkedIn, only research drafts (never demos), only drafts that meet the quality bar. The rest still wait for review.</li>
-                            <li>Scheduled posts show in Drafts and your calendar. You can edit or unschedule them until they go out.</li>
+                            <li>Scheduled posts show in the drafts inbox (Scheduled tab) and your calendar. You can edit or unschedule them until they go out.</li>
                             <li>The Autopilot switch stops everything; pausing the persona stops new auto-scheduling.</li>
                         </ul>
                         <label className="flex items-start gap-2 rounded-lg border border-[#e2e6ea] bg-[#fafbfb] p-3 text-[#38434a]">

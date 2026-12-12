@@ -2,6 +2,7 @@ import { createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfi
 import { auth, db } from "../firebase";
 import { doc, getDoc, setDoc } from "firebase/firestore";
 import { Collections } from "./collections";
+import { authErrorCode } from "./auth-errors";
 
 const googleProvider = new GoogleAuthProvider();
 
@@ -20,8 +21,9 @@ export const registerWithEmailAndPassword = async (email: string, password: stri
             return userCredential.user;
         }
         return null;
-    } catch (error: any) {
-        console.error("Registration error:", error);
+    } catch (error: unknown) {
+        // Log the code only (e.g. auth/network-request-failed), never request data.
+        console.error("Registration error:", authErrorCode(error) ?? "unknown");
         throw error;
     }
 };
@@ -30,8 +32,9 @@ export const loginWithEmailAndPassword = async (email: string, password: string)
     try {
         const userCredential = await signInWithEmailAndPassword(auth, email, password);
         return userCredential.user;
-    } catch (error: any) {
-        console.error("Login error:", error);
+    } catch (error: unknown) {
+        // Log the code only (e.g. auth/network-request-failed), never request data.
+        console.error("Login error:", authErrorCode(error) ?? "unknown");
         throw error;
     }
 };
@@ -55,8 +58,9 @@ export const loginWithGoogle = async (): Promise<User | null> => {
         }
 
         return user;
-    } catch (error: any) {
-        console.error("Google login error:", error);
+    } catch (error: unknown) {
+        // Log the code only (e.g. auth/network-request-failed), never request data.
+        console.error("Google login error:", authErrorCode(error) ?? "unknown");
         throw error;
     }
 };
@@ -64,8 +68,9 @@ export const loginWithGoogle = async (): Promise<User | null> => {
 export const logout = async (): Promise<void> => {
     try {
         await auth.signOut();
-    } catch (error: any) {
-        console.error("Logout error:", error);
+    } catch (error: unknown) {
+        // Log the code only (e.g. auth/network-request-failed), never request data.
+        console.error("Logout error:", authErrorCode(error) ?? "unknown");
         throw error;
     }
 };

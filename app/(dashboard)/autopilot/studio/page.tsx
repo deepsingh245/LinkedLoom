@@ -35,9 +35,9 @@ export default function PersonaStudioPage() {
 
     return (
         <AutopilotSubpage
-            eyebrow={<><AudioLines className="h-3.5 w-3.5 text-[#357d72]" /> Autopilot / Persona Studio</>}
-            title="Persona Studio"
-            description="Shape each writing voice, then preview a sample before research turns it into a draft. Every draft still waits for your approval."
+            eyebrow={<><AudioLines className="h-3.5 w-3.5 text-[#357d72]" /> Autopilot / Writing voices</>}
+            title="Writing voices"
+            description="Every persona writes in its own voice: its role, audience, tone and guidance. Preview a sample post or create voice samples here; to change a voice, edit the persona. Every research draft still waits for your approval."
             actions={
                 canCreate ? (
                     <Button asChild className="h-9 rounded-lg bg-[#357d72] px-3 text-xs font-semibold text-white hover:bg-[#286c63]">
@@ -51,7 +51,7 @@ export default function PersonaStudioPage() {
             }
         >
 
-            <section aria-label="Persona studio summary" className="grid gap-3 sm:grid-cols-3">
+            <section aria-label="Writing voices summary" className="grid gap-3 sm:grid-cols-3">
                 <SummaryCard icon={<UsersRound className="h-4 w-4" />} label="Personas" value={isLoading ? "—" : `${visiblePersonas.length} / ${PERSONA_LIMITS.personasPerWorkspace}`} note={`${activeCount} active`} />
                 <SummaryCard icon={<AudioLines className="h-4 w-4" />} label="Voice profiles" value={isLoading ? "—" : String(visiblePersonas.length)} note="Identity, audience, tone and guidance" />
                 <SummaryCard icon={<FileCheck2 className="h-4 w-4" />} label="Approval policy" value="Manual by default" note="Auto-publish is opt-in per persona" />
@@ -164,10 +164,10 @@ function VoiceProfileCard({ persona, onPreview, onDemo }: { persona: Persona; on
                     <Sparkles className="h-3.5 w-3.5" /> Preview voice
                 </Button>
                 <Button onClick={onDemo} variant="outline" className="h-9 flex-1 rounded-lg border-[#dfe5e7] bg-white px-2 text-[11px] text-[#46525a] hover:bg-[#f7f9f9]">
-                    <Inbox className="h-3.5 w-3.5" /> Try a demo
+                    <Inbox className="h-3.5 w-3.5" /> Voice samples
                 </Button>
                 <Button asChild variant="outline" className="h-9 flex-1 rounded-lg border-[#dfe5e7] bg-white px-2 text-[11px] text-[#46525a] hover:bg-[#f7f9f9]">
-                    <Link href={`${Routes.AUTOPILOT}/${persona.id}`}>Edit profile <ArrowRight className="h-3.5 w-3.5" /></Link>
+                    <Link href={`${Routes.AUTOPILOT}/${persona.id}`}>Edit persona <ArrowRight className="h-3.5 w-3.5" /></Link>
                 </Button>
             </div>
         </Card>

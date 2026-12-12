@@ -3,11 +3,12 @@ import { Check } from "lucide-react";
 import { Wordmark } from "@/components/landing/Wordmark";
 import { ApprovalCardMock } from "@/components/landing/mockups/ApprovalCardMock";
 import { Routes } from "@/lib/routes";
+import { AUTOPILOT_ACCESS_LABEL } from "@/lib/marketing";
 
 const POINTS = [
   "Drafts arrive with the sources behind them",
-  "Nothing is published until you approve it",
-  "Pause or stop Autopilot at any time",
+  "You approve every Autopilot draft by default",
+  "Pause a persona or stop Autopilot at any time",
 ];
 
 export default function PublicLayout({
@@ -35,7 +36,7 @@ export default function PublicLayout({
 
             <aside className="hidden border-l border-border bg-teal-wash lg:flex lg:flex-col lg:justify-center lg:px-14 xl:px-20">
                 <div className="mx-auto w-full max-w-[460px]">
-                    <p className="text-[13px] font-medium text-teal-ink">AI Autopilot · Early access</p>
+                    <p className="text-[13px] font-medium text-teal-ink">AI Autopilot · {AUTOPILOT_ACCESS_LABEL}</p>
                     <p className="mt-2 text-[26px] font-semibold leading-tight tracking-[-0.025em]">
                         Research and first drafts, handled. The final say stays with you.
                     </p>

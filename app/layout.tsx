@@ -23,7 +23,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "LinkedLoom",
-  description: "Research, draft and schedule LinkedIn posts – published only when you approve them.",
+  description: "Research, draft and schedule LinkedIn posts. You approve every Autopilot draft by default.",
 };
 
 export default function RootLayout({

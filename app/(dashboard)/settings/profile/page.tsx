@@ -5,7 +5,8 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Button } from "@/components/ui/button"
-import { Check, Camera, Loader2, Globe, Pencil } from "lucide-react"
+import { AlertTriangle, Check, Camera, Loader2, Globe, Pencil } from "lucide-react"
+import { CONTACT_EMAIL } from "@/lib/contact"
 import { useAuth } from "@/components/providers/auth-provider"
 import { updateUserProfile } from "@/lib/firebase/user"
 import { dangerToast, successToast } from "@/lib/toast"
@@ -151,7 +152,7 @@ export default function ProfileSettingsPage() {
         <div className="space-y-6 text-foreground">
             <div>
                 <h1 className="text-[26px] font-semibold tracking-[-0.04em] text-[#20242b] mb-1 sm:text-[30px]">Profile</h1>
-                <p className="text-sm text-[#748087]">Manage your personal details and public profile information.</p>
+                <p className="text-sm text-[#748087]">Your photo and account details. Only you can see them: LinkedLoom has no public profile page and doesn&apos;t publish these details.</p>
             </div>
 
             <Card className="bg-card border-border rounded-2xl shadow-sm">
@@ -164,26 +165,31 @@ export default function ProfileSettingsPage() {
                                 initials
                             )}
                         </div>
-                        <button 
+                        <button
+                            type="button"
                             onClick={() => setIsEditModalOpen(true)}
-                            className="absolute bottom-0 right-0 w-8 h-8 bg-background border border-border rounded-full flex items-center justify-center text-primary hover:bg-accent transition-colors shadow-sm"
+                            aria-label="Change profile photo"
+                            className="absolute bottom-0 right-0 w-8 h-8 bg-background border border-border rounded-full flex items-center justify-center text-primary hover:bg-accent transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
-                            <Pencil className="w-3.5 h-3.5" />
+                            <Camera className="w-3.5 h-3.5" aria-hidden="true" />
                         </button>
                     </div>
                     <div className="flex-1 min-w-0">
-                        <h3 className="text-xl font-display font-semibold text-foreground truncate">{profile?.displayName || 'User'}</h3>
+                        <h2 className="text-xl font-display font-semibold text-foreground truncate">{profile?.displayName || 'User'}</h2>
                         <p className="text-muted-foreground text-sm mb-1 truncate">{profile?.jobTitle || 'No job title'} {profile?.company ? `at ${profile.company}` : ''}</p>
                         {profile?.bio && (
                             <p className="text-muted-foreground/80 text-xs italic max-w-lg line-clamp-2">{profile.bio}</p>
                         )}
+                        <Button type="button" variant="outline" size="sm" onClick={() => setIsEditModalOpen(true)} className="mt-3 h-8 rounded-lg px-3 text-xs">
+                            <Camera className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />Change photo
+                        </Button>
                     </div>
                 </CardContent>
             </Card>
 
             <Card className="bg-card border-border rounded-2xl shadow-sm">
                 <CardHeader className="flex flex-row items-center justify-between p-6 pb-4">
-                    <CardTitle className="text-base font-semibold text-foreground">Basic Information</CardTitle>
+                    <CardTitle className="text-base font-semibold text-foreground">Profile details</CardTitle>
                     {!isEditing ? (
                         <Button 
                             size="sm" 
@@ -192,7 +198,7 @@ export default function ProfileSettingsPage() {
                             className="flex items-center gap-1.5 border-border hover:border-primary/45 transition-colors font-semibold"
                         >
                             <Pencil className="w-3.5 h-3.5" />
-                            Edit Profile
+                            Edit details
                         </Button>
                     ) : (
                         <div className="flex gap-2">
@@ -264,34 +270,40 @@ export default function ProfileSettingsPage() {
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="bio" className="text-muted-foreground text-xs font-medium">Bio</Label>
-                        <Textarea 
+                        <Textarea
                             id="bio"
-                            value={formData.bio} 
+                            value={formData.bio}
                             onChange={handleChange}
                             disabled={!isEditing}
-                            className="bg-background border-border focus:border-primary shadow-none resize-none h-24 text-foreground disabled:opacity-70 disabled:cursor-not-allowed" 
+                            maxLength={300}
+                            aria-describedby="bio-hint"
+                            className="bg-background border-border focus:border-primary shadow-none resize-none h-24 text-foreground disabled:opacity-70 disabled:cursor-not-allowed"
                         />
-                        <p className="text-[11px] text-muted-foreground/75 font-medium">Shown on your public profile. Max 300 characters.</p>
+                        <p id="bio-hint" className="text-[11px] text-muted-foreground font-medium">Only you can see this. Up to 300 characters ({formData.bio.length}/300).</p>
                     </div>
                 </CardContent>
             </Card>
 
             <Card className="bg-card border-border rounded-2xl shadow-sm">
                 <CardHeader className="p-6 pb-4">
-                    <CardTitle className="text-base font-semibold text-foreground">Contact & Social</CardTitle>
+                    <CardTitle className="text-base font-semibold text-foreground">Contact details</CardTitle>
+                    <p className="text-xs text-muted-foreground">Only visible to you.</p>
                 </CardHeader>
                 <CardContent className="p-6 pt-0 space-y-4">
                      <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-2">
                             <Label htmlFor="email" className="text-muted-foreground text-xs font-medium">Email</Label>
-                            <Input 
+                            {/* Changing it here wouldn't change the sign-in email, so it's read-only. */}
+                            <Input
                                 id="email"
-                                value={formData.email} 
-                                onChange={handleChange}
-                                type="email" 
-                                disabled={!isEditing}
-                                className="bg-background border-border focus:border-primary shadow-none text-foreground disabled:opacity-70 disabled:cursor-not-allowed" 
+                                value={formData.email}
+                                type="email"
+                                readOnly
+                                disabled
+                                aria-describedby="email-hint"
+                                className="bg-background border-border focus:border-primary shadow-none text-foreground disabled:opacity-70 disabled:cursor-not-allowed"
                             />
+                            <p id="email-hint" className="text-[11px] text-muted-foreground">The email you sign in with. It can&apos;t be changed here.</p>
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="phone" className="text-muted-foreground text-xs font-medium">Phone</Label>
@@ -324,14 +336,15 @@ export default function ProfileSettingsPage() {
 
             <Card className="bg-destructive/5 border-destructive/20 rounded-2xl shadow-sm">
                 <CardHeader className="p-6 pb-2">
-                    <CardTitle className="text-base font-semibold text-destructive flex items-center">
-                        ⚠️ Danger Zone
+                    <CardTitle className="text-base font-semibold text-destructive flex items-center gap-2">
+                        <AlertTriangle className="h-4 w-4" aria-hidden="true" />Delete your account
                     </CardTitle>
                 </CardHeader>
                 <CardContent className="p-6 pt-2">
-                     <p className="text-muted-foreground text-sm mb-4">Once you delete your account, all data is permanently removed. This cannot be undone.</p>
-                     <Button variant="outline" size="sm" className="bg-transparent border-destructive/20 text-destructive hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30">
-                        Request Deletion of Account
+                     {/* Same process as the Privacy Policy: deletion is handled on request, not self-serve yet. */}
+                     <p className="text-muted-foreground text-sm mb-4">Account deletion isn&apos;t available in the app yet. Email us from your sign-in address and we&apos;ll delete your account and its data, as described in the Privacy Policy. Once it&apos;s done, it can&apos;t be undone.</p>
+                     <Button asChild variant="outline" size="sm" className="bg-transparent border-destructive/20 text-destructive hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30">
+                        <a href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Delete my LinkedLoom account")}`}>Email a deletion request</a>
                     </Button>
                 </CardContent>
             </Card>

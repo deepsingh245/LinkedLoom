@@ -474,30 +474,6 @@
   }
 }
 
-/* Lifecycle strip: one stage highlighted at a time, mirroring how a run moves through them. */
-@keyframes stage-active {
-  0%, 15% { opacity: 1; }
-  18%, 100% { opacity: 0; }
-}
-
-.lifecycle-stage::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  border: 1px solid color-mix(in srgb, var(--teal-ink) 45%, transparent);
-  background: var(--teal-wash);
-  opacity: 0;
-  z-index: -1;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .lifecycle-stage::before {
-    animation: stage-active 12s linear infinite;
-    animation-delay: calc(var(--stage) * 2s);
-  }
-}
-
 @layer utilities {
   /* Scrollbar Styles */
   ::-webkit-scrollbar { width: 4px; height: 4px; }

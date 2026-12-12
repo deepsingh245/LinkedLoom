@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Routes } from "@/lib/routes";
+import { AUTOPILOT_ACCESS_LABEL, START_FREE_PROMISE } from "@/lib/marketing";
 import { ApprovalCardMock } from "./mockups/ApprovalCardMock";
 
 export function Hero() {
@@ -12,7 +13,7 @@ export function Hero() {
           <p className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-2.5 py-1 text-[13px] font-medium">
             <span className="size-1.5 rounded-full bg-teal-ink" aria-hidden="true" />
             Autopilot
-            <span className="text-muted-foreground">· Early access</span>
+            <span className="text-muted-foreground">· {AUTOPILOT_ACCESS_LABEL}</span>
           </p>
 
           <h1 className="mt-6 text-[40px] font-semibold leading-[1.05] sm:text-[52px] lg:text-[58px]">
@@ -21,7 +22,7 @@ export function Hero() {
 
           <p className="mt-6 max-w-[34rem] text-[17px] leading-relaxed text-muted-foreground sm:text-[18px]">
             LinkedLoom follows the sources you choose, drafts posts in your voice with the links behind every
-            claim, and queues them on your calendar. Nothing is published until you approve it.
+            claim, and queues them on your calendar. You approve every Autopilot draft by default.
           </p>
 
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -35,6 +36,7 @@ export function Hero() {
               <a href="#how-it-works">See how it works</a>
             </Button>
           </div>
+          <p className="mt-3 max-w-[34rem] text-[13.5px] leading-relaxed text-muted-foreground">{START_FREE_PROMISE}</p>
 
           <ul className="mt-6 flex flex-wrap gap-x-3 gap-y-1 font-mono text-[12.5px] text-muted-foreground">
             <li>LinkedIn only</li>

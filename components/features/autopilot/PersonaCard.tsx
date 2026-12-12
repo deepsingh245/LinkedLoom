@@ -23,6 +23,7 @@ import {
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Routes } from "@/lib/routes"
+import { personaAutomation } from "@/lib/autopilot/review"
 import type { Persona, PersonaStatus } from "@/types/autopilot"
 import { useState } from "react"
 
@@ -34,6 +35,8 @@ const statusBadge: Record<PersonaStatus, { label: string; variant: "published" |
 
 interface PersonaCardProps {
     persona: Persona
+    /** Workspace switch (Stop all). When off, no persona researches whatever its own status. */
+    autopilotEnabled?: boolean
     busy?: boolean
     onStatusChange: (status: PersonaStatus) => void
     onDelete: () => void
@@ -44,15 +47,16 @@ interface PersonaCardProps {
     onApprovalMode?: () => void
 }
 
-export function PersonaCard({ persona, busy, onStatusChange, onDelete, onTest, onResearch, onDemo, onApprovalMode }: PersonaCardProps) {
+export function PersonaCard({ persona, autopilotEnabled = true, busy, onStatusChange, onDelete, onTest, onResearch, onDemo, onApprovalMode }: PersonaCardProps) {
     const [confirmDelete, setConfirmDelete] = useState(false)
     const badge = statusBadge[persona.status]
     const archived = persona.status === "archived"
     const windows = persona.publishing.postingWindows.map((w) => `${w.start}–${w.end}`).join(", ")
     const autoPublish = persona.publishing.approvalMode === "automatic"
+    const automation = personaAutomation(persona, autopilotEnabled, (date) => date.toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))
 
     return (
-        <Card className={`flex flex-col gap-4 rounded-xl border border-[#e2e6ea] bg-white p-4 shadow-none md:p-5 ${archived ? "opacity-65" : ""}`}>
+        <Card className={`flex flex-col gap-4 rounded-xl border border-border bg-card p-4 shadow-none md:p-5 ${archived ? "opacity-65" : ""}`}>
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                     <div className="flex items-center gap-2">
@@ -77,14 +81,14 @@ export function PersonaCard({ persona, busy, onStatusChange, onDelete, onTest, o
                         {persona.status === "active" && onResearch && (
                             <DropdownMenuItem onClick={onResearch}><Search className="mr-2 h-4 w-4" /> Run research</DropdownMenuItem>
                         )}
+                        {!archived && onTest && (
+                            <DropdownMenuItem onClick={onTest}><Sparkles className="mr-2 h-4 w-4" /> Preview voice</DropdownMenuItem>
+                        )}
                         {!archived && onDemo && (
-                            <DropdownMenuItem onClick={onDemo}><Inbox className="mr-2 h-4 w-4" /> Try a demo</DropdownMenuItem>
+                            <DropdownMenuItem onClick={onDemo}><Inbox className="mr-2 h-4 w-4" /> Create voice samples</DropdownMenuItem>
                         )}
                         {!archived && onApprovalMode && (
                             <DropdownMenuItem onClick={onApprovalMode}><Zap className="mr-2 h-4 w-4" /> {autoPublish ? "Turn off auto-publish" : "Turn on auto-publish…"}</DropdownMenuItem>
-                        )}
-                        {!archived && onTest && (
-                            <DropdownMenuItem onClick={onTest}><Sparkles className="mr-2 h-4 w-4" /> Test generate</DropdownMenuItem>
                         )}
                         {persona.status === "active" && (
                             <DropdownMenuItem onClick={() => onStatusChange("paused")}><Pause className="mr-2 h-4 w-4" /> Pause</DropdownMenuItem>
@@ -110,9 +114,13 @@ export function PersonaCard({ persona, busy, onStatusChange, onDelete, onTest, o
                 </DropdownMenu>
             </div>
 
+            <p className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs font-medium text-foreground">
+                {automation.research} · {automation.approval}
+            </p>
+
             <div className="flex flex-wrap gap-1.5">
                 {persona.research.topics.slice(0, 6).map((topic) => (
-                    <span key={topic} className="rounded-md border border-[#e7ecea] bg-[#f5f8f7] px-2 py-1 text-[10px] text-[#65736f]">
+                    <span key={topic} className="rounded-md border border-border bg-muted/50 px-2 py-1 text-[10px] text-muted-foreground">
                         {topic}
                     </span>
                 ))}
@@ -123,16 +131,9 @@ export function PersonaCard({ persona, busy, onStatusChange, onDelete, onTest, o
 
             <div className="mt-auto grid grid-cols-2 gap-2 text-xs text-muted-foreground">
                     <span>{persona.publishing.postsPerDay} post{persona.publishing.postsPerDay === 1 ? "" : "s"}/day · LinkedIn</span>
-                <span className="truncate text-right" title={persona.publishing.timezone}>{windows || "No posting window"}</span>
-                <span className="col-span-2">
-                    {persona.research.autoRun
-                        ? persona.nextRunAt
-                            ? `Auto research: next run ${persona.nextRunAt.toLocaleString()}`
-                            : "Auto research on · no run scheduled"
-                        : "Auto research off"}
-                </span>
-                {persona.lastRunStatus && <span className="col-span-2">Last run: {persona.lastRunStatus}</span>}
-                <span>{persona.ai.connectionId ? "Your AI key" : "LinkedLoom credits"} · {autoPublish ? "auto-publish" : "manual approval"}</span>
+                <span className="truncate text-right" title={persona.publishing.timezone}>{windows ? `${windows} · ${persona.publishing.timezone}` : "No posting window"}</span>
+                {persona.lastRunStatus && <span className="col-span-2">Last research run: {persona.lastRunStatus}</span>}
+                <span>{persona.ai.connectionId ? "Uses your AI key" : "Uses LinkedLoom credits"}</span>
                 <span className="text-right">v{persona.version}</span>
             </div>
 

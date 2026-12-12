@@ -57,14 +57,14 @@ export function isOverdue(post: Pick<Post, "status" | "scheduledFor" | "nextAtte
 export const statusMetaFor = (post: Pick<Post, "status" | "scheduledFor" | "nextAttemptAt">, now = Date.now()) =>
     isOverdue(post, now) ? { label: "Overdue", tone: "warning" as StatusTone } : statusMeta(post.status);
 
-/** Tailwind classes for a small status pill. */
+/** Tailwind classes for a small status pill (readable in light and dark themes; the label carries the meaning). */
 export const statusPillClass = (tone: StatusTone) =>
     ({
-        draft: "border-amber-500/20 bg-amber-500/10 text-amber-700",
-        scheduled: "border-blue-500/20 bg-blue-500/10 text-blue-700",
-        published: "border-emerald-500/20 bg-emerald-500/10 text-emerald-700",
-        warning: "border-orange-500/25 bg-orange-500/10 text-orange-700",
-        danger: "border-red-500/25 bg-red-500/10 text-red-700",
+        draft: "border-amber-500/25 bg-amber-500/10 text-amber-800 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-200",
+        scheduled: "border-blue-500/25 bg-blue-500/10 text-blue-800 dark:border-blue-400/30 dark:bg-blue-400/10 dark:text-blue-200",
+        published: "border-emerald-500/25 bg-emerald-500/10 text-emerald-800 dark:border-emerald-400/30 dark:bg-emerald-400/10 dark:text-emerald-200",
+        warning: "border-orange-500/30 bg-orange-500/10 text-orange-800 dark:border-orange-400/35 dark:bg-orange-400/10 dark:text-orange-200",
+        danger: "border-red-500/30 bg-red-500/10 text-red-800 dark:border-red-400/35 dark:bg-red-400/10 dark:text-red-200",
     })[tone];
 
 export const isAutopilotPost = (post: Pick<Post, "source">) => post.source === "autopilot";

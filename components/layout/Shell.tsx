@@ -6,34 +6,18 @@ import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Sidebar } from "./Sidebar";
 import { LogoutButton } from "@/components/layout/LogoutButton";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { Routes } from "@/lib/routes";
-import { BarChart3, Bot, CalendarDays, LayoutDashboard, Menu, Moon, PenTool, Sun } from "lucide-react";
+import { Bot, CalendarDays, FileText, LayoutDashboard, Menu, Moon, PenTool, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useAuth } from "@/components/providers/auth-provider";
 import { updateUserProfile } from "@/lib/firebase/user";
 import type { UserPreferences } from "@/types";
 import { applyDisplayPreferences, mergePreferences } from "@/lib/preferences";
+import { NAV_LABELS, SETTINGS_SECTIONS, breadcrumbFor } from "@/lib/navigation";
 
 const AUTOPILOT_ENABLED = process.env.NEXT_PUBLIC_AUTOPILOT_ENABLED === "true";
-
-const routeNames: Array<[string, string]> = [
-    [Routes.SETTINGS_BILLING, "Settings & Billing"],
-    [Routes.SETTINGS_PREFERENCES, "Preferences"],
-    [Routes.SETTINGS_CONNECTIONS, "Connections & Integrations"],
-    [Routes.SETTINGS_PROFILE, "Profile"],
-    [Routes.AUTOPILOT_NEW, "New pipeline"],
-    [Routes.AUTOPILOT_STUDIO, "Persona Studio"],
-    [Routes.AUTOPILOT_CREDITS, "Autopilot credits"],
-    [Routes.AUTOPILOT_AI, "AI keys"],
-    [Routes.AUTOPILOT, "Autopilot"],
-    [Routes.CREATE_POST, "Content Studio"],
-    [Routes.SCHEDULE, "Content Library"],
-    [Routes.CALENDAR, "Calendar & Queue"],
-    [Routes.ANALYTICS, "Analytics"],
-    [Routes.DASHBOARD, "Overview"],
-];
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
     const [open, setOpen] = useState(false);
@@ -41,9 +25,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     const { resolvedTheme, setTheme } = useTheme();
     const { profile } = useAuth();
     const isSettings = pathname.startsWith("/settings");
-    const currentPage = routeNames.find(([route]) => pathname === route || (route !== Routes.DASHBOARD && pathname.startsWith(`${route}/`)))?.[1] ?? "Workspace";
+    const crumb = breadcrumbFor(pathname);
 
-    useEffect(() => setOpen(false), [pathname]);
+    // Close the mobile menu after navigating (adjusting state during render instead of in an effect).
+    const [lastPath, setLastPath] = useState(pathname);
+    if (pathname !== lastPath) {
+        setLastPath(pathname);
+        setOpen(false);
+    }
     useEffect(() => {
         const savedTheme = profile?.preferences?.theme;
         if (savedTheme) setTheme(savedTheme);
@@ -76,16 +65,25 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                                 </Button>
                             </SheetTrigger>
                             <SheetContent side="left" className="w-[260px] border-border bg-card p-0">
+                                <SheetTitle className="sr-only">Navigation</SheetTitle>
                                 <Sidebar className="w-full border-r-0" />
                             </SheetContent>
                         </Sheet>
 
-                        <Link href={Routes.DASHBOARD} aria-label="LinkedLoom overview" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#357d72] text-sm font-bold text-white sm:hidden">L</Link>
-                        <div className="flex min-w-0 items-center gap-2 text-xs">
-                            <span className="hidden text-muted-foreground sm:inline">Workspace</span>
-                            <span className="hidden text-muted-foreground/50 sm:inline">/</span>
-                            <span className="truncate font-semibold text-foreground">{currentPage}</span>
-                        </div>
+                        <Link href={Routes.DASHBOARD} aria-label="LinkedLoom, go to Overview" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground sm:hidden">L</Link>
+                        <nav aria-label="Breadcrumb" className="min-w-0 text-xs">
+                            <ol className="flex min-w-0 items-center gap-2">
+                                {crumb.page ? (
+                                    <>
+                                        <li className="hidden sm:block"><Link href={crumb.sectionHref ?? Routes.DASHBOARD} className="text-muted-foreground hover:text-foreground hover:underline">{crumb.section}</Link></li>
+                                        <li className="hidden text-muted-foreground/60 sm:block" aria-hidden="true">/</li>
+                                        <li className="truncate font-semibold text-foreground" aria-current="page">{crumb.page}</li>
+                                    </>
+                                ) : (
+                                    <li className="truncate font-semibold text-foreground" aria-current="page">{crumb.section}</li>
+                                )}
+                            </ol>
+                        </nav>
                     </div>
                     <div className="flex shrink-0 items-center gap-2.5">
                         <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label={`Switch to ${resolvedTheme === "dark" ? "light" : "dark"} theme`} title={`Switch to ${resolvedTheme === "dark" ? "light" : "dark"} theme`} className="h-9 w-9 rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground">
@@ -97,7 +95,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 </header>
 
                 <main className={cn("min-h-0 flex-1 overflow-y-auto px-3 pb-24 pt-4 md:px-6 md:pt-6 lg:pb-6", isSettings && "px-4 py-6 md:px-8 md:py-8")}>
-                    {isSettings ? <div className="mx-auto w-full max-w-4xl">{children}</div> : children}
+                    {isSettings ? (
+                        <div className="mx-auto w-full max-w-4xl space-y-6">
+                            <SettingsNavigation />
+                            {children}
+                        </div>
+                    ) : children}
                 </main>
 
                 <MobileNavigation />
@@ -106,14 +109,41 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     );
 }
 
+/** Profile, Preferences, Connections and Billing are one Settings area; each keeps its own URL. */
+function SettingsNavigation() {
+    const pathname = usePathname();
+    return (
+        <nav aria-label="Settings sections" className="flex max-w-full gap-1 overflow-x-auto rounded-xl border border-border bg-card p-1">
+            {SETTINGS_SECTIONS.map((section) => {
+                const active = pathname === section.href || pathname.startsWith(`${section.href}/`);
+                return (
+                    <Link
+                        key={section.href}
+                        href={section.href}
+                        aria-current={active ? "page" : undefined}
+                        className={cn(
+                            "flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                            active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                        )}
+                    >
+                        {section.label}
+                        {"note" in section && <span className={cn("rounded-full px-1.5 text-[10px] font-medium", active ? "bg-primary-foreground/20" : "bg-muted")}>{section.note}</span>}
+                    </Link>
+                );
+            })}
+        </nav>
+    );
+}
+
 function MobileNavigation() {
     const pathname = usePathname();
+    // Daily destinations; Analytics and Settings stay one tap away in the menu.
     const items = [
-        { label: "Home", href: Routes.DASHBOARD, icon: LayoutDashboard },
+        { label: NAV_LABELS.overview, href: Routes.DASHBOARD, icon: LayoutDashboard },
         { label: "Create", href: Routes.CREATE_POST, icon: PenTool },
-        { label: "Calendar", href: Routes.CALENDAR, icon: CalendarDays },
-        { label: "Analytics", href: Routes.ANALYTICS, icon: BarChart3 },
-        ...(AUTOPILOT_ENABLED ? [{ label: "Autopilot", href: Routes.AUTOPILOT, icon: Bot }] : []),
+        { label: NAV_LABELS.posts, href: Routes.SCHEDULE, icon: FileText },
+        { label: NAV_LABELS.calendar, href: Routes.CALENDAR, icon: CalendarDays },
+        ...(AUTOPILOT_ENABLED ? [{ label: NAV_LABELS.autopilot, href: Routes.AUTOPILOT, icon: Bot }] : []),
     ];
 
     return (
@@ -121,8 +151,8 @@ function MobileNavigation() {
             {items.map(({ label, href, icon: Icon }) => {
                 const active = pathname === href || (href !== Routes.DASHBOARD && pathname.startsWith(`${href}/`));
                 return (
-                    <Link key={href} href={href} aria-current={active ? "page" : undefined} className={cn("flex min-h-12 flex-col items-center justify-center gap-1 rounded-lg text-[9px] font-medium transition-colors", active ? "text-primary" : "text-muted-foreground hover:text-primary")}>
-                        <Icon className="h-[18px] w-[18px]" />
+                    <Link key={href} href={href} aria-current={active ? "page" : undefined} className={cn("flex min-h-12 flex-col items-center justify-center gap-1 rounded-lg text-[10px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", active ? "text-primary" : "text-muted-foreground hover:text-primary")}>
+                        <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
                         <span>{label}</span>
                     </Link>
                 );

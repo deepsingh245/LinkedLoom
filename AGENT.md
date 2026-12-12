@@ -1042,6 +1042,14 @@ The `AuthProvider` uses a Firestore `onSnapshot` (real-time push listener) for t
 
 ---
 
+## 17. UX pass (Dec 2026) – where things live now
+
+- **Shared rules (tested, `npm test` / `npm run test:tz`):** `lib/posts/counts.ts` (one bucket per post: drafts / scheduled / published / attention; "this week" by publish date; per-post engagement where `null` = not reported), `lib/posts/editor-rules.ts` (Content Studio save/schedule/publish rules), `lib/autopilot/review.ts` (inbox buckets – voice samples (`demo: true`) never count as drafts to review; next-step logic; persona automation wording), `lib/calendar/dates.ts` (`yyyy-mm-dd` day keys passed as `?date=`; never `new Date("yyyy-mm-dd")`), `lib/firebase/auth-errors.ts` (friendly Firebase Auth messages). Root `vitest.config.mts` covers `lib/**/*.test.ts` only.
+- **Names** come from `lib/navigation.ts` (sidebar, mobile nav, breadcrumbs). Content Library → **Posts** (`/schedule`, tabs via `?tab=drafts|scheduled|published|attention`), Calendar & Queue → **Calendar** (`/calendar?date=`), Persona Studio → **Writing voices** (`/autopilot/studio`). Settings = Profile / Preferences / Connections / Billing tabs (`SETTINGS_SECTIONS`). "New pipeline" CTA removed (it was New persona).
+- **Autopilot page:** next-step card, then the drafts inbox (`DraftsPanel` list + `DraftReview` sheet, deep link `?review=<contentId>`, tab `?inbox=`), then personas (`#personas`), company context, research history. `KillSwitch` copy matches the backend: Stop all blocks research and approvals; already-scheduled posts still publish unless unscheduled.
+- **Content Studio:** editor first; `?date=yyyy-mm-dd` opens the schedule panel; editing a post never creates a duplicate (`persistPost`); Publish now saves first, then uses the `publishNow` callable.
+- **Public copy** lives in `lib/marketing.ts` (Start free promise, approval and Stop all wording). `NEXT_PUBLIC_HIDE_DEV_TOOLS=true` hides the Next dev badge and query devtools on a shared dev server.
+
 *This file was generated from a full codebase audit on 2026-05-23. Last updated 2026-10-15 (AI Autopilot section added; earlier: 2026-05-27 TanStack Query v5 migration).*
 *Update this file whenever you add new routes, components, environment variables, or Cloud Functions.*
 

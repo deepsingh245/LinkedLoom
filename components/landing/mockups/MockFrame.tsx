@@ -26,11 +26,12 @@ export function MockFrame({
     >
       <div aria-hidden="true" className="flex items-center justify-between border-b border-border px-4 py-2.5">
         <span className="text-[13px] font-medium">{title}</span>
-        <span className="rounded-md border border-border px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
-          Example
+        <span className="rounded-md border border-teal-ink/30 bg-teal-wash px-1.5 py-0.5 font-mono text-[11px] font-medium text-teal-ink">
+          Example · read-only
         </span>
       </div>
-      <div aria-hidden="true">{children}</div>
+      {/* inert: nothing in an example can take focus or be clicked, even if a control slips in. */}
+      <div aria-hidden="true" inert>{children}</div>
     </figure>
   );
 }

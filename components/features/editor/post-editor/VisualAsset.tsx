@@ -3,7 +3,6 @@ import { Sparkles, Wand2, RefreshCw, X, Upload, Image as ImageIcon } from "lucid
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { Card } from "@/components/ui/card"
 
 interface VisualAssetProps {
     imagePrompt: string
@@ -39,10 +38,10 @@ export function VisualAsset({
     handleGenerateImage,
 }: VisualAssetProps) {
     return (
-        <Card className="animate-in fade-in slide-in-from-top-2 duration-300 rounded-xl border border-[#e2e6ea] bg-white p-4 shadow-none md:p-5">
+        <div className="animate-in fade-in slide-in-from-top-2 duration-300 rounded-lg border border-border p-4">
             <h3 className="mb-4 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.13em] text-[#7c878e]">
                 <Sparkles className="h-3.5 w-3.5 text-[#357d72]" />
-                Visual Asset
+                Generate an image with AI
             </h3>
             
             <div className="mb-3.5">
@@ -145,6 +144,6 @@ export function VisualAsset({
                     </Button>
                 </div>
             )}
-        </Card>
+        </div>
     )
 }

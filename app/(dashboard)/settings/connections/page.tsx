@@ -41,10 +41,7 @@ export default function ConnectionsPage() {
         <div className="mx-auto w-full max-w-[1120px] space-y-7 pb-6">
             <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div>
-                    <div className="mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.13em] text-[#77838a]">
-                        <Unplug className="h-3.5 w-3.5" /> Workspace settings
-                    </div>
-                    <h1 className="text-[26px] font-semibold tracking-[-0.04em] text-[#20242b] sm:text-[30px]">Connections &amp; Integrations</h1>
+                    <h1 className="text-[26px] font-semibold tracking-[-0.04em] text-[#20242b] sm:text-[30px]">Connections</h1>
                     <p className="mt-2 max-w-[620px] text-sm leading-6 text-[#68737b]">
                         Connect the accounts you publish to and keep track of the services available to your workspace.
                     </p>

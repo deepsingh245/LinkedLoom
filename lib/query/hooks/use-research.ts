@@ -113,7 +113,7 @@ export function useExportContentToDraft(userId?: string) {
       invalidate();
       // The new post shows up in the normal drafts list.
       if (userId) queryClient.invalidateQueries({ queryKey: queryKeys.posts.all(userId) });
-      successToast('Saved to your drafts. Edit and schedule it from Create Post or Content Library.');
+      successToast('Saved to Posts as a draft. Edit and schedule it from Posts.');
     },
     onError: (error) => {
       dangerToast(callableErrorMessage(error, 'Failed to save to your drafts.'));
@@ -164,7 +164,11 @@ export function useApproveContent(userId?: string) {
       api.firebaseService.approveContent(contentId, scheduledFor),
     onSuccess: (result) => {
       invalidate();
-      successToast(`${result.rescheduled ? 'Rescheduled' : 'Scheduled'} for ${new Date(result.scheduledFor).toLocaleString()}.`);
+      // The confirmed slot from the server, which can differ from the earlier preview if another post took it.
+      const when = new Date(result.scheduledFor).toLocaleString(undefined, {
+        weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZoneName: 'short',
+      });
+      successToast(`${result.rescheduled ? 'Rescheduled' : 'Scheduled'} on LinkedIn for ${when}.`);
     },
     onError: (error) => dangerToast(callableErrorMessage(error, 'Could not schedule the post.')),
   });

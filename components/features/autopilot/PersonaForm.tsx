@@ -262,8 +262,8 @@ export function PersonaForm({ defaultValues, submitLabel, onSubmit, onCancel, di
                             <div className="flex items-start gap-3 rounded-xl border border-border bg-accent/40 p-4 text-sm">
                                 <Lock className="mt-0.5 h-4 w-4 text-muted-foreground" />
                                 <div>
-                                    <p className="font-medium text-foreground">Manual approval</p>
-                                    <p className="text-muted-foreground">Every draft waits for your approval before it&apos;s scheduled. Automatic publishing will be an explicit opt-in later.</p>
+                                    <p className="font-medium text-foreground">Approval required</p>
+                                    <p className="text-muted-foreground">Every draft waits for your approval before it&apos;s scheduled. After creating the persona you can turn on auto-publish from its menu on the Autopilot page; that asks you to confirm first.</p>
                                 </div>
                             </div>
                         </CardContent>

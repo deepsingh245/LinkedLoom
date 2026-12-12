@@ -1,5 +1,5 @@
 import * as React from "react"
-import { Wand2, RefreshCw, Upload, ChevronDown } from "lucide-react"
+import { Wand2, RefreshCw, ChevronDown } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
@@ -14,6 +14,8 @@ import { Slider } from "@/components/ui/slider"
 import { Card } from "@/components/ui/card"
 
 interface AIGenerationProps {
+    open: boolean
+    setOpen: (val: boolean) => void
     topic: string
     setTopic: (val: string) => void
     tone: string
@@ -27,14 +29,15 @@ interface AIGenerationProps {
     showAdvanced: boolean
     setShowAdvanced: (val: boolean) => void
     generating: boolean
+    /** True when the editor already has text that generating would replace. */
+    hasContent: boolean
     handleGenerate: () => void
-    onUploadClick: () => void
-    saving: boolean
-    showImageOptions: boolean
-    setShowImageOptions: (val: boolean) => void
 }
 
+/** Optional helper beside the editor. Its topic is only needed to generate; manual writing never needs it. */
 export function AIGeneration({
+    open,
+    setOpen,
     topic,
     setTopic,
     tone,
@@ -48,149 +51,128 @@ export function AIGeneration({
     showAdvanced,
     setShowAdvanced,
     generating,
+    hasContent,
     handleGenerate,
-    onUploadClick,
-    saving,
-    showImageOptions,
-    setShowImageOptions,
 }: AIGenerationProps) {
-    return (
-        <Card className="animate-fadeUp animation-delay-100 rounded-xl border border-[#e2e6ea] bg-white p-4 shadow-none md:p-5">
-            <h3 className="mb-4 text-[10px] font-semibold uppercase tracking-[0.13em] text-[#7c878e]">
-                AI writing assistant
-            </h3>
-            
-            <div className="mb-3.5">
-                <Label className="text-[12.5px] text-muted-foreground mb-1.5 block font-medium">Topic *</Label>
-                <Textarea
-                    value={topic}
-                    onChange={(e) => setTopic(e.target.value)}
-                    placeholder="e.g. Leading remote teams"
-                    className="w-full min-h-16 resize-none rounded-lg border border-[#dfe5e7] bg-white px-3 py-2.5 text-[13px] text-[#303a40] outline-none transition placeholder:text-[#a3adb2] focus:border-[#79a99e] focus:ring-2 focus:ring-[#357d72]/10"
-                />
-            </div>
-            
-            <div className="mb-3.5">
-                <Label className="text-[12.5px] text-muted-foreground mb-1.5 block font-medium">Tone</Label>
-                <Select value={tone} onValueChange={setTone}>
-                    <SelectTrigger className="h-10 w-full rounded-lg border border-[#dfe5e7] bg-white px-3 text-[12px] text-[#39434a] focus:ring-1 focus:ring-[#357d72]">
-                        <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent className="bg-card border-border text-foreground">
-                        <SelectItem value="professional">Professional</SelectItem>
-                        <SelectItem value="casual">Casual</SelectItem>
-                        <SelectItem value="viral">Viral / Hook-heavy</SelectItem>
-                        <SelectItem value="storytelling">Storytelling</SelectItem>
-                    </SelectContent>
-                </Select>
-            </div>
-            
-            <div className="mb-4.5">
-                <Label className="text-[12.5px] text-muted-foreground mb-3 font-medium flex justify-between items-center">
-                    <span>Post Length (chars)</span>
-                    <input
-                        type="number"
-                        min={100}
-                        max={3000}
-                        value={length[0]}
-                        onChange={(e) => {
-                            const val = Math.max(100, Math.min(3000, parseInt(e.target.value) || 100));
-                            setLength([val]);
-                        }}
-                        className="w-20 rounded-md border border-[#dfe5e7] bg-white px-2 py-0.5 text-right text-[12px] font-semibold text-[#39434a] focus:border-[#357d72] focus:outline-none"
-                    />
-                </Label>
-                <Slider
-                    value={length}
-                    onValueChange={setLength}
-                    min={100}
-                    max={3000}
-                    step={50}
-                    className="w-full"
-                />
-            </div>
+    const panelId = React.useId()
 
-            {/* Collapsible Advanced Options Toggle */}
-            <div className="mb-4">
-                <button
-                    type="button"
-                    onClick={() => setShowAdvanced(!showAdvanced)}
-                    className="flex items-center justify-between w-full text-[13px] font-semibold text-muted-foreground hover:text-foreground transition-all py-2 px-3 bg-accent/15 hover:bg-accent/30 border border-border/50 rounded-xl"
-                >
-                    <span>Advanced Options</span>
-                    <ChevronDown 
-                        className={`w-4 h-4 transition-transform duration-200 ${
-                            showAdvanced ? "rotate-180" : ""
-                        }`} 
-                    />
-                </button>
-                {showAdvanced && (
-                    <div className="mt-2 space-y-3.5 p-3.5 rounded-xl bg-accent/10 border border-border/40 animate-in fade-in duration-200">
-                        <div className="flex items-center justify-between">
-                            <div className="flex flex-col gap-0.5">
-                                <span className="text-[12.5px] font-medium text-foreground">Don't include emojis</span>
-                                <span className="text-[10.5px] text-muted-foreground leading-tight">Write in text only, with no icons.</span>
-                            </div>
-                            <button 
-                                type="button"
-                                onClick={() => setExcludeIcons(!excludeIcons)}
-                                className={`relative w-9 min-w-9 h-5 rounded-full transition-all duration-300 ${excludeIcons ? 'bg-primary' : 'bg-secondary border border-border'}`}
-                            >
-                                <div className={`absolute top-0.5 left-0.5 w-3.5 h-3.5 rounded-full bg-white transition-all duration-300 shadow-sm ${excludeIcons ? 'translate-x-4' : 'translate-x-0'}`} />
-                            </button>
+    return (
+        <Card className="rounded-xl border border-border bg-card shadow-none">
+            <button
+                type="button"
+                aria-expanded={open}
+                aria-controls={panelId}
+                onClick={() => setOpen(!open)}
+                className="flex w-full items-center justify-between gap-3 rounded-xl px-4 py-3.5 text-left transition hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:px-5"
+            >
+                <span className="flex items-center gap-3">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary"><Wand2 className="h-4 w-4" /></span>
+                    <span>
+                        <span className="block text-sm font-semibold text-foreground">Write with AI</span>
+                        <span className="block text-xs text-muted-foreground">Optional. Give a topic and AI drafts the post into the editor.</span>
+                    </span>
+                </span>
+                <ChevronDown className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} />
+            </button>
+
+            {open && (
+                <div id={panelId} className="space-y-4 border-t border-border px-4 pb-4 pt-4 md:px-5">
+                    <div>
+                        <Label htmlFor={`${panelId}-topic`} className="mb-1.5 block text-xs font-medium text-foreground">Topic <span className="font-normal text-muted-foreground">(needed to generate)</span></Label>
+                        <Textarea
+                            id={`${panelId}-topic`}
+                            value={topic}
+                            onChange={(e) => setTopic(e.target.value)}
+                            placeholder="e.g. What we learned leading a remote team for a year"
+                            className="min-h-16 w-full resize-none rounded-lg text-[13px]"
+                        />
+                    </div>
+
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <Label className="mb-1.5 block text-xs font-medium text-foreground">Tone</Label>
+                            <Select value={tone} onValueChange={setTone}>
+                                <SelectTrigger className="h-10 w-full rounded-lg text-xs" aria-label="Tone">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent className="border-border bg-card text-foreground">
+                                    <SelectItem value="professional">Professional</SelectItem>
+                                    <SelectItem value="casual">Casual</SelectItem>
+                                    <SelectItem value="viral">Viral / Hook-heavy</SelectItem>
+                                    <SelectItem value="storytelling">Storytelling</SelectItem>
+                                </SelectContent>
+                            </Select>
                         </div>
-                        
-                        <div className="flex items-center justify-between">
-                            <div className="flex flex-col gap-0.5">
-                                <span className="text-[12.5px] font-medium text-foreground">Add more from yourself</span>
-                                <span className="text-[10.5px] text-muted-foreground leading-tight">Expand with original ideas and elaboration.</span>
-                            </div>
-                            <button 
-                                type="button"
-                                onClick={() => setCreativeExpansion(!creativeExpansion)}
-                                className={`relative w-9 min-w-9 h-5 rounded-full transition-all duration-300 ${creativeExpansion ? 'bg-primary' : 'bg-secondary border border-border'}`}
-                            >
-                                <div className={`absolute top-0.5 left-0.5 w-3.5 h-3.5 rounded-full bg-white transition-all duration-300 shadow-sm ${creativeExpansion ? 'translate-x-4' : 'translate-x-0'}`} />
-                            </button>
+                        <div>
+                            <Label className="mb-3 flex items-center justify-between text-xs font-medium text-foreground">
+                                <span>Length (characters)</span>
+                                <input
+                                    type="number"
+                                    min={100}
+                                    max={3000}
+                                    value={length[0]}
+                                    aria-label="Length in characters"
+                                    onChange={(e) => {
+                                        const val = Math.max(100, Math.min(3000, parseInt(e.target.value) || 100));
+                                        setLength([val]);
+                                    }}
+                                    className="w-20 rounded-md border border-border bg-background px-2 py-0.5 text-right text-xs font-semibold text-foreground focus:border-primary focus:outline-none"
+                                />
+                            </Label>
+                            <Slider value={length} onValueChange={setLength} min={100} max={3000} step={50} className="w-full" aria-label="Length" />
                         </div>
                     </div>
-                )}
-            </div>
 
-            <Button 
-                onClick={handleGenerate} 
-                disabled={generating || !topic.trim()}
-                    className="h-10 w-full rounded-lg bg-[#357d72] px-4 text-xs font-semibold text-white transition hover:bg-[#286c63] disabled:cursor-not-allowed disabled:opacity-50"
-            >
-                {generating ? <RefreshCw className="mr-2 h-3.5 w-3.5 animate-spin" /> : <Wand2 className="mr-2 h-3.5 w-3.5" />}
-                {generating ? "Generating..." : "Generate Post"}
-            </Button>
+                    <div>
+                        <button
+                            type="button"
+                            aria-expanded={showAdvanced}
+                            onClick={() => setShowAdvanced(!showAdvanced)}
+                            className="flex w-full items-center justify-between rounded-lg border border-border px-3 py-2 text-xs font-medium text-muted-foreground transition hover:bg-muted/40 hover:text-foreground"
+                        >
+                            <span>Advanced options</span>
+                            <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${showAdvanced ? "rotate-180" : ""}`} />
+                        </button>
+                        {showAdvanced && (
+                            <div className="mt-2 space-y-3.5 rounded-lg border border-border p-3.5">
+                                <Toggle label="Don't include emojis" hint="Write in text only, with no icons." checked={excludeIcons} onChange={setExcludeIcons} />
+                                <Toggle label="Add more from yourself" hint="Expand with original ideas and elaboration." checked={creativeExpansion} onChange={setCreativeExpansion} />
+                            </div>
+                        )}
+                    </div>
 
-            <div className="flex gap-2.5 mt-2.5">
-                <Button
-                    onClick={onUploadClick}
-                    disabled={saving}
-                    variant="outline"
-                    className="h-9 flex-1 rounded-lg border border-[#dfe5e7] bg-[#f6f8f7] text-[11px] font-medium text-[#4e5a60] hover:border-[#b9d1ca] hover:bg-[#eef5f2]"
-                >
-                    <Upload className="mr-2 h-3.5 w-3.5 text-primary" />
-                    Upload Post Image
-                </Button>
-            </div>
-
-                <div className="mt-4 flex items-center justify-between border-t border-[#edf0f2] pt-4">
-                <div className="flex items-center gap-2">
-                    <span className={`text-[12.5px] font-medium transition-colors ${showImageOptions ? 'text-foreground' : 'text-muted-foreground'}`}>
-                        Add AI Image
-                    </span>
+                    <div className="flex flex-wrap items-center gap-3">
+                        <Button onClick={handleGenerate} disabled={generating || !topic.trim()} className="h-10 rounded-lg px-4 text-sm font-semibold">
+                            {generating ? <RefreshCw className="mr-2 h-4 w-4 animate-spin" /> : <Wand2 className="mr-2 h-4 w-4" />}
+                            {generating ? "Generating…" : "Generate draft"}
+                        </Button>
+                        <span className="text-xs text-muted-foreground">
+                            {!topic.trim() ? "Add a topic to generate." : hasContent ? "Replaces the text in the editor." : "The draft appears in the editor for you to edit."}
+                        </span>
+                    </div>
                 </div>
-                <button 
-                    onClick={() => setShowImageOptions(!showImageOptions)}
-                    className={`relative w-10 min-w-10 h-5.5 rounded-full transition-all duration-300 ${showImageOptions ? 'bg-primary' : 'bg-accent border border-border'}`}
-                >
-                    <div className={`absolute top-1 left-1 w-3 h-3 rounded-full bg-white transition-all duration-300 shadow-sm ${showImageOptions ? 'translate-x-4.5' : 'translate-x-0'}`} />
-                </button>
-            </div>
+            )}
         </Card>
+    )
+}
+
+function Toggle({ label, hint, checked, onChange }: { label: string; hint: string; checked: boolean; onChange: (value: boolean) => void }) {
+    return (
+        <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-col gap-0.5">
+                <span className="text-xs font-medium text-foreground">{label}</span>
+                <span className="text-[11px] leading-tight text-muted-foreground">{hint}</span>
+            </div>
+            <button
+                type="button"
+                role="switch"
+                aria-checked={checked}
+                aria-label={label}
+                onClick={() => onChange(!checked)}
+                className={`relative h-5 w-9 min-w-9 rounded-full transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${checked ? "bg-primary" : "border border-border bg-secondary"}`}
+            >
+                <span className={`absolute left-0.5 top-0.5 h-3.5 w-3.5 rounded-full bg-white shadow-sm transition-all duration-300 ${checked ? "translate-x-4" : "translate-x-0"}`} />
+            </button>
+        </div>
     )
 }

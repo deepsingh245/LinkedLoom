@@ -5,11 +5,7 @@ import {
     ArrowRight,
     CreditCard,
     FileText,
-    Fingerprint,
     Mail,
-    Settings2,
-    ShieldCheck,
-    UserRound,
     WalletCards,
 } from "lucide-react";
 import { useAuth } from "@/components/providers/auth-provider";
@@ -35,12 +31,9 @@ export default function BillingSettingsPage() {
     return (
         <div className="mx-auto w-full max-w-[1120px] space-y-7 pb-6">
             <header>
-                <div className="mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.13em] text-[#77838a]">
-                    <Settings2 className="h-3.5 w-3.5" /> Workspace settings
-                </div>
-                <h1 className="text-[26px] font-semibold tracking-[-0.04em] text-[#20242b] sm:text-[30px]">Settings &amp; Billing</h1>
+                <h1 className="text-[26px] font-semibold tracking-[-0.04em] text-[#20242b] sm:text-[30px]">Billing</h1>
                 <p className="mt-2 max-w-[620px] text-sm leading-6 text-[#68737b]">
-                    Manage your account and preferences. Billing tools will appear here when subscriptions are available.
+                    Subscriptions aren&apos;t available yet, so there is nothing to pay or set up. Your plan details will appear here once billing launches.
                 </p>
             </header>
 
@@ -102,18 +95,6 @@ export default function BillingSettingsPage() {
                     </CardContent>
                 </Card>
             </section>
-
-            <section aria-labelledby="settings-shortcuts-title" className="space-y-3">
-                <div>
-                    <h2 id="settings-shortcuts-title" className="text-base font-semibold text-[#242a30]">More settings</h2>
-                    <p className="mt-1 text-xs text-[#7b858c]">Update your workspace experience and connected accounts.</p>
-                </div>
-                <div className="grid gap-3 sm:grid-cols-3">
-                    <SettingsShortcut href={Routes.SETTINGS_PROFILE} icon={<UserRound className="h-[18px] w-[18px]" />} title="Profile" description="Personal details and public profile" />
-                    <SettingsShortcut href={Routes.SETTINGS_PREFERENCES} icon={<Fingerprint className="h-[18px] w-[18px]" />} title="Preferences" description="Appearance and AI preferences" />
-                    <SettingsShortcut href={Routes.SETTINGS_CONNECTIONS} icon={<ShieldCheck className="h-[18px] w-[18px]" />} title="Connections" description="Publishing accounts and integrations" />
-                </div>
-            </section>
         </div>
     );
 }
@@ -125,22 +106,5 @@ function InfoLine({ icon, label, value }: { icon: React.ReactNode; label: string
             <span className="flex-1 text-[11px] text-[#758087]">{label}</span>
             <span className="text-[11px] font-medium text-[#4c585f]">{value}</span>
         </div>
-    );
-}
-
-function SettingsShortcut({ href, icon, title, description }: { href: string; icon: React.ReactNode; title: string; description: string }) {
-    return (
-        <Link href={href} className="group rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-[#357d72] focus-visible:ring-offset-2">
-            <Card className="h-full rounded-2xl border-[#e2e6ea] bg-white shadow-[0_2px_12px_rgba(32,36,43,0.035)] transition group-hover:border-[#cbdcd6] group-hover:shadow-[0_5px_18px_rgba(32,36,43,0.07)]">
-                <CardContent className="flex items-start gap-3 p-4">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#e8f3f0] text-[#357d72]">{icon}</span>
-                    <span className="min-w-0 flex-1">
-                        <span className="block text-xs font-semibold text-[#30383e]">{title}</span>
-                        <span className="mt-1 block text-[10px] leading-4 text-[#7b858c]">{description}</span>
-                    </span>
-                    <ArrowRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#9aa3a8] transition group-hover:translate-x-0.5 group-hover:text-[#357d72]" />
-                </CardContent>
-            </Card>
-        </Link>
     );
 }

@@ -2,9 +2,9 @@ import { CircleStop, Linkedin, ListChecks, ShieldCheck, ToggleLeft, Wallet } fro
 import { Reveal } from "./Reveal";
 
 const CONTROLS = [
-  { icon: ShieldCheck, title: "Approval is the default", text: "Nothing Autopilot writes is published until you approve it." },
+  { icon: ShieldCheck, title: "Approval is the default", text: "You approve every Autopilot draft before it's scheduled, unless you turn on auto-publish for that persona." },
   { icon: ToggleLeft, title: "Auto-publish is opt-in", text: "Set per persona, off by default, and it asks you to confirm before it's switched on." },
-  { icon: CircleStop, title: "One switch stops everything", text: "Pause a single persona, or stop all research and publishing at once." },
+  { icon: CircleStop, title: "One switch stops Autopilot", text: "Pause a single persona, or use Stop all to halt research and approvals at once. Posts already scheduled stay queued until you unschedule them." },
   { icon: ListChecks, title: "Every run is logged", text: "See what was researched, drafted, skipped and published, and when." },
   { icon: Wallet, title: "Limits you set", text: "Each persona has a monthly credit limit, so research can't run past your budget." },
   { icon: Linkedin, title: "LinkedIn only, for now", text: "Posts go only to the LinkedIn account you've connected and authorised." },

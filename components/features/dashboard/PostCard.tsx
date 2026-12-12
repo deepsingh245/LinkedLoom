@@ -8,11 +8,13 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Post } from "@/types";
-import { format } from "date-fns";
 import { AlertTriangle, Bot, Calendar, CalendarOff, Edit, ExternalLink, MoreVertical, RefreshCw, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { Routes } from "@/lib/routes";
 import { isAutopilotPost, normalizeStatus, statusMetaFor, statusPillClass } from "@/lib/posts/status";
+import { relevantDate } from "@/lib/posts/counts";
+import { stashPostForEditor } from "@/lib/posts/open-in-editor";
+import { viewerTimeZone } from "@/lib/calendar/dates";
 import { usePublishPostById, useRepublishPost } from "@/lib/query/hooks/use-publishing";
 import { useResolvePublishCheck } from "@/lib/query/hooks/use-research";
 import { useState } from "react";
@@ -51,11 +53,11 @@ export function PostCard({ post }: PostCardProps) {
     const canRepublish = status === "PUBLISHED" && (post.platforms?.includes("linkedin") || !!post.linkedinUrn);
     const busyPublishing = status === "PUBLISHING";
     const canSchedule = !autopilot && ["DRAFT", "FAILED", "PARTIAL", "MISSED", "UNKNOWN"].includes(status);
-    const scheduledAt = post.scheduledFor ? new Date(post.scheduledFor) : null;
+    const when = relevantDate(post);
 
     const handleEdit = () => {
-        localStorage.setItem("draft_post", JSON.stringify(post));
-        router.push("/create");
+        stashPostForEditor(post);
+        router.push(Routes.CREATE_POST);
     };
 
     const handleDelete = () => {
@@ -68,8 +70,8 @@ export function PostCard({ post }: PostCardProps) {
 
     return (
         <>
-            <div className="group flex h-full flex-col overflow-hidden rounded-xl border border-[#e2e6ea] bg-white transition hover:border-[#cbdcd6] hover:shadow-[0_5px_18px_rgba(32,36,43,0.06)]">
-                <div className="flex flex-row items-center justify-between border-b border-[#edf0f2] p-4 pb-2">
+            <div className="group flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card transition hover:border-primary/40 hover:shadow-[0_5px_18px_rgba(32,36,43,0.06)]">
+                <div className="flex flex-row items-center justify-between border-b border-border p-4 pb-2">
                     <div className="flex flex-wrap gap-2">
                         <span className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold ${statusPillClass(meta.tone)}`}>{meta.label}</span>
                         {autopilot && <Badge variant="outline" className="gap-1 text-[10px]"><Bot className="h-3 w-3" />Autopilot</Badge>}
@@ -77,7 +79,7 @@ export function PostCard({ post }: PostCardProps) {
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                             <Button variant="ghost" className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground">
-                                <span className="sr-only">Open menu</span>
+                                <span className="sr-only">Post actions</span>
                                 <MoreVertical className="h-4 w-4" />
                             </Button>
                         </DropdownMenuTrigger>
@@ -122,55 +124,58 @@ export function PostCard({ post }: PostCardProps) {
                 </div>
                 {post.imageUrl && (
                     <div className="px-4 pt-3">
-                        <div className="aspect-video overflow-hidden rounded-lg border border-[#e2e6ea]">
+                        <div className="aspect-video overflow-hidden rounded-lg border border-border">
                             <SmartImage src={post.imageUrl} alt="Post image" className="w-full h-full object-cover" />
                         </div>
                     </div>
                 )}
                 <div className="flex-1 space-y-3 p-4">
-                    <p className="line-clamp-4 text-sm text-muted-foreground whitespace-pre-wrap">
+                    <p className="line-clamp-4 text-sm text-foreground/85 whitespace-pre-wrap">
                         {post.content || "No content..."}
                     </p>
                     {post.error && ["FAILED", "PARTIAL", "RETRY_PENDING", "RECONCILIATION_REQUIRED", "MISSED"].includes(status) && (
-                        <p className="flex items-start gap-1.5 rounded-lg border border-orange-200 bg-orange-50 p-2 text-[11px] leading-relaxed text-orange-800">
+                        <p className="flex items-start gap-1.5 rounded-lg border border-orange-500/30 bg-orange-500/10 p-2 text-[11px] leading-relaxed text-orange-800 dark:text-orange-200">
                             <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{post.error}
                         </p>
                     )}
                     {missed && (
                         <div className="flex flex-wrap gap-2">
-                            <Button size="sm" disabled={publishNowMutation.isPending} onClick={() => publishNowMutation.mutate(String(post.id))} className="h-7 rounded-lg bg-[#357d72] px-2.5 text-[10px] text-white hover:bg-[#286c63]">Publish now</Button>
+                            <Button size="sm" disabled={publishNowMutation.isPending} onClick={() => publishNowMutation.mutate(String(post.id))} className="h-7 rounded-lg px-2.5 text-[10px]">Publish now</Button>
                             {lockedByAutopilot ? (
-                                <Button asChild size="sm" variant="outline" className="h-7 rounded-lg border-[#9fbab3] px-2.5 text-[10px] text-[#286c63]"><Link href={Routes.AUTOPILOT_DRAFTS}>Reschedule</Link></Button>
+                                <Button asChild size="sm" variant="outline" className="h-7 rounded-lg px-2.5 text-[10px]"><Link href={Routes.AUTOPILOT_DRAFTS}>Reschedule</Link></Button>
                             ) : (
-                                <Button size="sm" variant="outline" onClick={() => setShowSchedule(true)} className="h-7 rounded-lg border-[#9fbab3] px-2.5 text-[10px] text-[#286c63]">Reschedule</Button>
+                                <Button size="sm" variant="outline" onClick={() => setShowSchedule(true)} className="h-7 rounded-lg px-2.5 text-[10px]">Reschedule</Button>
                             )}
                         </div>
                     )}
                     {status === "RECONCILIATION_REQUIRED" && (
                         <div className="flex flex-wrap gap-2">
-                            <Button size="sm" disabled={resolveMutation.isPending} onClick={() => resolveMutation.mutate({ postId: String(post.id), outcome: "published" })} className="h-7 rounded-lg bg-[#357d72] px-2.5 text-[10px] text-white hover:bg-[#286c63]">It&apos;s live</Button>
+                            <Button size="sm" disabled={resolveMutation.isPending} onClick={() => resolveMutation.mutate({ postId: String(post.id), outcome: "published" })} className="h-7 rounded-lg px-2.5 text-[10px]">It&apos;s live</Button>
                             <Button size="sm" variant="outline" disabled={resolveMutation.isPending} onClick={() => resolveMutation.mutate({ postId: String(post.id), outcome: "retry" })} className="h-7 rounded-lg px-2.5 text-[10px]">Publish now</Button>
-                            <Button size="sm" variant="ghost" disabled={resolveMutation.isPending} onClick={() => resolveMutation.mutate({ postId: String(post.id), outcome: "failed" })} className="h-7 rounded-lg px-2.5 text-[10px] text-[#9c5d5d]">Leave it</Button>
+                            <Button size="sm" variant="ghost" disabled={resolveMutation.isPending} onClick={() => resolveMutation.mutate({ postId: String(post.id), outcome: "failed" })} className="h-7 rounded-lg px-2.5 text-[10px] text-destructive">Leave it</Button>
                         </div>
                     )}
                     {status === "PUBLISHED" && post.publishedUrl && (
-                        <a href={post.publishedUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-[#357d72] hover:underline">
+                        <a href={post.publishedUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline">
                             View post<ExternalLink className="h-3 w-3" />
                         </a>
                     )}
                 </div>
-                <div className="mt-auto flex items-center justify-between border-t border-[#edf0f2] bg-[#fafbfb] p-4 text-xs text-[#758087]">
-                    {queued || missed ? (
-                        <div className={`flex items-center ${missed || meta.label === "Overdue" ? "text-orange-700" : "text-primary"}`}>
-                            <Calendar className="mr-1.5 h-3.5 w-3.5" />
-                            {scheduledAt ? format(scheduledAt, "MMM d, yyyy \u2022 h:mm a") : 'Date not set'}
-                        </div>
-                    ) : (
-                        <div className="flex items-center">
-                            <Calendar className="mr-1.5 h-3.5 w-3.5 opacity-70" />
-                            <span>{post.date ? new Date(post.date).toLocaleDateString() : 'Date not set'}</span>
-                        </div>
-                    )}
+                <div className="mt-auto flex items-center justify-between border-t border-border bg-muted/40 p-4 text-xs text-muted-foreground">
+                    <div className={`flex items-center ${when.label === "Was due" || meta.label === "Overdue" ? "text-orange-800 dark:text-orange-200" : when.label === "Scheduled for" ? "text-foreground" : ""}`}>
+                        <Calendar className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                        {when.ms !== undefined ? (
+                            <span>
+                                {when.label}{" "}
+                                {new Date(when.ms).toLocaleString(undefined, when.withTime
+                                    ? { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }
+                                    : { month: "short", day: "numeric", year: "numeric" })}
+                                {when.withTime && <span className="text-muted-foreground"> \u00b7 {viewerTimeZone()}</span>}
+                            </span>
+                        ) : (
+                            <span>Date not set</span>
+                        )}
+                    </div>
                 </div>
             </div>
 
