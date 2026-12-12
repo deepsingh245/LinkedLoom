@@ -10,7 +10,9 @@ import { dangerToast } from '@/lib/toast';
 export function useGeneratePost() {
   return useMutation({
     mutationFn: async (params: {
-      topic: string;
+      /** "topic" writes a new post about `text`; "rephrase" rewrites `text` keeping its meaning. */
+      mode: 'topic' | 'rephrase';
+      text: string;
       tone: string;
       length: number;
       excludeIcons: boolean;

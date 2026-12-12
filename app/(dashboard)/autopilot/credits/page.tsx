@@ -17,6 +17,7 @@ const FEATURE_LABELS: Record<string, string> = {
     "autopilot.research.generate": "Research · write drafts",
     "autopilot.research.verify": "Research · fact-check",
     "editor.generatePost": "Create Post · text",
+    "editor.rephrasePost": "Create Post · rephrase",
     "editor.enhanceImagePrompt": "Create Post · prompt",
     "editor.generateImage": "Create Post · image",
 }

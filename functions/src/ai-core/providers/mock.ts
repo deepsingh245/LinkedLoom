@@ -81,6 +81,15 @@ const firstSentence = (text: string) => {
 function researchResponse(name: string, request: AIRequest): unknown {
     const full = `${request.system ?? ""}\n${request.prompt}`;
 
+    // Editor "Write with AI" (editor/post-prompt.ts).
+    if (name === "editor_post") {
+        const input = request.prompt.match(/<<<USER_INPUT>>>\n([\s\S]*?)\n<<<END USER_INPUT>>>/)?.[1] ?? "";
+        if (input.includes("[mock:not-a-post]")) return { kind: "not_a_post", post: "", reason: "mock refusal" };
+        if (input.includes("[mock:empty-post]")) return { kind: "post", post: "", reason: "" };
+        const rephrase = (request.system ?? "").includes("TASK: REPHRASE");
+        return { kind: "post", post: rephrase ? `Rephrased: ${input}` : `Mock post about: ${input.slice(0, 80)}`, reason: "" };
+    }
+
     if (name === "research_extract") {
         return {
             articles: parseSources(request.prompt).map((s) => ({

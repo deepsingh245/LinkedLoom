@@ -1,5 +1,5 @@
 import * as React from "react"
-import { Wand2, RefreshCw, ChevronDown } from "lucide-react"
+import { Wand2, RefreshCw, ChevronDown, Undo2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
@@ -12,12 +12,30 @@ import {
 } from "@/components/ui/select"
 import { Slider } from "@/components/ui/slider"
 import { Card } from "@/components/ui/card"
+import { LINKEDIN_MAX_LENGTH } from "@/lib/posts/editor-rules"
+
+export type AiMode = "topic" | "rephrase"
+
+/** Same limits as the server (functions/src/editor/post-prompt.ts). */
+export const AI_LIMITS = { topicMaxChars: 2000, rephraseMaxChars: LINKEDIN_MAX_LENGTH } as const
+
+const MODES: { value: AiMode; label: string }[] = [
+    { value: "topic", label: "From a topic" },
+    { value: "rephrase", label: "Rephrase my text" },
+]
 
 interface AIGenerationProps {
     open: boolean
     setOpen: (val: boolean) => void
+    mode: AiMode
+    setMode: (val: AiMode) => void
     topic: string
     setTopic: (val: string) => void
+    /** Trimmed length of the text in the editor (what rephrase works on). */
+    contentLength: number
+    /** True while the editor still holds the AI's last result, so it can be undone. */
+    canUndo: boolean
+    onUndo: () => void
     tone: string
     setTone: (val: string) => void
     length: number[]
@@ -38,8 +56,13 @@ interface AIGenerationProps {
 export function AIGeneration({
     open,
     setOpen,
+    mode,
+    setMode,
     topic,
     setTopic,
+    contentLength,
+    canUndo,
+    onUndo,
     tone,
     setTone,
     length,
@@ -55,6 +78,18 @@ export function AIGeneration({
     handleGenerate,
 }: AIGenerationProps) {
     const panelId = React.useId()
+    const rephrasing = mode === "rephrase"
+    const topicLength = topic.trim().length
+    const topicTooLong = topicLength > AI_LIMITS.topicMaxChars
+    const textTooLong = contentLength > AI_LIMITS.rephraseMaxChars
+    const blocked = rephrasing ? contentLength === 0 || textTooLong : topicLength === 0 || topicTooLong
+    const hint = rephrasing ?
+        (contentLength === 0 ? "Write your post in the editor first." :
+            textTooLong ? `Shorten your text to ${AI_LIMITS.rephraseMaxChars} characters to rephrase it.` :
+                "Rewrites the text in the editor. Your meaning stays the same.") :
+        (topicLength === 0 ? "Add a topic to generate." :
+            topicTooLong ? `Keep the topic under ${AI_LIMITS.topicMaxChars} characters.` :
+                hasContent ? "Replaces the text in the editor." : "The draft appears in the editor for you to edit.")
 
     return (
         <Card className="rounded-xl border border-border bg-card shadow-none">
@@ -69,7 +104,7 @@ export function AIGeneration({
                     <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary"><Wand2 className="h-4 w-4" /></span>
                     <span>
                         <span className="block text-sm font-semibold text-foreground">Write with AI</span>
-                        <span className="block text-xs text-muted-foreground">Optional. Give a topic and AI drafts the post into the editor.</span>
+                        <span className="block text-xs text-muted-foreground">Optional. Draft a post from a topic, or rephrase what you wrote.</span>
                     </span>
                 </span>
                 <ChevronDown className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} />
@@ -77,18 +112,41 @@ export function AIGeneration({
 
             {open && (
                 <div id={panelId} className="space-y-4 border-t border-border px-4 pb-4 pt-4 md:px-5">
-                    <div>
-                        <Label htmlFor={`${panelId}-topic`} className="mb-1.5 block text-xs font-medium text-foreground">Topic <span className="font-normal text-muted-foreground">(needed to generate)</span></Label>
-                        <Textarea
-                            id={`${panelId}-topic`}
-                            value={topic}
-                            onChange={(e) => setTopic(e.target.value)}
-                            placeholder="e.g. What we learned leading a remote team for a year"
-                            className="min-h-16 w-full resize-none rounded-lg text-[13px]"
-                        />
+                    <div role="radiogroup" aria-label="What should AI do?" className="grid grid-cols-2 gap-1 rounded-lg border border-border bg-muted/40 p-1">
+                        {MODES.map((m) => (
+                            <button
+                                key={m.value}
+                                type="button"
+                                role="radio"
+                                aria-checked={mode === m.value}
+                                onClick={() => setMode(m.value)}
+                                className={`min-h-9 rounded-md px-3 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${mode === m.value ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+                            >
+                                {m.label}
+                            </button>
+                        ))}
                     </div>
 
-                    <div className="grid gap-4 sm:grid-cols-2">
+                    {!rephrasing && (
+                        <div>
+                            <Label htmlFor={`${panelId}-topic`} className="mb-1.5 flex items-baseline justify-between text-xs font-medium text-foreground">
+                                <span>Topic <span className="font-normal text-muted-foreground">(needed to generate)</span></span>
+                                <span className={`font-normal tabular-nums ${topicTooLong ? "text-destructive" : "text-muted-foreground"}`}>
+                                    {topicLength}/{AI_LIMITS.topicMaxChars}
+                                </span>
+                            </Label>
+                            <Textarea
+                                id={`${panelId}-topic`}
+                                value={topic}
+                                maxLength={AI_LIMITS.topicMaxChars}
+                                onChange={(e) => setTopic(e.target.value)}
+                                placeholder="e.g. What we learned leading a remote team for a year"
+                                className="min-h-16 w-full resize-none rounded-lg text-[13px]"
+                            />
+                        </div>
+                    )}
+
+                    <div className={`grid gap-4 ${rephrasing ? "" : "sm:grid-cols-2"}`}>
                         <div>
                             <Label className="mb-1.5 block text-xs font-medium text-foreground">Tone</Label>
                             <Select value={tone} onValueChange={setTone}>
@@ -103,7 +161,7 @@ export function AIGeneration({
                                 </SelectContent>
                             </Select>
                         </div>
-                        <div>
+                        {!rephrasing && <div>
                             <Label className="mb-3 flex items-center justify-between text-xs font-medium text-foreground">
                                 <span>Length (characters)</span>
                                 <input
@@ -120,7 +178,7 @@ export function AIGeneration({
                                 />
                             </Label>
                             <Slider value={length} onValueChange={setLength} min={100} max={3000} step={50} className="w-full" aria-label="Length" />
-                        </div>
+                        </div>}
                     </div>
 
                     <div>
@@ -136,19 +194,23 @@ export function AIGeneration({
                         {showAdvanced && (
                             <div className="mt-2 space-y-3.5 rounded-lg border border-border p-3.5">
                                 <Toggle label="Don't include emojis" hint="Write in text only, with no icons." checked={excludeIcons} onChange={setExcludeIcons} />
-                                <Toggle label="Add more from yourself" hint="Expand with original ideas and elaboration." checked={creativeExpansion} onChange={setCreativeExpansion} />
+                                {!rephrasing && <Toggle label="Add more from yourself" hint="Expand with original ideas and elaboration." checked={creativeExpansion} onChange={setCreativeExpansion} />}
                             </div>
                         )}
                     </div>
 
                     <div className="flex flex-wrap items-center gap-3">
-                        <Button onClick={handleGenerate} disabled={generating || !topic.trim()} className="h-10 rounded-lg px-4 text-sm font-semibold">
+                        <Button onClick={handleGenerate} disabled={generating || blocked} className="h-10 rounded-lg px-4 text-sm font-semibold">
                             {generating ? <RefreshCw className="mr-2 h-4 w-4 animate-spin" /> : <Wand2 className="mr-2 h-4 w-4" />}
-                            {generating ? "Generating…" : "Generate draft"}
+                            {generating ? (rephrasing ? "Rephrasing…" : "Generating…") : (rephrasing ? "Rephrase text" : "Generate draft")}
                         </Button>
-                        <span className="text-xs text-muted-foreground">
-                            {!topic.trim() ? "Add a topic to generate." : hasContent ? "Replaces the text in the editor." : "The draft appears in the editor for you to edit."}
-                        </span>
+                        {canUndo && !generating && (
+                            <Button type="button" variant="outline" onClick={onUndo} className="h-10 rounded-lg px-3 text-sm">
+                                <Undo2 className="mr-1.5 h-4 w-4" />
+                                Undo
+                            </Button>
+                        )}
+                        <span className="text-xs text-muted-foreground" aria-live="polite">{hint}</span>
                     </div>
                 </div>
             )}

@@ -1,6 +1,7 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import type { VertexAI } from "@google-cloud/vertexai";
-import { runAI } from "./ai-core/execute";
+import { runAI, runAIStructured } from "./ai-core/execute";
+import { buildPostPrompt, maxOutputTokensFor, NOT_A_POST_MESSAGE, parsePostRequest, POST_RESULT_SPEC } from "./editor/post-prompt";
 import { costMicroUsd, PRICE_VERSION } from "./ai-core/pricing";
 import { consumeDailyQuota, recordUsage } from "./ai-core/usage";
 import { errorMessage } from "./ai-core/redact";
@@ -203,73 +204,33 @@ export const generatePost = onCall(
             );
         }
 
-        const data = request.data;
-        const { topic, tone, length, excludeIcons, creativeExpansion, language, autoHashtags } = data;
+        // Validation, prompt and refusal rules live in editor/post-prompt.ts (unit-tested there).
+        const parsed = parsePostRequest(request.data);
+        if (!parsed.ok) throw new HttpsError("invalid-argument", parsed.message);
+        const req = parsed.request;
 
-        if (!topic) {
-            throw new HttpsError(
-                "invalid-argument",
-                "Topic is required."
-            );
-        }
-
-        if (length && typeof length !== "number") {
-            throw new HttpsError(
-                "invalid-argument",
-                "Length must be a number."
-            );
-        }
-
-        const prompt = getPrompt(topic, tone, length, excludeIcons, creativeExpansion, typeof language === "string" ? language : undefined, autoHashtags !== false);
         const uid = request.auth.uid;
         const workspaceId = await ensureWorkspace(uid);
+        const { system, prompt } = buildPostPrompt(req);
 
-        const result = await runAI(
-            { workspaceId, uid, feature: "editor.generatePost", managedModel: EDITOR_TEXT_MODEL, chargeCredits: false, dailyCap: textCap },
-            // ~4 chars per token; leave generous room above the requested length.
-            { prompt, maxOutputTokens: Math.min(4096, Math.max(1024, Math.ceil((length || 800) / 2))) }
+        const result = await runAIStructured(
+            {
+                workspaceId,
+                uid,
+                feature: req.mode === "rephrase" ? "editor.rephrasePost" : "editor.generatePost",
+                managedModel: EDITOR_TEXT_MODEL,
+                chargeCredits: false,
+                dailyCap: textCap,
+            },
+            { system, prompt, maxOutputTokens: maxOutputTokensFor(req) },
+            POST_RESULT_SPEC
         );
 
-        return { content: result.text };
+        // The model's own `reason` is never shown: it's model-written text.
+        if (result.data.kind === "not_a_post") throw new HttpsError("failed-precondition", NOT_A_POST_MESSAGE[req.mode]);
+        const content = result.data.post.trim();
+        if (!content) throw new HttpsError("internal", "The AI returned an unexpected response. Please try again.", { kind: "bad_output" });
+
+        return { content };
     }
 );
-
-function getPrompt(
-    topic: string,
-    tone?: string,
-    length?: number,
-    excludeIcons?: boolean,
-    creativeExpansion?: boolean,
-    language?: string,
-    autoHashtags = true
-): string {
-    // `language` comes from the client: allow only a short plain word so it can't carry instructions.
-    const writeIn = language && /^[A-Za-z][A-Za-z ()-]{1,30}$/.test(language.trim()) ? language.trim() : "English";
-    let prompt = `You are a professional LinkedIn content writer.
-
-Write a LinkedIn post about "${topic}".
-
-Tone: ${tone || "professional"}
-Language: Write the post in ${writeIn}.
-Length: Approximately ${length || 800} characters.
-
-Requirements:
-- Use short paragraphs
-`;
-
-    if (excludeIcons) {
-        prompt += "- Do NOT use any emojis or icons. Use text only.\n";
-    } else {
-        prompt += "- Add emojis where appropriate\n";
-    }
-
-    if (creativeExpansion) {
-        prompt += "- Be creative and add more original ideas, anecdotes, or elaboration from yourself to expand the topic.\n";
-    }
-
-    prompt += `- Make it engaging and practical
-- Do NOT use any markdown formatting. No bold (**), no italics (*), no headers (#, ##), no bullet points with dashes. Write in plain text only.
-${autoHashtags ? "- End the post with 3-5 relevant hashtags on a new line (e.g. #Leadership #CareerGrowth #Tech)" : "- Do NOT add hashtags."}
-`;
-    return prompt;
-}

@@ -55,6 +55,7 @@ There are two ways to use it:
 - **Accounts.** Sign up and log in with email and password, Google, or LinkedIn.
 - **Content Studio (post editor):**
   - write posts manually, or generate them with AI (Google Gemini) in a chosen tone (professional, casual, storytelling, viral);
+  - "Rephrase my text" rewrites what you wrote, keeping your meaning, with an Undo. The AI writer writes a post for almost any topic (short, vague, questions, products it doesn't know); it refuses only requests for keys or secrets, requests for code or other non-post output, and harmful requests;
   - AI image generation (Google Vertex AI), or upload your own image;
   - a live preview of how the post will look on LinkedIn, including the "see more" fold;
   - save as a draft, schedule, or **Publish now**.

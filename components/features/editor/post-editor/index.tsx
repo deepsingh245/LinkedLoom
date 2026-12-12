@@ -30,7 +30,7 @@ import { EDITOR_HANDOFF_KEY } from "@/lib/posts/open-in-editor"
 import { parseDayKey, viewerTimeZone } from "@/lib/calendar/dates"
 import { editorActions, LINKEDIN_MAX_LENGTH, momentFrom, scheduleProblem } from "@/lib/posts/editor-rules"
 
-import { AIGeneration } from "./AIGeneration"
+import { AIGeneration, AI_LIMITS, type AiMode } from "./AIGeneration"
 import { VisualAsset } from "./VisualAsset"
 import { PostSettings } from "./PostSettings"
 import { EditorTextArea } from "./EditorTextArea"
@@ -75,6 +75,8 @@ export function PostEditor() {
     const [tone, setTone] = React.useState("professional")
     const [length, setLength] = React.useState([800])
     const [aiOpen, setAiOpen] = React.useState(false)
+    const [aiMode, setAiMode] = React.useState<AiMode>("topic")
+    const [aiUndo, setAiUndo] = React.useState<{ previous: string; generated: string } | null>(null)
 
     const [scheduling, setScheduling] = React.useState(false)
     const [date, setDate] = React.useState<Date | undefined>()
@@ -182,15 +184,29 @@ export function PostEditor() {
     // Why each action is unavailable, said where the user looks (rules in lib/posts/editor-rules.ts).
     const { canSchedule, canPublish, blockedReason } = editorActions({ content, lockedByAutopilot, targetConnected });
 
+    // Undo for "Write with AI": offered until the user changes the AI's text.
+    const canUndoAi = !!aiUndo && content === aiUndo.generated;
+    const undoAi = () => {
+        if (!aiUndo) return;
+        setContent(aiUndo.previous);
+        setAiUndo(null);
+    }
+
     const handleGenerate = async () => {
-        if (!topic.trim()) return dangerToast("Add a topic to generate a draft.");
+        const rephrasing = aiMode === "rephrase";
+        const text = rephrasing ? content.trim() : topic.trim();
+        if (!text) return dangerToast(rephrasing ? "Write some text in the editor to rephrase." : "Add a topic to generate a draft.");
+        if (text.length > (rephrasing ? AI_LIMITS.rephraseMaxChars : AI_LIMITS.topicMaxChars)) {
+            return dangerToast(rephrasing ? `Text to rephrase can be up to ${AI_LIMITS.rephraseMaxChars} characters.` : `Keep the topic under ${AI_LIMITS.topicMaxChars} characters.`);
+        }
 
         setGenerating(true)
         try {
             const generatePost = httpsCallable(functions, FirebaseFunctions.GENERATE_POST);
 
             const result = await generatePost({
-                topic,
+                mode: aiMode,
+                text,
                 tone,
                 length: length[0],
                 excludeIcons,
@@ -201,8 +217,9 @@ export function PostEditor() {
 
             const data = result.data as { content: string };
             if (data.content) {
+                setAiUndo({ previous: content, generated: data.content });
                 setContent(data.content);
-                successToast("Draft generated. Edit it in the post text.")
+                successToast(rephrasing ? "Text rephrased. Use Undo to get yours back." : "Draft generated. Edit it in the post text.")
             } else {
                 throw new Error("No content received");
             }
@@ -498,8 +515,13 @@ export function PostEditor() {
                     <AIGeneration
                         open={aiOpen}
                         setOpen={setAiOpen}
+                        mode={aiMode}
+                        setMode={setAiMode}
                         topic={topic}
                         setTopic={setTopic}
+                        contentLength={content.trim().length}
+                        canUndo={canUndoAi}
+                        onUndo={undoAi}
                         tone={tone}
                         setTone={setTone}
                         length={length}
