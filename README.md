@@ -14,6 +14,7 @@ AI-powered post writer, scheduler and analytics for **LinkedIn** and **Reddit**.
 
 | I want to… | Read |
 |---|---|
+| Explain the product and its features (e.g. paste into ChatGPT) | [`PROJECT_OVERVIEW.md`](PROJECT_OVERVIEW.md) |
 | Deploy rules / indexes / storage / functions / frontend | [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) |
 | Set up or debug Reddit, Reddit API access/policy | [`docs/reddit-integration/`](docs/reddit-integration/README.md) |
 | Plan/build the AI Autopilot feature (personas → research → drafts → publish) | [`docs/ai-autopilot/`](docs/ai-autopilot/README.md) |
@@ -103,3 +104,7 @@ types/             shared TypeScript types
 ## License
 
 All rights reserved. Not licensed for use, copying or distribution.
+
+
+test account
+demo@linkedloom.test / password123

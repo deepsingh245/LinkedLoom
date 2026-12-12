@@ -228,6 +228,23 @@ npm run dev
 ```
 Point `NEXT_PUBLIC_API_URL` at `http://127.0.0.1:5001/linkedloom/us-central1` while using emulators.
 
+### Seeded local data (start from a ready state, not from zero)
+
+`functions/scripts/seed-emulator.mjs` creates a ready account through the real callables and saves a snapshot to `.emulator-data/` (repo root, gitignored, outside the deployed `functions/` folder). Run from `functions/` in PowerShell:
+
+```powershell
+npm run emulators:fresh   # first time only: empty emulators
+npm run seed              # second terminal: seed + save snapshot (needs the emulators running)
+# from then on:
+npm run emulators         # starts from the snapshot every time; changes are discarded on stop
+npm run emulators:keep    # same, but saves your changes on exit
+npm run seed:reset        # wipe and re-seed (e.g. after schema changes), then restart with `npm run emulators`
+```
+
+Login: `demo@linkedloom.test` / `password123` (admin claim). The seed contains: Autopilot on with trial credits, persona "Founder voice" (active, real RSS feeds) and "Tech explainer" (paused), a company context file, draft/scheduled/published posts, demo drafts in the approval inbox (only if an AI key or `AI_PROVIDER_MOCK=true` is available), and a **placeholder** LinkedIn connection so "Approve & schedule" works. Publishing with the placeholder fails at LinkedIn on purpose; reconnect LinkedIn in Settings to test real publishing.
+
+If functions fail to load with "Timeout after 10000" on a cold start, set `$env:FUNCTIONS_DISCOVERY_TIMEOUT = "60"` before starting the emulators.
+
 ### Tests (functions folder)
 
 ```bash

@@ -9,6 +9,7 @@ import { z } from "zod";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { AuthDivider, AuthHeader, SocialButtons } from "@/components/auth/AuthParts";
 import { api } from "@/lib/api";
 import { Routes } from "@/lib/routes";
@@ -107,7 +108,7 @@ export default function LoginPage() {
               <FormItem>
                 <FormLabel>Password</FormLabel>
                 <FormControl>
-                  <Input type="password" autoComplete="current-password" className="h-11" {...field} />
+                  <PasswordInput autoComplete="current-password" className="h-11" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>

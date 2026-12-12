@@ -18,6 +18,10 @@ node_modules/
 firebase-debug.log
 # Emulator logs (firestore, database, pubsub, ui) wherever the emulators were started from
 *-debug.log
+# Local emulator snapshot made by `npm run seed` (functions/scripts/seed-emulator.mjs)
+/.emulator-data/
+# Temp folders the emulator leaves behind when an export cannot be moved into place
+firebase-export-*/
 /functions/npm-debug.log*
 
 # Testing

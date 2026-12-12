@@ -101,39 +101,39 @@
 }
 
 .dark {
-  /* Keep portalled overlays on the same charcoal and teal palette as the workspace. */
-  --background: #101615;
-  --foreground: #e8efed;
-  --card: #171f1d;
-  --card-foreground: #e8efed;
-  --popover: #19211f;
-  --popover-foreground: #e8efed;
-  --primary: #68ad9e;
-  --primary-foreground: #07110f;
-  --secondary: #202b28;
-  --secondary-foreground: #d7e2df;
-  --muted: #202826;
-  --muted-foreground: #9aa9a5;
-  --accent: #26332f;
-  --accent-foreground: #e1ece9;
+  /* Keep portalled overlays on the workspace palette: near-black surfaces, brand green as primary. */
+  --background: #0b0b0c;
+  --foreground: #ededee;
+  --card: #131314;
+  --card-foreground: #ededee;
+  --popover: #161617;
+  --popover-foreground: #ededee;
+  --primary: #357d72;
+  --primary-foreground: #ffffff;
+  --secondary: #1c1c1e;
+  --secondary-foreground: #d4d4d7;
+  --muted: #1c1c1e;
+  --muted-foreground: #9a9aa0;
+  --accent: #232325;
+  --accent-foreground: #e4e4e6;
   --destructive: #d9535d;
   --destructive-foreground: #ffffff;
-  --border: #2a3733;
-  --input: #34423e;
-  --ring: #68ad9e;
-  --chart-1: #68ad9e;
+  --border: #2a2a2d;
+  --input: #323235;
+  --ring: #357d72;
+  --chart-1: #4a9b8b;
   --chart-2: #7995bd;
   --chart-3: #a28bb8;
   --chart-4: #c3a36c;
   --chart-5: #d9535d;
-  --sidebar: #101615;
-  --sidebar-foreground: #e8efed;
-  --sidebar-primary: #68ad9e;
-  --sidebar-primary-foreground: #07110f;
-  --sidebar-accent: #202b28;
-  --sidebar-accent-foreground: #e8efed;
-  --sidebar-border: #2a3733;
-  --sidebar-ring: #68ad9e;
+  --sidebar: #0b0b0c;
+  --sidebar-foreground: #ededee;
+  --sidebar-primary: #357d72;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #1c1c1e;
+  --sidebar-accent-foreground: #ededee;
+  --sidebar-border: #2a2a2d;
+  --sidebar-ring: #357d72;
   --figma-lime: #b8ff52;
 }
 
@@ -233,65 +233,65 @@
 
 .dark .dashboard-theme {
   color-scheme: dark;
-  --background: #101615;
-  --foreground: #e8efed;
-  --card: #171f1d;
-  --card-foreground: #e8efed;
-  --popover: #19211f;
-  --popover-foreground: #e8efed;
-  --primary: #68ad9e;
-  --primary-foreground: #07110f;
-  --secondary: #202b28;
-  --secondary-foreground: #d7e2df;
-  --muted: #202826;
-  --muted-foreground: #9aa9a5;
-  --accent: #26332f;
-  --accent-foreground: #e1ece9;
+  --background: #0b0b0c;
+  --foreground: #ededee;
+  --card: #131314;
+  --card-foreground: #ededee;
+  --popover: #161617;
+  --popover-foreground: #ededee;
+  --primary: #357d72;
+  --primary-foreground: #ffffff;
+  --secondary: #1c1c1e;
+  --secondary-foreground: #d4d4d7;
+  --muted: #1c1c1e;
+  --muted-foreground: #9a9aa0;
+  --accent: #232325;
+  --accent-foreground: #e4e4e6;
   --destructive: #d9535d;
   --destructive-foreground: #ffffff;
-  --border: #2a3733;
-  --input: #34423e;
-  --ring: #68ad9e;
-  --color-background: #101615;
-  --color-foreground: #e8efed;
-  --color-card: #171f1d;
-  --color-card-foreground: #e8efed;
-  --color-popover: #19211f;
-  --color-popover-foreground: #e8efed;
-  --color-primary: #68ad9e;
-  --color-primary-foreground: #07110f;
-  --color-secondary: #202b28;
-  --color-secondary-foreground: #d7e2df;
-  --color-muted: #202826;
-  --color-muted-foreground: #9aa9a5;
-  --color-accent: #26332f;
-  --color-accent-foreground: #e1ece9;
+  --border: #2a2a2d;
+  --input: #323235;
+  --ring: #357d72;
+  --color-background: #0b0b0c;
+  --color-foreground: #ededee;
+  --color-card: #131314;
+  --color-card-foreground: #ededee;
+  --color-popover: #161617;
+  --color-popover-foreground: #ededee;
+  --color-primary: #357d72;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #1c1c1e;
+  --color-secondary-foreground: #d4d4d7;
+  --color-muted: #1c1c1e;
+  --color-muted-foreground: #9a9aa0;
+  --color-accent: #232325;
+  --color-accent-foreground: #e4e4e6;
   --color-destructive: #d9535d;
   --color-destructive-foreground: #ffffff;
-  --color-border: #2a3733;
-  --color-input: #34423e;
-  --color-ring: #68ad9e;
-  --color-surface-container: #202826;
-  --color-surface-container-low: #171f1d;
-  --color-surface-container-high: #26312e;
-  --color-outline: #82918d;
-  --color-outline-variant: #34423e;
+  --color-border: #2a2a2d;
+  --color-input: #323235;
+  --color-ring: #357d72;
+  --color-surface-container: #1c1c1e;
+  --color-surface-container-low: #131314;
+  --color-surface-container-high: #232325;
+  --color-outline: #85858b;
+  --color-outline-variant: #323235;
 }
 
 /* Existing screens still contain a few literal light palette utilities. Keep those surfaces legible in dark mode. */
 .dark .dashboard-theme [class~="bg-white"],
 .dark .dashboard-theme [class~="bg-white/95"],
-.dark .dashboard-theme [class~="bg-white/70"] { background-color: #171f1d !important; }
+.dark .dashboard-theme [class~="bg-white/70"] { background-color: #131314 !important; }
 .dark .dashboard-theme [class~="bg-[#f7f8fa]"],
 .dark .dashboard-theme [class~="bg-[#fafbfb]"],
 .dark .dashboard-theme [class~="bg-[#fbfcfc]"],
 .dark .dashboard-theme [class~="bg-[#f7f9f8]"],
 .dark .dashboard-theme [class~="bg-[#f8fbfa]"],
 .dark .dashboard-theme [class~="bg-[#fafcfb]"],
-.dark .dashboard-theme [class~="bg-[#fbfdfc]"] { background-color: #101615 !important; }
+.dark .dashboard-theme [class~="bg-[#fbfdfc]"] { background-color: #0b0b0c !important; }
 /* The application frame carries both the theme scope and its base utility on one element. */
-.dark .dashboard-theme[class~="bg-[#f7f8fa]"] { background-color: #101615 !important; }
-.dark .dashboard-theme[class~="text-[#20242b]"] { color: #e8efed !important; }
+.dark .dashboard-theme[class~="bg-[#f7f8fa]"] { background-color: #0b0b0c !important; }
+.dark .dashboard-theme[class~="text-[#20242b]"] { color: #ededee !important; }
 .dark .dashboard-theme [class~="bg-[#f1f4f4]"],
 .dark .dashboard-theme [class~="bg-[#f2f4f5]"],
 .dark .dashboard-theme [class~="bg-[#eff3f2]"],
@@ -309,11 +309,11 @@
 .dark .dashboard-theme [class~="bg-[#f1f3f4]"],
 .dark .dashboard-theme [class~="bg-[#e8ebed]"],
 .dark .dashboard-theme [class~="bg-[#edf0f2]"],
-.dark .dashboard-theme [class~="bg-[#e9edef]"] { background-color: #202b28 !important; }
-.dark .dashboard-theme [class~="bg-[#e8f3f0]"] { background-color: #203a34 !important; }
+.dark .dashboard-theme [class~="bg-[#e9edef]"] { background-color: #1c1c1e !important; }
+.dark .dashboard-theme [class~="bg-[#e8f3f0]"] { background-color: #15221f !important; }
 .dark .dashboard-theme [class~="bg-[#f2f8f6]"],
 .dark .dashboard-theme [class~="bg-[#f3f6f5]"],
-.dark .dashboard-theme [class~="bg-[#f5f8f7]"] { background-color: #203a34 !important; }
+.dark .dashboard-theme [class~="bg-[#f5f8f7]"] { background-color: #15221f !important; }
 .dark .dashboard-theme [class~="bg-[#fff3f3]"],
 .dark .dashboard-theme [class~="bg-[#fff8f8]"],
 .dark .dashboard-theme [class~="bg-[#fff9f9]"] { background-color: #3a2525 !important; }
@@ -335,7 +335,7 @@
 .dark .dashboard-theme [class~="text-[#4d5960]"],
 .dark .dashboard-theme [class~="text-[#4e5a60]"],
 .dark .dashboard-theme [class~="text-[#505b62]"],
-.dark .dashboard-theme [class~="text-[#59666d]"] { color: #e1ece9 !important; }
+.dark .dashboard-theme [class~="text-[#59666d]"] { color: #e4e4e6 !important; }
 .dark .dashboard-theme [class~="text-[#626d76]"],
 .dark .dashboard-theme [class~="text-[#65717a]"],
 .dark .dashboard-theme [class~="text-[#65736f]"],
@@ -378,7 +378,7 @@
 .dark .dashboard-theme [class~="text-[#a3adb2]"],
 .dark .dashboard-theme [class~="text-[#c2c8cc]"],
 .dark .dashboard-theme [class~="text-[#858f96]"],
-.dark .dashboard-theme [class~="text-[#89939a]"] { color: #9aa9a5 !important; }
+.dark .dashboard-theme [class~="text-[#89939a]"] { color: #9a9aa0 !important; }
 .dark .dashboard-theme [class~="text-[#357d72]"],
 .dark .dashboard-theme [class~="text-[#286c63]"] { color: #79bdad !important; }
 .dark .dashboard-theme [class~="text-[#2c4b43]"],
@@ -412,9 +412,9 @@
 .dark .dashboard-theme [class~="border-[#e9edef]"],
 .dark .dashboard-theme [class~="border-[#edf0f2]"],
 .dark .dashboard-theme [class~="border-[#efd9d9]"],
-.dark .dashboard-theme [class~="border-[#f0d8d8]"] { border-color: #2a3733 !important; }
-.dark .dashboard-theme *::-webkit-scrollbar-track { background: #101615; }
-.dark .dashboard-theme *::-webkit-scrollbar-thumb { background: #34423e; }
+.dark .dashboard-theme [class~="border-[#f0d8d8]"] { border-color: #2a2a2d !important; }
+.dark .dashboard-theme *::-webkit-scrollbar-track { background: #0b0b0c; }
+.dark .dashboard-theme *::-webkit-scrollbar-thumb { background: #323235; }
 
 /* Tailwind emits hover utilities as their own class tokens, so theme them explicitly. */
 .dark .dashboard-theme [class~="hover:bg-[#f4f7f6]"]:hover,
@@ -423,15 +423,15 @@
 .dark .dashboard-theme [class~="hover:bg-[#f5f7f7]"]:hover,
 .dark .dashboard-theme [class~="hover:bg-[#f6f8f7]"]:hover,
 .dark .dashboard-theme [class~="hover:bg-[#f3f7f5]"]:hover,
-.dark .dashboard-theme [class~="hover:bg-[#eef5f2]"]:hover { background-color: #26332f !important; }
+.dark .dashboard-theme [class~="hover:bg-[#eef5f2]"]:hover { background-color: #232325 !important; }
 .dark .dashboard-theme [class~="hover:text-[#20242b]"]:hover,
 .dark .dashboard-theme [class~="hover:text-[#333b42]"]:hover,
 .dark .dashboard-theme [class~="hover:text-[#38434a]"]:hover,
-.dark .dashboard-theme [class~="hover:text-[#286c63]"]:hover { color: #f1f7f5 !important; }
+.dark .dashboard-theme [class~="hover:text-[#286c63]"]:hover { color: #f5f5f6 !important; }
 .dark .dashboard-theme [class~="hover:text-[#357d72]"]:hover,
 .dark .dashboard-theme .group:hover [class~="group-hover:text-[#357d72]"] { color: #8dcebf !important; }
 .dark .dashboard-theme [class~="hover:border-[#b9d1ca]"]:hover,
-.dark .dashboard-theme [class~="hover:border-[#a8c8be]"]:hover { border-color: #68ad9e !important; }
+.dark .dashboard-theme [class~="hover:border-[#a8c8be]"]:hover { border-color: #357d72 !important; }
 
 /* Public surfaces (home, login, register): Geist type and the DESIGN.md teal accent.
    Tailwind theme colours resolve at :root, so overrides here set the --color-* names directly. */
@@ -451,9 +451,9 @@
 }
 
 .dark .brand-surface {
-  --color-muted-foreground: #a0b0ab;
+  --color-muted-foreground: #a0a0a6;
   --teal-ink: #8fcabd;
-  --teal-wash: #1a2b28;
+  --teal-wash: #131f1c;
 }
 
 .brand-surface :is(h1, h2, h3) {
