@@ -30,5 +30,6 @@ export enum FirebaseFunctions {
     DELETE_CONTEXT_DOC = "deleteContextDoc",
     RESOLVE_PUBLISH_CHECK = "resolvePublishCheck",
     REPUBLISH_POST = "republishPost",
+    SUBMIT_CONTACT_MESSAGE = "submitContactMessage",
 }
 

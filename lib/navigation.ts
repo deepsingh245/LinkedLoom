@@ -13,6 +13,7 @@ export const NAV_LABELS = {
     preferences: "Preferences",
     connections: "Connections",
     billing: "Billing",
+    contact: "Help & contact",
 } as const;
 
 /** Settings sections (each keeps its own URL, so old links still work). */
@@ -21,11 +22,13 @@ export const SETTINGS_SECTIONS = [
     { label: NAV_LABELS.preferences, href: Routes.SETTINGS_PREFERENCES },
     { label: NAV_LABELS.connections, href: Routes.SETTINGS_CONNECTIONS },
     { label: NAV_LABELS.billing, href: Routes.SETTINGS_BILLING, note: "Not available yet" },
+    { label: NAV_LABELS.contact, href: Routes.SETTINGS_CONTACT },
 ] as const;
 
 /** Breadcrumb trail for a path: [section, page]. The most specific route wins. */
 const CRUMBS: Array<[string, string, string]> = [
     [Routes.SETTINGS_BILLING, NAV_LABELS.settings, NAV_LABELS.billing],
+    [Routes.SETTINGS_CONTACT, NAV_LABELS.settings, NAV_LABELS.contact],
     [Routes.SETTINGS_PREFERENCES, NAV_LABELS.settings, NAV_LABELS.preferences],
     [Routes.SETTINGS_CONNECTIONS, NAV_LABELS.settings, NAV_LABELS.connections],
     [Routes.SETTINGS_PROFILE, NAV_LABELS.settings, NAV_LABELS.profile],

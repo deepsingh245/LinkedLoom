@@ -51,14 +51,22 @@ export function Faq() {
             Questions, answered.
           </h2>
           <p className="mt-4 text-[16px] leading-relaxed text-muted-foreground">
-            Anything else? Create an account and look around. {APPROVAL_PROMISE}
+            Anything else? Ask us, or create an account and look around. {APPROVAL_PROMISE}
           </p>
-          <Link
-            href={Routes.REGISTER}
-            className="mt-4 inline-flex min-h-11 items-center text-[15px] font-medium text-teal-ink underline-offset-4 hover:underline"
-          >
-            Create a free account
-          </Link>
+          <div className="mt-4 flex flex-wrap gap-x-6">
+            <Link
+              href={Routes.CONTACT}
+              className="inline-flex min-h-11 items-center text-[15px] font-medium text-teal-ink underline-offset-4 hover:underline"
+            >
+              Contact us
+            </Link>
+            <Link
+              href={Routes.REGISTER}
+              className="inline-flex min-h-11 items-center text-[15px] font-medium text-teal-ink underline-offset-4 hover:underline"
+            >
+              Create a free account
+            </Link>
+          </div>
         </Reveal>
 
         <Reveal className="lg:col-span-8">

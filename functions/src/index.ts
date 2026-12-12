@@ -20,3 +20,5 @@ export * from "./billing/sweeper";
 export * from "./autopilot/approval/approve";
 export * from "./publishing/callables";
 export * from "./autopilot/context/callables";
+export * from "./contact/callables";
+export { sendQueuedMail } from "./contact/mailer";

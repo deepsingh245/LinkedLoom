@@ -207,3 +207,21 @@ describe("existing rules still behave", () => {
         await assertFails(setDoc(doc(asAlice(), "system/publisher"), { lastRunAt: new Date() }));
     });
 });
+
+describe("contact form", () => {
+    it("messages, rate limits and the mail queue are backend-only, even for the sender", async () => {
+        await env.withSecurityRulesDisabled(async (ctx) => {
+            const db = ctx.firestore();
+            await setDoc(doc(db, "contactMessages/m1"), { uid: ALICE, email: "alice@example.com", message: "Hello there" });
+            await setDoc(doc(db, "contactRateLimits/k1"), { sentAt: [1] });
+            await setDoc(doc(db, "mail/m1"), { to: "inbox@example.com", replyTo: "alice@example.com" });
+        });
+        for (const path of ["contactMessages/m1", "contactRateLimits/k1", "mail/m1"]) {
+            await assertFails(getDoc(doc(asAlice(), path)));
+            await assertFails(getDoc(doc(asAnon(), path)));
+        }
+        await assertFails(getDocs(collection(asAlice(), "contactMessages")));
+        await assertFails(setDoc(doc(asAnon(), "contactMessages/new"), { message: "spam" }));
+        await assertFails(setDoc(doc(asAlice(), "mail/new"), { to: "anyone@example.com" }));
+    });
+});

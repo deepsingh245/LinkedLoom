@@ -19,5 +19,7 @@ export const Routes = {
     SETTINGS_PREFERENCES: "/settings/preferences",
     SETTINGS_CONNECTIONS: "/settings/connections",
     SETTINGS_BILLING: "/settings/billing",
+    SETTINGS_CONTACT: "/settings/contact",
+    CONTACT: "/contact",
     SETTINGS: "/settings/profile",
 } as const;

@@ -143,6 +143,19 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Contact form (functions/src/contact). Messages, sender rate limits and the outgoing `mail` queue (sent by the
+    // sendQueuedMail function) are written by Cloud Functions only and never readable by clients (they hold other
+    // people's names, emails and messages). The catch-all below would deny them too; these blocks state it explicitly.
+    match /contactMessages/{id} {
+      allow read, write: if false;
+    }
+    match /contactRateLimits/{id} {
+      allow read, write: if false;
+    }
+    match /mail/{id} {
+      allow read, write: if false;
+    }
+
     // Everything else (oauthStates, linkedinIdentities, analytics, ...) is backend-only.
     match /{document=**} {
       allow read, write: if false;

@@ -65,5 +65,8 @@ node_modules/
 # dotenv environment variables file
 .env
 
+# Local values for Secret Manager secrets used by the emulator (e.g. SMTP_URI). Never commit.
+.secret.local
+
 # dataconnect generated files
 .dataconnect

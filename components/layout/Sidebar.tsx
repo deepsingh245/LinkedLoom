@@ -9,6 +9,7 @@ import {
     CalendarDays,
     FileText,
     LayoutDashboard,
+    LifeBuoy,
     PenTool,
     Settings,
 } from "lucide-react";
@@ -59,6 +60,13 @@ export function Sidebar({ className }: SidebarProps) {
             </nav>
 
             <div className="mt-3 border-t border-border pt-3">
+                <Link
+                    href={Routes.SETTINGS_CONTACT}
+                    aria-current={pathname === Routes.SETTINGS_CONTACT ? "page" : undefined}
+                    className="mb-1 flex min-h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13px] font-medium text-muted-foreground transition hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                    <LifeBuoy className="h-4 w-4" aria-hidden="true" />{NAV_LABELS.contact}
+                </Link>
                 <Link href={Routes.SETTINGS_PROFILE} className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 transition hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                     <Avatar className="h-7 w-7 border border-border">
                         <AvatarImage src={profile?.photoURL || ""} alt="" className="object-cover" />

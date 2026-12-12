@@ -7,6 +7,8 @@ import { Textarea } from "@/components/ui/textarea"
 import { Button } from "@/components/ui/button"
 import { AlertTriangle, Check, Camera, Loader2, Globe, Pencil } from "lucide-react"
 import { CONTACT_EMAIL } from "@/lib/contact"
+import Link from "next/link"
+import { Routes } from "@/lib/routes"
 import { useAuth } from "@/components/providers/auth-provider"
 import { updateUserProfile } from "@/lib/firebase/user"
 import { dangerToast, successToast } from "@/lib/toast"
@@ -342,10 +344,13 @@ export default function ProfileSettingsPage() {
                 </CardHeader>
                 <CardContent className="p-6 pt-2">
                      {/* Same process as the Privacy Policy: deletion is handled on request, not self-serve yet. */}
-                     <p className="text-muted-foreground text-sm mb-4">Account deletion isn&apos;t available in the app yet. Email us from your sign-in address and we&apos;ll delete your account and its data, as described in the Privacy Policy. Once it&apos;s done, it can&apos;t be undone.</p>
-                     <Button asChild variant="outline" size="sm" className="bg-transparent border-destructive/20 text-destructive hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30">
-                        <a href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Delete my LinkedLoom account")}`}>Email a deletion request</a>
-                    </Button>
+                     <p className="text-muted-foreground text-sm mb-4">Account deletion isn&apos;t self-serve yet. Send us a deletion request and we&apos;ll confirm from your sign-in email, then delete your account and its data as described in the Privacy Policy. Once it&apos;s done, it can&apos;t be undone.</p>
+                     <div className="flex flex-wrap items-center gap-3">
+                        <Button asChild variant="outline" size="sm" className="bg-transparent border-destructive/20 text-destructive hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30">
+                            <Link href={`${Routes.SETTINGS_CONTACT}?topic=account-deletion`}>Request account deletion</Link>
+                        </Button>
+                        <span className="text-xs text-muted-foreground">or email <a href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Delete my LinkedLoom account")}`} className="underline underline-offset-2">{CONTACT_EMAIL}</a></span>
+                     </div>
                 </CardContent>
             </Card>
 
