@@ -1,6 +1,6 @@
 /**
  * axe-core (WCAG 2.0/2.1/2.2 A + AA rules) on representative routes and open states. Fails on any violation.
- * Content Studio's live preview is excluded until the editor phase (see docs/ACCESSIBILITY.md).
+ * Content Studio's live preview is excluded until the editor phase (see the Accessibility section of docs/DESIGN.md).
  * A clean axe run is necessary, not sufficient: keyboard and screen-reader checks live in the other specs.
  */
 import { mkdirSync, writeFileSync } from "node:fs";

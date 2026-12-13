@@ -114,7 +114,7 @@ Users' own keys (BYOK) are **not** in `.env`: they go to Google Cloud Secret Man
 
 `firebase deploy --only functions` uploads `functions/.env` with the code. Using different values for prod vs dev: create `functions/.env.linkedloom` (loaded for project id `linkedloom`) – it overrides `.env`.
 
-Redirect URIs must match **exactly** what is registered in the LinkedIn app and the Reddit app (see `docs/reddit-integration/`).
+Redirect URIs must match **exactly** what is registered in the LinkedIn app and the Reddit app (Reddit is on hold; see [`HANDOFF.md` §7](HANDOFF.md#7-reddit-on-hold)).
 
 ---
 
@@ -218,6 +218,37 @@ Requirements: project on the **Blaze** plan; Node 22; Cloud Scheduler + Pub/Sub 
 8. ⚠️ Web search uses Gemini Google Search grounding, billed per query (`GROUNDING_COST_MICRO_USD_PER_QUERY` in `pricing.ts` is a placeholder) and its availability/pricing must be verified for the project. Research fetches third-party pages from Cloud Functions: `safe-fetch.ts` blocks private/metadata addresses; never loosen it, and `RESEARCH_ALLOW_LOCALHOST` must never be set outside the emulator test project.
 9. ⚠️ Prices in `functions/src/ai-core/pricing.ts` and model ids in `registry.ts` are placeholders – verify against the official Gemini/OpenAI pages and bump `PRICE_VERSION` before charging anyone.
 
+### 7.3 Contact form email (SMTP)
+
+The contact form works without any setup: every message is saved in the `contactMessages` collection (Firebase console → Firestore). These steps make each message **also arrive in your inbox**. Replying to that email answers the person who wrote in. The same mail queue sends the ops alert emails (`OPS_ALERT_EMAIL`).
+
+1. **Get SMTP login details.** Gmail example: turn on 2-step verification, then create an [app password](https://myaccount.google.com/apppasswords). Build the connection string, writing the `@` in your address as `%40`:
+
+   ```text
+   smtps://you%40gmail.com:YOUR_APP_PASSWORD@smtp.gmail.com:465
+   ```
+
+   Zoho, your host's SMTP or SendGrid SMTP work the same way (`smtps://user:password@host:465`).
+
+2. **Store it as a secret** (kept in Google Secret Manager, never in code or `.env`):
+
+   ```bash
+   cd functions
+   firebase functions:secrets:set SMTP_URI    # paste the string when asked
+   ```
+
+3. **Set the addresses.** In `functions/.env`: `CONTACT_INBOX_EMAIL=you@yourdomain.com` (where messages go) and, optionally, `MAIL_FROM="LinkedLoom <you@gmail.com>"` (with Gmail this must be your own address; without it the SMTP login is the sender). In the root `.env`: `NEXT_PUBLIC_CONTACT_EMAIL=you@yourdomain.com` (shown on `/contact` and the legal pages; a placeholder until set).
+
+4. **Deploy** (from `functions/`; accept if the CLI asks to grant the function access to the secret):
+
+   ```bash
+   firebase deploy --only functions:submitContactMessage,functions:sendQueuedMail,firestore:rules
+   ```
+
+5. **Test it.** Send yourself a message from `/contact`. If nothing arrives, open that message's document in the `mail` collection: `delivery.state` and `delivery.error` say what happened (for example a wrong password).
+
+Good to know: the emulator never sends real mail (to send real mail locally, put `SMTP_URI=...` in the gitignored `functions/.secret.local`). Firebase's "Trigger Email" extension is not used because Firebase Extensions shut down on 31 March 2027; sending is a small function in this repo instead (`functions/src/contact/mailer.ts`). Limits: 5 messages an hour and 20 a day per sender; failed sends are retried up to 5 times, while a wrong password or rejected address stops immediately with an error on the `mail` document.
+
 Logs:
 ```bash
 firebase functions:log
@@ -288,16 +319,20 @@ CI: `.github/workflows/ci.yml` runs on every push/PR (web typecheck + unit tests
 
 ## 10. Release checklist (copy/paste)
 
+What is still missing before a first launch is listed in [`HANDOFF.md` §2](HANDOFF.md#2-whats-missing-before-launch).
+
 ```text
-[ ] git status clean, on prod-v2, feature branch merged in
-[ ] npm run lint && npm run build          (root)
-[ ] cd functions && npm run build
-[ ] functions/.env has all prod values (§3), redirect URIs = prod URLs
-[ ] firebase deploy --only firestore:rules,firestore:indexes,storage
+[ ] git status clean, on prod-v2, feature branch merged in (fast-forward)
+[ ] root: npm run typecheck && npm test && npm run build
+[ ] functions: npm run build && npm run lint && npm test && npm run test:rules   (PowerShell)
+[ ] functions: npm run test:e2e (or the nightly E2E workflow is green)
+[ ] functions/.env.<projectId> has all production values (§3), redirect URIs = production URLs, secrets set (SMTP_URI)
+[ ] firebase deploy --only firestore:rules,firestore:indexes,storage      (wait for the index builds)
 [ ] firebase deploy --only functions
-[ ] deploy frontend, env vars set on host
-[ ] smoke test: login, create post, schedule, connect LinkedIn, connect Reddit, disconnect Reddit
-[ ] check function logs for errors
+[ ] frontend deployed, NEXT_PUBLIC_* set on the host; production domain in Firebase Auth → Authorized domains
+[ ] smoke test: register, verify email, reset password, create and schedule a post, connect LinkedIn,
+    create a persona, run research, approve a draft, see it publish; open /admin/ops with an admin account
+[ ] check the function logs for errors
 ```
 
 ## 11. Knowledge graph (optional)
@@ -306,8 +341,7 @@ CI: `.github/workflows/ci.yml` runs on every push/PR (web typecheck + unit tests
 
 ## 12. Related docs
 
-- `README.md` – overview
-- `docs/reddit-integration/` – Reddit setup + policy compliance
-- `docs/ai-autopilot/` – AI Autopilot architecture, MVP plan and milestones
-- `PRODUCTION_READINESS_CHECKLIST.md` – launch blockers and status
-- `AGENT.md` – codebase map for AI assistants
+- [`README.md`](../README.md): what the product is and how to run it
+- [`AGENTS.md`](../AGENTS.md): rules for coding agents and the code map
+- [`HANDOFF.md`](HANDOFF.md): status, what's missing before launch, next builds, decisions and gotchas
+- [`DESIGN.md`](DESIGN.md): design system, public pages and accessibility

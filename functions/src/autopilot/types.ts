@@ -5,7 +5,7 @@ import type { PERSONA_STATUSES } from "./limits";
 export type PersonaStatus = (typeof PERSONA_STATUSES)[number];
 
 // Persona as stored at workspaces/{workspaceId}/personas/{personaId}.
-// Follows docs/ai-autopilot/architecture.md §4.1, plus research.feedUrls (RSS for the MVP).
+// Data model overview: docs/HANDOFF.md §3.7. research.feedUrls holds the RSS feeds a persona reads.
 export type Persona = PersonaInput & {
     id: string;
     workspaceId: string;

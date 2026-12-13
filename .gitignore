@@ -58,13 +58,8 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-/tasks
 # graphify
 graphify-out/
-
-# local planning docs (not committed)
-docs/ai-autopilot/
-docs/reddit-integration/
 
 # Playwright (e2e/) output
 /test-results/

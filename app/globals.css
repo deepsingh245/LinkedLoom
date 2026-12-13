@@ -483,7 +483,7 @@
 .dark .dashboard-theme [class~="hover:border-[#b9d1ca]"]:hover,
 .dark .dashboard-theme [class~="hover:border-[#a8c8be]"]:hover { border-color: #357d72 !important; }
 
-/* Public surfaces (home, login, register): Geist type and the DESIGN.md teal accent.
+/* Public surfaces (home, login, register): Geist type and the teal accent from docs/DESIGN.md.
    Tailwind theme colours resolve at :root, so overrides here set the --color-* names directly. */
 @theme inline {
   --color-teal-ink: var(--teal-ink);
