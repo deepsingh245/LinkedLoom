@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Sidebar } from "./Sidebar";
@@ -76,7 +77,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                             </SheetContent>
                         </Sheet>
 
-                        <Link href={Routes.DASHBOARD} aria-label="LinkedLoom, go to Overview" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground sm:hidden">L</Link>
+                        <Link href={Routes.DASHBOARD} aria-label="LinkedLoom, go to Overview" className="flex size-10 shrink-0 items-center justify-center rounded-lg sm:hidden"><Image src="/brand-kit/01-icons/mark-only/linkedloom-mark-light-bg.svg" alt="" width={40} height={40} className="size-10 dark:hidden" /><Image src="/brand-kit/01-icons/mark-only/linkedloom-mark-dark-bg.svg" alt="" width={40} height={40} className="hidden size-10 dark:block" /></Link>
                         <nav aria-label="Breadcrumb" className="min-w-0 text-xs">
                             <ol className="flex min-w-0 items-center gap-2">
                                 {crumb.page ? (

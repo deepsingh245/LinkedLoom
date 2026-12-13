@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { Routes } from "@/lib/routes";
 import { NAV_LABELS } from "@/lib/navigation";
+import { Wordmark } from "@/components/landing/Wordmark";
 
 const AUTOPILOT_ENABLED = process.env.NEXT_PUBLIC_AUTOPILOT_ENABLED === "true";
 
@@ -42,10 +43,8 @@ export function Sidebar({ className }: SidebarProps) {
             "flex h-full w-[240px] shrink-0 flex-col border-r border-border bg-card px-3 py-4 text-foreground",
             className,
         )}>
-            {/* Name comes from the visible text ("LinkedLoom") plus a hidden hint, so voice and agent users can say/see the same word. */}
-            <Link href={Routes.DASHBOARD} className="mb-5 flex items-center gap-2.5 rounded-lg px-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-primary text-base font-bold text-primary-foreground" aria-hidden="true">L</span>
-                <span className="font-semibold tracking-[-0.03em]">LinkedLoom<span className="sr-only">, go to Overview</span></span>
+            <Link href={Routes.DASHBOARD} aria-label="LinkedLoom, go to Overview" className="mb-5 flex min-h-12 items-center rounded-lg px-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <Wordmark />
             </Link>
 
             <nav aria-label="Main navigation" className="flex-1 space-y-1 overflow-y-auto">

@@ -11,7 +11,7 @@ The design system for the app and the public pages, the rules for what the publi
 
 ## 2. Colour
 
-One cool-zinc neutral family and **one chromatic accent**. Status colours are for meaning only. Dark mode uses near-black neutral surfaces with the brand green only as the accent (a green-tinted dark mode was tried and rejected). The authoritative values are the tokens in `app/globals.css` (`:root`, `.dark`, `.dashboard-theme`, `.brand-surface`).
+One cool-zinc neutral family and **one chromatic accent**. Status colours are for meaning only. Dark mode uses near-black neutral surfaces with the brand green only as the accent (a green-tinted dark mode was tried and rejected). The authoritative values are the tokens in `app/globals.css` (`:root`, `.dark`, `.dashboard-theme`, `.brand-surface`). The official logo and icon files are mapped in [`BRAND_ASSETS.md`](BRAND_ASSETS.md).
 
 | Token | Light | Dark | Use |
 |---|---|---|---|

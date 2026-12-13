@@ -25,6 +25,7 @@ export const metadata: Metadata = {
   // Every route sets its own title ("Posts | LinkedLoom"), so tabs, history and screen readers can tell pages apart.
   title: { default: "LinkedLoom", template: "%s | LinkedLoom" },
   description: "Research, draft and schedule LinkedIn posts. You approve every Autopilot draft by default.",
+  manifest: "/site.webmanifest",
 };
 
 export default function RootLayout({
