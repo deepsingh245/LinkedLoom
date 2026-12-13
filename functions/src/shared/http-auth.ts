@@ -23,7 +23,8 @@ export async function authenticate(req: Request): Promise<string> {
 
 /** JSON error response: `{ success: false, message, error: { message } }`. */
 export function sendError(res: any, error: any, fallback: string) {
-    const status = error instanceof ApiError ? error.status : error instanceof HttpsError ? 400 : 500;
+    const status = error instanceof ApiError ? error.status :
+        error instanceof HttpsError ? (error.code === "resource-exhausted" ? 429 : 400) : 500;
     console.error(fallback, error.response?.data || error.message);
     // Never echo internal error details for unexpected failures.
     const message = status >= 500 ? fallback : error.message || fallback;

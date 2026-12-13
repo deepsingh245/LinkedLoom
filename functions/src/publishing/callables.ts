@@ -5,6 +5,7 @@ import { parse, requireUid } from "../shared/callable";
 import { writeAudit } from "../autopilot/workspace";
 import { mirrorToContent, normalizeStatus, postsRef, publishPost, republishPostCore } from "./publish-post";
 import { POST_STATUS, PUBLISH_PLATFORMS } from "./types";
+import { enforceRateLimit } from "../shared/rate-limit";
 
 const idSchema = z.string().trim().min(1).max(128).regex(/^[A-Za-z0-9_-]+$/);
 const httpsUrl = z.string().trim().max(2048).refine((v) => {
@@ -48,6 +49,7 @@ const PUBLISHABLE_NOW: string[] = [POST_STATUS.DRAFT, POST_STATUS.SCHEDULED, POS
  */
 export const publishNow = onCall({ timeoutSeconds: 120 }, async (request) => {
     const uid = requireUid(request);
+    await enforceRateLimit(uid, "publish");
     const input = parse(publishNowSchema, request.data);
     const db = getFirestore();
     const now = new Date();
@@ -109,6 +111,7 @@ export const publishNow = onCall({ timeoutSeconds: 120 }, async (request) => {
  */
 export const resolvePublishCheck = onCall({ timeoutSeconds: 120 }, async (request) => {
     const uid = requireUid(request);
+    await enforceRateLimit(uid, "publish");
     const { postId, outcome, postUrl } = parse(resolveSchema, request.data);
     const ref = postsRef().doc(postId);
 
@@ -165,6 +168,7 @@ export const resolvePublishCheck = onCall({ timeoutSeconds: 120 }, async (reques
  */
 export const republishPost = onCall({ timeoutSeconds: 120 }, async (request) => {
     const uid = requireUid(request);
+    await enforceRateLimit(uid, "publish");
     const { postId, platform } = parse(republishSchema, request.data);
     let outcome;
     try {

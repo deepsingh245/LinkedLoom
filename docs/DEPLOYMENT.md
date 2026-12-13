@@ -38,6 +38,8 @@ Check the project: `cd functions && firebase use` (should say `linkedloom`).
 
 ## 3. Environment variables
 
+Templates with every key, its default and which values are secrets: `.env.example` (frontend) and `functions/.env.example`.
+
 ### Frontend – `.env` / `.env.local` in the repo root (never commit)
 
 ```bash
@@ -90,6 +92,20 @@ AUTOPILOT_AUTO_PUBLISH_MIN_QUALITY=70       # opt-in auto-publish only schedules
 PUBLISH_MAX_ATTEMPTS=3                      # automatic attempts for temporary publish errors before FAILED
 PUBLISH_LEASE_MS=300000                     # a post stuck in PUBLISHING longer than this goes to RECONCILIATION_REQUIRED
 PUBLISH_MAX_LATE_MS=10800000                # a scheduled post more than 3 h late is NOT auto-published: status MISSED, the user decides
+# Abuse limits (functions/src/global-options.ts, shared/rate-limit.ts)
+FUNCTIONS_MAX_INSTANCES=10                  # default instance cap per function (scheduled jobs always 1)
+RATE_LIMIT_WRITES_PER_MIN=60                # per user, non-AI callables; 0 turns a limit off
+RATE_LIMIT_ACTIONS_PER_MIN=30               # approve/unschedule, start/cancel/retry runs
+RATE_LIMIT_PUBLISH_PER_MIN=10               # publish now / republish / LinkedIn publish endpoint
+RATE_LIMIT_READS_PER_MIN=120                # previews, status lookups, LinkedIn analytics
+# Ops alerts (functions/src/ops/alerts.ts, hourly) – emailed through the contact mailer (needs SMTP_URI)
+OPS_ALERT_EMAIL=                            # falls back to CONTACT_INBOX_EMAIL; neither set = only logged
+OPS_ALERT_FAILED_RUNS=5                     # failed research runs in 24 h
+OPS_ALERT_DAILY_SPEND_USD=20                # AI spend in 24 h
+OPS_ALERT_PUBLISH_PROBLEMS=3                # posts FAILED / MISSED / needing a check in 24 h
+OPS_ALERT_HEARTBEAT_MINUTES=45              # publisher silent this long
+OPS_ALERT_STUCK_RESERVATIONS=10             # credit holds past expiry
+OPS_ALERT_REPEAT_HOURS=6                    # the same alert is sent at most this often
 # LINKEDIN_API_BASE=http://127.0.0.1:9xxx   # TESTS ONLY: honoured only inside the emulator
 # LINKEDIN_OAUTH_BASE=http://127.0.0.1:9xxx # TESTS ONLY (token endpoint), emulator only
 ```
@@ -166,6 +182,10 @@ Functions in this repo: `generatePost`, `generateImage`, `enhanceImagePrompt` (a
 
 AI Autopilot: personas `createPersona`, `updatePersona`, `setPersonaStatus`, `deletePersona`, `setAutopilotEnabled` · AI `addAIConnection`, `testAIConnection`, `revokeAIConnection`, `testPersonaGeneration` · credits `adminGrantCredits`, `sweepCreditReservations` (every 15 min) · research `runResearch` (queues a run and returns its id), `retryRun`, `cancelRun`, `updateContentItem`, `setContentStatus`, `exportContentToDraft`, company context `addContextDoc`, `updateContextDoc`, `deleteContextDoc`, approval `previewApproval`, `approveContent`, `unscheduleContent`, `setPersonaApprovalMode` (opt-in auto-publish), task worker `researchStep` (Cloud Tasks, one step per task), schedulers `dispatchResearch` (every 10 min), `reapResearchRuns` (every 15 min), `reconcileResearchSchedule` (daily), admin hooks `adminDispatchResearch` and `adminReapResearchRuns` (need the `admin: true` claim).
 
+Account and ops: `getLinkedInConnectionStatus` (expiry for the in-app "reconnect LinkedIn" notice; never returns the token), `getOpsSummary` (admin claim only; powers `/admin/ops`), `opsAlerts` (hourly; emails when thresholds are crossed).
+
+Limits: every function is capped at `FUNCTIONS_MAX_INSTANCES` (10) instances and scheduled jobs at 1 (`functions/src/global-options.ts`). Non-AI callables have per-user burst limits (`RATE_LIMIT_*`, state in server-only `rateLimits/*`); AI callables keep their daily caps.
+
 Requirements: project on the **Blaze** plan; Node 22; Cloud Scheduler + Pub/Sub APIs are enabled automatically on first deploy of `checkScheduledPosts`.
 
 ### 7.2 One-time setup for scheduled/durable research (Phase 4)
@@ -173,7 +193,7 @@ Requirements: project on the **Blaze** plan; Node 22; Cloud Scheduler + Pub/Sub 
 1. Enable **Cloud Tasks**: `gcloud services enable cloudtasks.googleapis.com --project linkedloom`. The first deploy of `researchStep` creates its queue automatically.
 2. The functions runtime service account must be allowed to queue tasks: grant it `roles/cloudtasks.enqueuer` and `roles/iam.serviceAccountUser` on itself (without these `runResearch` fails with a permission error).
 3. Firestore **TTL policies** (Console → Firestore → Time-to-live): collection group `artifacts`, field `expireAt` (temporary fetched article text; the app also deletes it when a run ends), and `researchItems.expireAt`.
-4. Indexes: `firebase deploy --only firestore:indexes` adds collection-group overrides for `personas.research.autoRun` and `workflowRuns.status` (used by the reconcile job and the reaper). They take a few minutes to build.
+4. Indexes: `firebase deploy --only firestore:indexes` adds collection-group overrides for `personas.research.autoRun`, `workflowRuns.status` (reconcile job, reaper) and `workflowRuns.createdAt` / `usageRecords.createdAt` (ops summary and alerts). They take a few minutes to build.
 5. Automatic research is **opt-in per persona** and runs only for `active` personas with a feed or web search; the kill switch ("Stop all") stops everything. Check logs with `firebase functions:log --only dispatchResearch,researchStep`.
 6. Ops: with the admin claim you can call `adminDispatchResearch` (`{ reconcile: true }` rebuilds the schedule index) and `adminReapResearchRuns` by hand.
 7. Scheduler health: `checkScheduledPosts` writes `system/publisher.lastRunAt` after every successful run; the app warns users with overdue posts when it is older than 30 min. If those warnings appear in production, check Cloud Scheduler for the `checkScheduledPosts` job and `firebase functions:log --only checkScheduledPosts`. (The Firestore emulator does not run scheduled functions by itself, so locally the warning is expected.)
@@ -213,6 +233,9 @@ Delete a function that no longer exists in code: `firebase functions:delete <nam
 npm run lint
 npm run build          # must pass before every deploy
 ```
+Built in: `proxy.ts` sends signed-out visitors of app pages to `/login?next=…` and signed-in users away from login/register (a hint cookie `ll_session` only; real checks stay in the client guard, rules and functions). `next.config.ts` sends security headers including a **Content-Security-Policy**: when you add a new external service (analytics, a CDN, another API), add its host to the matching directive there, or the browser will block it (look for CSP errors in the console). Error pages: `app/error.tsx`, `app/global-error.tsx`, `app/not-found.tsx`, `app/(dashboard)/error.tsx`. Password reset (`/forgot-password`) and email verification use Firebase Auth's built-in emails; customise them in Console → Authentication → Templates. The production domain must be in **Authorized domains**, or the emails are sent without the "continue" link back to the app.
+
+Monitoring: `/admin/ops` (accounts with the `admin` claim; not linked in the sidebar) shows runs, AI spend, publishing problems, publisher heartbeat and stuck credit holds across all workspaces.
 Deploy to your host (Vercel/other) from `prod-v2`. Set env vars there (§3). After first deploy:
 1. Add the domain to Firebase Auth → Settings → **Authorized domains**.
 2. Update LinkedIn/Reddit redirect URIs to the prod domain.
@@ -243,18 +266,25 @@ npm run seed:reset        # wipe and re-seed (e.g. after schema changes), then r
 
 Login: `demo@linkedloom.test` / `password123` (admin claim). The seed contains: Autopilot on with trial credits, persona "Founder voice" (active, real RSS feeds) and "Tech explainer" (paused), a company context file, draft/scheduled/published posts, demo drafts in the approval inbox (only if an AI key or `AI_PROVIDER_MOCK=true` is available), and a **placeholder** LinkedIn connection so "Approve & schedule" works. Publishing with the placeholder fails at LinkedIn on purpose; reconnect LinkedIn in Settings to test real publishing.
 
+Landing page media: `npm run capture:landing` (functions folder, with the emulators and `npm run dev` running) seeds its own example account (`media@linkedloom.test`, example.com sources, no AI calls) and saves light/dark screenshots and a short approve video to `public/landing/`. Re-run it after visible UI changes and review the files before committing.
+
+Images on LinkedIn posts are fetched with the same SSRF guard as research (`safeFetchImage`), so with the emulators an image stored in the Storage emulator (127.0.0.1) only attaches when `RESEARCH_ALLOW_LOCALHOST=true` is set for the emulator.
+
 If functions fail to load with "Timeout after 10000" on a cold start, set `$env:FUNCTIONS_DISCOVERY_TIMEOUT = "60"` before starting the emulators.
 
 ### Tests (functions folder)
 
 ```bash
-npm test             # 178 unit tests (persona validation, pricing, redaction, SSRF guard, research, schedule math, workflow logic, publishing slots/errors), no emulator needed
+npm test             # ~230 unit tests (persona validation, pricing, redaction, SSRF guard, research, schedule math, workflow, publishing, prompts, rate limits, ops alerts), no emulator needed
+npm run lint         # ESLint 9 flat config (functions/eslint.config.mjs), correctness rules only
 npm run test:rules   # Firestore rules tests in the emulator (needs Java)
-npm run test:e2e     # builds, then the emulator suites (78 + A5 publishing.process/publishing.e2e): callables, credits ledger, research, scheduling, durability, approval & publishing
+npm run test:e2e     # builds, then the emulator suites (~145 tests): callables, credits, research, scheduling, durability, approval & publishing, contact, and security.e2e (cross-tenant, key leaks, prompt injection, SSRF, rate limits, slot races, ops)
 ```
 `test:e2e` runs on the offline project `demo-linkedloom-test`; `functions/.env.demo-linkedloom-test` switches AI providers to a deterministic mock (no real AI calls, no keys needed) and lowers the editor daily cap to 3 so the cap can be tested.
 Windows gotcha: run the test scripts from PowerShell or cmd, not Git Bash. Under Git Bash every vitest file failed before running with `TypeError: Cannot read properties of undefined (reading 'config')` (seen 2026-11-17, vitest 5.0.4, Node 24); the same commands pass from PowerShell.
 Windows gotcha: after `emulators:exec` finishes, the Firestore emulator (a `java` process on port 8080) sometimes keeps running, and the next run fails with "port taken". Find it with `Get-NetTCPConnection -LocalPort 8080 -State Listen` and stop that `java` process.
+
+CI: `.github/workflows/ci.yml` runs on every push/PR (web typecheck + unit tests + build, functions build + lint + unit tests, rules tests). `.github/workflows/e2e.yml` runs the emulator suite nightly and on demand (Actions → E2E → Run workflow). Neither deploys anything or needs secrets.
 
 ## 10. Release checklist (copy/paste)
 

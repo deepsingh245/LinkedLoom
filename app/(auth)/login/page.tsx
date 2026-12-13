@@ -10,7 +10,8 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
-import { AuthDivider, AuthHeader, SocialButtons } from "@/components/auth/AuthParts";
+import { AuthDivider, AuthHeader, FormAlert, SocialButtons } from "@/components/auth/AuthParts";
+import { safeNext } from "@/lib/auth/route-guard";
 import { api } from "@/lib/api";
 import { Routes } from "@/lib/routes";
 import { authErrorCode, authErrorMessage, isDismissal } from "@/lib/firebase/auth-errors";
@@ -25,6 +26,10 @@ import {
 } from "@/components/ui/form";
 
 type LoginFormValues = z.infer<typeof loginSchema>;
+
+/** After signing in, go back to the page that sent the user here (?next=), if it's a safe in-app path. */
+const destination = () =>
+  (typeof window === "undefined" ? null : safeNext(new URLSearchParams(window.location.search).get("next"))) ?? Routes.DASHBOARD;
 
 export default function LoginPage() {
   const router = useRouter();
@@ -50,7 +55,7 @@ export default function LoginPage() {
         data.password
       );
       if (user) {
-        router.push(Routes.DASHBOARD);
+        router.push(destination());
       } else {
         setError("We couldn't sign you in. Try again in a moment.");
       }
@@ -63,7 +68,7 @@ export default function LoginPage() {
     setError("");
     try {
       await api.firebaseService.loginWithGoogle();
-      router.push(Routes.DASHBOARD);
+      router.push(destination());
     } catch (err) {
       if (!isDismissal(err)) setError(authErrorMessage(err, "We couldn't sign you in with Google. Try again in a moment."));
     }
@@ -107,7 +112,12 @@ export default function LoginPage() {
             name="password"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Password</FormLabel>
+                <div className="flex items-center justify-between gap-3">
+                  <FormLabel>Password</FormLabel>
+                  <Link href={Routes.FORGOT_PASSWORD} className="text-[13px] font-medium text-teal-ink underline-offset-4 hover:underline">
+                    Forgot password?
+                  </Link>
+                </div>
                 <FormControl>
                   <PasswordInput autoComplete="current-password" className="h-11" {...field} />
                 </FormControl>
@@ -115,7 +125,7 @@ export default function LoginPage() {
               </FormItem>
             )}
           />
-          {error && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2.5 text-sm text-destructive">{error}</p>}
+          <FormAlert message={error} />
           <Button type="submit" className="h-11 w-full" disabled={isSubmitting}>
             {isSubmitting ? "Signing in..." : "Sign in"}
           </Button>

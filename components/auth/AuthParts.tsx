@@ -1,5 +1,34 @@
+"use client";
+
+import { useEffect, useRef } from "react";
 import { LinkedinIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+
+/**
+ * A form-level message (server error or confirmation). Announced by screen readers and focused when it appears,
+ * so keyboard users land on it after submitting. Errors use role="alert"; confirmations use role="status".
+ */
+export function FormAlert({ message, tone = "error" }: { message: string; tone?: "error" | "success" }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (message) ref.current?.focus();
+  }, [message]);
+  if (!message) return null;
+  return (
+    <p
+      ref={ref}
+      tabIndex={-1}
+      role={tone === "error" ? "alert" : "status"}
+      className={
+        tone === "error"
+          ? "rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2.5 text-sm text-destructive outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          : "rounded-lg border border-border bg-teal-wash px-3 py-2.5 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      }
+    >
+      {message}
+    </p>
+  );
+}
 
 export function AuthHeader({ title, description }: { title: string; description: string }) {
   return (

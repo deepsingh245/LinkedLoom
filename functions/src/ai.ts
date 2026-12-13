@@ -2,6 +2,7 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import type { VertexAI } from "@google-cloud/vertexai";
 import { runAI, runAIStructured } from "./ai-core/execute";
 import { buildPostPrompt, maxOutputTokensFor, NOT_A_POST_MESSAGE, parsePostRequest, POST_RESULT_SPEC } from "./editor/post-prompt";
+import { buildImagePrompt, parseImagePrompt } from "./editor/image-prompt";
 import { costMicroUsd, PRICE_VERSION } from "./ai-core/pricing";
 import { consumeDailyQuota, recordUsage } from "./ai-core/usage";
 import { errorMessage } from "./ai-core/redact";
@@ -176,19 +177,15 @@ export const enhanceImagePrompt = onCall(
             throw new HttpsError("unauthenticated", "User must be logged in.");
         }
 
-        const { prompt } = request.data;
-        if (!prompt || typeof prompt !== "string") {
-            throw new HttpsError("invalid-argument", "Prompt is required.");
-        }
+        // Rules + fencing live in editor/image-prompt.ts (unit-tested there).
+        const parsed = parseImagePrompt(request.data);
+        if (!parsed.ok) throw new HttpsError("invalid-argument", parsed.message);
 
         const uid = request.auth.uid;
         const workspaceId = await ensureWorkspace(uid);
         const result = await runAI(
             { workspaceId, uid, feature: "editor.enhanceImagePrompt", managedModel: EDITOR_TEXT_MODEL, chargeCredits: false, dailyCap: textCap },
-            {
-                prompt: `You are an expert AI image prompt engineer. Rewrite the following image prompt to be more detailed, vivid, and optimized for AI image generation. Add specific details about style, lighting, composition, colors, and mood. Keep it under 200 words. Do NOT use any markdown formatting. Return ONLY the enhanced prompt text, nothing else.\n\nOriginal prompt: "${prompt}"`,
-                maxOutputTokens: 512,
-            }
+            { ...buildImagePrompt(parsed.text), maxOutputTokens: 512 }
         );
 
         return { enhancedPrompt: result.text.trim() };

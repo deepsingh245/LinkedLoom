@@ -1,9 +1,16 @@
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Reveal } from "./Reveal";
-import { PersonaMock } from "./mockups/PersonaMock";
-import { QueueMock } from "./mockups/QueueMock";
-import { SourcesMock } from "./mockups/SourcesMock";
+import { ProductShot } from "./mockups/ProductShot";
+
+// Real screenshots and clips of the app with example data (functions/scripts/capture-landing-media.mjs).
+const shot = (name: string, width: number, height: number) => ({
+  light: { kind: "image" as const, src: `/landing/${name}-light.jpg`, width, height },
+  dark: { kind: "image" as const, src: `/landing/${name}-dark.jpg`, width, height },
+});
+const clip = (theme: "light" | "dark") => ({
+  kind: "video" as const, src: `/landing/approve-flow-${theme}.webm`, poster: `/landing/approve-flow-${theme}.jpg`, width: 1280, height: 800,
+});
 
 // One walkthrough of Autopilot. Product terms (persona, approval inbox, posting windows) are introduced at the step where they matter.
 const STEPS = [
@@ -12,21 +19,41 @@ const STEPS = [
     title: "Set up a persona: who it writes as and what it reads.",
     text: "A persona is a writing voice with a brief: its role, the audience it writes for and the tone to use. Give it the topics to cover and avoid, the RSS feeds and sites to follow, how often to research, and a monthly credit limit.",
     points: ["Role, audience, tone and topics", "RSS feeds and websites to follow", "Research schedule and a monthly credit limit"],
-    mock: <PersonaMock />,
+    mock: (
+      <ProductShot
+        title="Persona studio"
+        alt="The persona editor: name Founder voice, role co-founder and CEO of a B2B startup, target audience founders and product leaders, professional tone, and topics AI in products, remote teams and pricing."
+        {...shot("persona", 2400, 1640)}
+      />
+    ),
   },
   {
     step: "Review sourced drafts",
     title: "Drafts wait in your approval inbox, with their sources.",
     text: "Autopilot reads your sources, leaves out stale links and skips ideas too close to something you've already posted. Each draft shows the sources behind it and when they were fetched. Edit it, approve it or reject it.",
     points: ["Links and fetch times on every draft", "Minimum number of sources per draft", "Near-duplicates filtered out"],
-    mock: <SourcesMock />,
+    mock: (
+      <ProductShot
+        title="Approval inbox"
+        alt="An open draft in the approval inbox: the post text, a fact-check score of 92, the next free posting slot with an Approve and schedule button, and the sources with their supporting quotes."
+        narrow
+        {...shot("approval", 1152, 1800)}
+      />
+    ),
   },
   {
     step: "Schedule approved posts",
     title: "Approve a draft and it takes the next free slot.",
     text: "Approved drafts go into the persona's posting windows on your calendar and are published to LinkedIn exactly once. You approve every draft by default; auto-publish is an opt-in you turn on per persona. Pause a persona, or use Stop all to halt research and approvals. Posts already scheduled stay queued until you unschedule them.",
     points: ["Your posting windows and time zone", "Published once, with a run log", "Pause one persona, or stop all Autopilot"],
-    mock: <QueueMock />,
+    mock: (
+      <ProductShot
+        title="Approve & schedule"
+        alt="Short clip: a draft is opened, Approve and schedule is clicked, and a confirmation says it is scheduled on LinkedIn for the next free slot."
+        light={clip("light")}
+        dark={clip("dark")}
+      />
+    ),
   },
 ] as const;
 

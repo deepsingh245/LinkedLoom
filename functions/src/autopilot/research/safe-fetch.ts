@@ -163,13 +163,15 @@ export interface SafeFetchResult {
     status: number;
     contentType: string;
     body: string;
+    /** The raw response bytes (use for binary content such as images). */
+    bytes: Buffer;
     redirects: number;
 }
 
 const DEFAULT_ACCEPT = ["text/html", "application/xhtml", "application/xml", "text/xml", "application/rss", "application/atom", "text/plain"];
 
 function requestOnce(url: URL, options: Required<Pick<SafeFetchOptions, "timeoutMs" | "maxBytes" | "accept">> & { headers: Record<string, string> }) {
-    return new Promise<{ status: number; headers: http.IncomingHttpHeaders; body: string }>((resolve, reject) => {
+    return new Promise<{ status: number; headers: http.IncomingHttpHeaders; bytes: Buffer }>((resolve, reject) => {
         const transport = url.protocol === "http:" ? http : https;
         const request = transport.request(
             url,
@@ -188,7 +190,7 @@ function requestOnce(url: URL, options: Required<Pick<SafeFetchOptions, "timeout
                 const status = response.statusCode ?? 0;
                 if (status >= 300 && status < 400) {
                     response.resume();
-                    return resolve({ status, headers: response.headers, body: "" });
+                    return resolve({ status, headers: response.headers, bytes: Buffer.alloc(0) });
                 }
                 const type = String(response.headers["content-type"] ?? "").toLowerCase();
                 if (!options.accept.some((a) => type.includes(a))) {
@@ -211,7 +213,7 @@ function requestOnce(url: URL, options: Required<Pick<SafeFetchOptions, "timeout
                     }
                     chunks.push(chunk);
                 });
-                response.on("end", () => resolve({ status, headers: response.headers, body: Buffer.concat(chunks).toString("utf8") }));
+                response.on("end", () => resolve({ status, headers: response.headers, bytes: Buffer.concat(chunks) }));
                 response.on("error", reject);
             }
         );
@@ -247,9 +249,29 @@ export async function safeFetch(rawUrl: string, opts: SafeFetchOptions = {}): Pr
             url: current.toString(),
             status: response.status,
             contentType: String(response.headers["content-type"] ?? ""),
-            body: response.body,
+            body: response.bytes.toString("utf8"),
+            bytes: response.bytes,
             redirects: hop,
         };
     }
     throw new FetchBlockedError("Too many redirects.");
+}
+
+/** Image types we accept when fetching an image to attach to a post. */
+export const IMAGE_ACCEPT = ["image/png", "image/jpeg", "image/webp", "image/gif"];
+export const IMAGE_MAX_BYTES = 8 * 1024 * 1024;
+
+/**
+ * Fetch an image with exactly the same SSRF protection as safeFetch (same URL, IP, DNS and redirect checks),
+ * accepting only image content types and at most IMAGE_MAX_BYTES. Throws on a non-2xx response.
+ */
+export async function safeFetchImage(rawUrl: string, opts: Pick<SafeFetchOptions, "timeoutMs" | "maxBytes"> = {}): Promise<{ bytes: Buffer; contentType: string }> {
+    const result = await safeFetch(rawUrl, {
+        timeoutMs: opts.timeoutMs,
+        maxBytes: opts.maxBytes ?? IMAGE_MAX_BYTES,
+        accept: IMAGE_ACCEPT,
+        headers: { Accept: "image/png,image/jpeg,image/webp,image/gif" },
+    });
+    if (result.status < 200 || result.status >= 300) throw new Error(`Image request failed (${result.status}).`);
+    return { bytes: result.bytes, contentType: result.contentType };
 }

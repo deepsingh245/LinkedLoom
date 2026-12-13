@@ -5,6 +5,7 @@ import { parse, requireUid } from "../../shared/callable";
 import { personaIdSchema } from "../schema";
 import { ensureWorkspace, personasRef, writeAudit } from "../workspace";
 import { cleanContextText, CONTEXT_LIMITS as L, contextDocsRef, contextTextsRef, looksBinary } from "./store";
+import { enforceRateLimit } from "../../shared/rate-limit";
 
 const docIdSchema = z.string().trim().min(1).max(128).regex(/^[A-Za-z0-9_-]+$/);
 const EXT_RE = /\.(md|markdown|txt)$/i;
@@ -34,6 +35,7 @@ async function assertPersona(workspaceId: string, personaId?: string | null) {
 /** Add a company-context file (text read in the browser). Limits: files per workspace, size per file and in total. */
 export const addContextDoc = onCall(async (request) => {
     const uid = requireUid(request);
+    await enforceRateLimit(uid, "write");
     const input = parse(addSchema, request.data);
     const workspaceId = await ensureWorkspace(uid);
     await assertPersona(workspaceId, input.personaId);
@@ -75,6 +77,7 @@ export const addContextDoc = onCall(async (request) => {
 /** Turn a file on/off or change which persona it applies to. */
 export const updateContextDoc = onCall(async (request) => {
     const uid = requireUid(request);
+    await enforceRateLimit(uid, "write");
     const { docId, enabled, personaId } = parse(updateSchema, request.data);
     const workspaceId = await ensureWorkspace(uid);
     await assertPersona(workspaceId, personaId);
@@ -98,6 +101,7 @@ export const updateContextDoc = onCall(async (request) => {
 
 export const deleteContextDoc = onCall(async (request) => {
     const uid = requireUid(request);
+    await enforceRateLimit(uid, "write");
     const { docId } = parse(deleteSchema, request.data);
     const workspaceId = await ensureWorkspace(uid);
 

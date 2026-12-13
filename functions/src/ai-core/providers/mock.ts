@@ -37,6 +37,19 @@ async function failIfAsked(request: AIRequest) {
     if (text.includes("[mock:fail-once]")) await failOnce(text);
     // [mock:slow] makes the call take a while so tests can act on a run that is still in progress.
     if (text.includes("[mock:slow]")) await new Promise((resolve) => setTimeout(resolve, 7000));
+    // [mock:hold] blocks until the test creates _mockFlags/release-hold (max 60 s), so a test can act on a
+    // run mid-step without racing the clock.
+    if (text.includes("[mock:hold]")) await holdUntilReleased();
+}
+
+async function holdUntilReleased() {
+    const { getFirestore } = await import("firebase-admin/firestore");
+    const ref = getFirestore().collection("_mockFlags").doc("release-hold");
+    const deadline = Date.now() + 60_000;
+    while (Date.now() < deadline) {
+        if ((await ref.get()).exists) return;
+        await new Promise((resolve) => setTimeout(resolve, 300));
+    }
 }
 
 function usageFor(request: AIRequest, output: string) {

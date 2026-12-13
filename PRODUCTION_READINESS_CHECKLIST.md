@@ -16,25 +16,25 @@ Legend: ✅ done in code · ⏳ done in code but **not deployed yet** · ❌ sti
 | 1 | Firestore rules were `allow read, write: if true` | ⏳ | Replaced with owner-only rules, tokens backend-only. Run `firebase deploy --only firestore:rules` from `functions/` |
 | 2 | Storage rules | ⏳ | `functions/storage.rules` didn't exist before; created and wired into `functions/firebase.json`. Run `firebase deploy --only storage` |
 | 3 | Firestore indexes | ⏳ | Added `(status, scheduledFor)` for the scheduler. Run `firebase deploy --only firestore:indexes` |
-| 4 | CORS hardcoded to `http://localhost:3000` | ❌ | Still in `functions/src/linkedin.ts` (`publishToLinkedIn`, `getLinkedInAnalytics`). LinkedIn publish/analytics will fail from the prod domain. Remove those `res.set(...)` lines (`cors: true` is already set) or restrict to the prod origin |
-| 5 | Auth on `publishToLinkedIn` / `getLinkedInAnalytics` | ❌ | No `verifyIdToken`; they trust `userId` from the body. Do what `reddit.ts` `authenticate()` does |
+| 4 | CORS hardcoded to `http://localhost:3000` | ✅ | Removed; the LinkedIn endpoints use `cors: true` and verify the ID token (A5) |
+| 5 | Auth on `publishToLinkedIn` / `getLinkedInAnalytics` | ✅ | `authenticate(req)` (`functions/src/shared/http-auth.ts`); the user comes from the token, never the body |
 | 6 | Auth on Reddit endpoints | ✅ | All verify the Firebase ID token; tokens refreshed + persisted |
 | 7 | Reddit: rate-limit handling, daily post cap, User-Agent, revoke on disconnect | ✅ | `functions/src/reddit.ts` |
 | 8 | Reddit API access approval | 🧑 | Submit the access request; app can't be used with Reddit until approved. See `docs/reddit-integration/` |
 | 9 | Privacy Policy + Terms pages | ✅ | `/privacy`, `/terms`. 🧑 set `NEXT_PUBLIC_CONTACT_EMAIL` (placeholder shown until set) |
 | 10 | `oauthStates` expiry | ◐ | Reddit rejects states > 10 min. Stale docs are never cleaned up (add a TTL policy or scheduled cleanup); LinkedIn flow not re-checked |
-| 11 | Next.js route-level auth (`middleware.ts`/`proxy.ts`) | ❌ | Not present |
-| 12 | `app/error.tsx` / `app/global-error.tsx` | ❌ | Not present |
-| 13 | `.env.example` | ❌ | Not present |
+| 11 | Next.js route-level auth (`middleware.ts`/`proxy.ts`) | ✅ | `proxy.ts` (Next 16) + `lib/auth/route-guard.ts`: signed-out visitors of app pages → `/login?next=…`, signed-in users skip login/register. Hint cookie only; real checks stay in the client guard, rules and functions |
+| 12 | `app/error.tsx` / `app/global-error.tsx` | ✅ | Plus `app/not-found.tsx` and `app/(dashboard)/error.tsx` (keeps the app shell) |
+| 13 | `.env.example` | ✅ | Root (frontend) and `functions/.env.example` (every key, defaults, which are secrets) |
 | 14 | `// TODO` comment in `lib/firebase.ts` | ❌ | Line 7 |
 | 15 | Hardcoded `'linkedloom'` project fallback in `ai.ts` | ❌ | `process.env.PROJECT_ID || 'linkedloom'` (harmless while it is the real project; keep `PROJECT_ID` set) |
 | 16 | `supportEmail: support@undefined.firebaseapp.com` | ❌ | `functions/firebase.json` auth provider block |
-| 17 | Rate limiting on AI functions | ❌ | Only retry-on-429 to Gemini exists; no per-user limits |
-| 18 | `maxInstances` / global function options | ❌ | Not set |
-| 19 | Security headers / CSP in `next.config.ts` | ❌ | Not set |
-| 20 | CI/CD | ❌ | No `.github/` |
+| 17 | Rate limiting on AI functions | ✅ | AI: daily caps per workspace (`consumeDailyQuota`). Everything else: per-user burst limits (`functions/src/shared/rate-limit.ts`, `RATE_LIMIT_*`) |
+| 18 | `maxInstances` / global function options | ✅ | `functions/src/global-options.ts`: 10 per function (`FUNCTIONS_MAX_INSTANCES`), scheduled jobs 1 |
+| 19 | Security headers / CSP in `next.config.ts` | ✅ | CSP, HSTS, nosniff, referrer and permissions policy, frame-ancestors none. Check the console for CSP violations after adding new external services |
+| 20 | CI/CD | ◐ | CI: `.github/workflows/ci.yml` (web typecheck/tests/build, functions build/lint/tests, rules) and nightly `e2e.yml`. Deploys stay manual (`docs/DEPLOYMENT.md`) |
 | 21 | Production branch | ✅ | `prod-v2` (see `docs/DEPLOYMENT.md` §1) |
-| 22 | Budget alerts, Firestore backups, App Check | 🧑 | Console settings |
+| 22 | Budget alerts, Firestore backups, App Check | 🧑 | Console settings. App Check needs a reCAPTCHA Enterprise key registered first. In-app ops alerts exist (`opsAlerts`, `/admin/ops`) |
 | 23 | `localStorage` draft cleared on logout | ❌ | `draft_post` is still written in `PostCard`/`EditPostDialog` |
 | 24 | Docs: README, deployment guide | ✅ | `README.md`, `docs/DEPLOYMENT.md` |
 

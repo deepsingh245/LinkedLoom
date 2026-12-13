@@ -16,12 +16,16 @@ export const queryKeys = {
   analytics: {
     dashboard: (userId: string) => ['analytics', 'dashboard', userId] as const,
   },
+  ops: {
+    summary: () => ['ops', 'summary'] as const,
+  },
   publishing: {
     heartbeat: () => ['publishing', 'heartbeat'] as const,
   },
   integrations: {
     linkedinAuth: () => ['integrations', 'linkedin', 'authUrl'] as const,
     redditAuth: () => ['integrations', 'reddit', 'authUrl'] as const,
+    linkedinStatus: (userId: string) => ['integrations', 'linkedin', 'status', userId] as const,
   },
   autopilot: {
     all: (userId: string) => ['autopilot', userId] as const,

@@ -232,14 +232,13 @@ Firestore (database) · Firebase Storage (files) · Secret Manager (users' own A
 
 ## 8. Known gaps before launch
 
-- No server-side route protection (`middleware.ts`): pages are protected in the browser only.
-- No error boundary pages (`app/error.tsx`) and no `.env.example`.
-- No security headers (CSP) and no `maxInstances` limits on functions.
-- No general rate limiting on AI endpoints beyond the daily caps.
+- Production deploy pending: rules, indexes, functions and frontend have not been deployed with Autopilot yet.
+- Never run against real AI, real feeds or a real LinkedIn post; everything is tested with a mock AI in the emulators.
 - AI prices in the backend are placeholders. Billing isn't built.
 - Placeholder support email; `NEXT_PUBLIC_CONTACT_EMAIL` must be set for the legal pages.
-- LinkedIn access tokens expire after about 60 days and there is no automatic refresh: users reconnect.
-- Production deploy pending: rules, indexes, functions and frontend have not been deployed with Autopilot yet.
+- LinkedIn access tokens expire after about 60 days and LinkedIn offers no refresh: the app warns 7 days ahead and users reconnect.
+- No Firebase App Check yet (needs a reCAPTCHA key registered in the console).
+- Already in place: edge redirects (`proxy.ts`), error pages, security headers/CSP, instance caps, per-user rate limits, password reset, email verification, an owner-only operations page (`/admin/ops`) with email alerts, and CI.
 
 ---
 

@@ -10,7 +10,7 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
-import { AuthDivider, AuthHeader, SocialButtons } from "@/components/auth/AuthParts";
+import { AuthDivider, AuthHeader, FormAlert, SocialButtons } from "@/components/auth/AuthParts";
 import { api } from "@/lib/api";
 import { Routes } from "@/lib/routes";
 import { successToast } from "@/lib/toast";
@@ -130,7 +130,7 @@ export default function RegisterPage() {
               </FormItem>
             )}
           />
-          {error && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2.5 text-sm text-destructive">{error}</p>}
+          <FormAlert message={error} />
           <Button type="submit" className="h-11 w-full" disabled={isSubmitting}>
             {isSubmitting ? "Creating account..." : "Create account"}
           </Button>

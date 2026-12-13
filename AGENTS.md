@@ -4,11 +4,11 @@ Private SaaS (Next.js 16 + Firebase). Code map: [`AGENT.md`](AGENT.md). Deploy/o
 
 ## Resuming the AI Autopilot feature (in progress)
 
-**Start with [`docs/ai-autopilot/HANDOFF.md`](docs/ai-autopilot/HANDOFF.md)** – it states exactly where the last session stopped, the immediate TODO (A4 frontend), commands, gotchas and decisions. (`docs/ai-autopilot/` and `docs/reddit-integration/` are local, gitignored planning folders; they exist on the owner's machine.)
+**Start with [`docs/ai-autopilot/HANDOFF.md`](docs/ai-autopilot/HANDOFF.md)** – status, commands, gotchas and decisions; **§19 lists everything still missing before launch**. (`docs/ai-autopilot/` and `docs/reddit-integration/` are local, gitignored planning folders; they exist on the owner's machine.)
 
 **Next build (agreed, not started): multiple workspaces per user** – plan in [`docs/PLAN.md`](docs/PLAN.md) §1; do it before billing (A6).
 
-Short version: A1–A4 are built and tested in emulators with mocked AI. **A5** (approve → next free slot → exactly-once LinkedIn publishing, opt-in auto-publish, reconciliation, LinkedIn endpoint auth, per-post platforms) is **code complete but its rules/e2e suites have not been run yet** – see HANDOFF §13. Nothing is deployed.
+Short version: A1–A5 are built and tested in emulators with mocked AI (unit, rules and e2e suites all run). Launch hardening is in: instance caps, per-user rate limits, `proxy.ts` redirects, error pages, CSP/security headers, password reset + email verification, LinkedIn expiry notice, `/admin/ops` + hourly `opsAlerts`, security e2e suite, CI. Production branch is `prod-v2`. Nothing is deployed, and nothing has run against real AI, real feeds or a real LinkedIn post yet.
 
 ## Rules
 
@@ -21,10 +21,11 @@ Short version: A1–A4 are built and tested in emulators with mocked AI. **A5** 
 ## Verify your work (from `functions/`)
 
 ```bash
-npm run build && npm test          # 178 unit tests
-npm run test:rules                 # 12 rules tests (needs Java)
-npm run test:e2e                   # 78 + A5 emulator tests, mocked AI (~12 min)
+npm run build && npm test          # ~230 unit tests (run from PowerShell, not Git Bash)
+npm run lint                       # ESLint 9 flat config
+npm run test:rules                 # 13 rules tests (needs Java)
+npm run test:e2e                   # ~145 emulator tests incl. security.e2e, mocked AI (~12 min)
 # repo root:
-npx tsc --noEmit
+npx tsc --noEmit && npx vitest run && npm run build
 ```
 On Windows a leftover Firestore emulator (`java` on port 8080) can block the next run – stop it first.

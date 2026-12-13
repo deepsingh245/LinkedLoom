@@ -14,6 +14,7 @@ import { parse, requireUid } from "../shared/callable";
 import { assertConnectionUsable } from "../ai-core/connections-store";
 import { syncScheduleFor } from "./scheduling/schedule-index";
 import { linkedinStatus } from "./approval/approve";
+import { enforceRateLimit } from "../shared/rate-limit";
 
 /**
  * Create a persona in the caller's personal workspace (workspaces/{uid}).
@@ -21,6 +22,7 @@ import { linkedinStatus } from "./approval/approve";
  */
 export const createPersona = onCall(async (request) => {
     const uid = requireUid(request);
+    await enforceRateLimit(uid, "write");
     const input = parse(personaInputSchema, request.data);
     const workspaceId = await ensureWorkspace(uid);
     if (input.ai.connectionId) await assertConnectionUsable(workspaceId, input.ai.connectionId);
@@ -61,6 +63,7 @@ export const createPersona = onCall(async (request) => {
  */
 export const updatePersona = onCall(async (request) => {
     const uid = requireUid(request);
+    await enforceRateLimit(uid, "write");
     const { personaId, expectedVersion, persona } = parse(updatePersonaSchema, request.data);
     const workspaceId = await ensureWorkspace(uid);
     if (persona.ai.connectionId) await assertConnectionUsable(workspaceId, persona.ai.connectionId);
@@ -100,6 +103,7 @@ export const updatePersona = onCall(async (request) => {
  */
 export const setPersonaStatus = onCall(async (request) => {
     const uid = requireUid(request);
+    await enforceRateLimit(uid, "write");
     const { personaId, status } = parse(setPersonaStatusSchema, request.data);
     const workspaceId = await ensureWorkspace(uid);
     const collection = personasRef(workspaceId);
@@ -134,6 +138,7 @@ export const setPersonaStatus = onCall(async (request) => {
  */
 export const deletePersona = onCall(async (request) => {
     const uid = requireUid(request);
+    await enforceRateLimit(uid, "write");
     const { personaId } = parse(deletePersonaSchema, request.data);
     const workspaceId = await ensureWorkspace(uid);
     const ref = personasRef(workspaceId).doc(personaId);
@@ -160,6 +165,7 @@ export const deletePersona = onCall(async (request) => {
  */
 export const setPersonaApprovalMode = onCall(async (request) => {
     const uid = requireUid(request);
+    await enforceRateLimit(uid, "write");
     const { personaId, mode } = parse(setPersonaApprovalModeSchema, request.data);
     const workspaceId = await ensureWorkspace(uid);
     const ref = personasRef(workspaceId).doc(personaId);
@@ -190,6 +196,7 @@ export const setPersonaApprovalMode = onCall(async (request) => {
  */
 export const setAutopilotEnabled = onCall(async (request) => {
     const uid = requireUid(request);
+    await enforceRateLimit(uid, "write");
     const { enabled } = parse(setAutopilotEnabledSchema, request.data);
     const workspaceId = await ensureWorkspace(uid);
 
