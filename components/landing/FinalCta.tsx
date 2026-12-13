@@ -19,13 +19,13 @@ export function FinalCta() {
             </p>
           </div>
           <div className="flex flex-col gap-3 sm:flex-row">
-            <Button asChild className="h-12 px-6 text-[15px]">
+            <Button asChild className="group h-12 px-6 text-[15px] transition-transform active:translate-y-px">
               <Link href={Routes.REGISTER}>
                 Start free
-                <ArrowRight />
+                <ArrowRight className="transition-transform duration-200 group-hover:translate-x-0.5" />
               </Link>
             </Button>
-            <Button asChild variant="outline" className="h-12 px-6 text-[15px]">
+            <Button asChild variant="outline" className="h-12 px-6 text-[15px] transition-transform active:translate-y-px">
               <Link href={Routes.LOGIN}>Log in</Link>
             </Button>
           </div>

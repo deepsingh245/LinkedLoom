@@ -28,37 +28,39 @@ export function DeviceShowcaseSection() {
           </span>
         </Reveal>
 
-        <Reveal className="mt-10">
-          <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-6">
-            <figure className="lg:col-span-8">
+        <div className="mt-10 grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-6">
+          <Reveal delay={0} className="lg:col-span-8">
+            <figure className="group">
               <Image
                 src="/assets/mockup-desktop-draft-review.png"
                 alt="Desktop MacBook mockup of LinkedLoom's Autopilot approval inbox with a draft open, showing the opening lines, next free posting slot (Mon, Dec 14, 09:00 AM GMT+5:30), and supporting source quote."
                 width={2880}
                 height={1800}
                 sizes="(min-width: 1024px) 760px, 100vw"
-                className="h-auto w-full"
+                className="h-auto w-full transition-transform duration-300 ease-out group-hover:-translate-y-1"
               />
               <figcaption className="mt-2 text-center font-mono text-[12px] text-muted-foreground">
                 Desktop approval inbox &amp; review drawer
               </figcaption>
             </figure>
+          </Reveal>
 
-            <figure className="mx-auto w-full max-w-[270px] lg:col-span-4 lg:max-w-[290px]">
+          <Reveal delay={110} className="mx-auto w-full max-w-[270px] lg:col-span-4 lg:max-w-[290px]">
+            <figure className="group">
               <Image
                 src="/assets/mockup-mobile-draft-review.png"
                 alt="Mobile iPhone mockup of LinkedLoom's draft review screen showing the opening lines, Approve and schedule action for Mon, Dec 14, 09:00 AM GMT+5:30, and the supporting source quote."
                 width={1080}
                 height={1920}
                 sizes="(min-width: 1024px) 290px, 270px"
-                className="h-auto w-full"
+                className="h-auto w-full transition-transform duration-300 ease-out group-hover:-translate-y-1"
               />
               <figcaption className="mt-2 text-center font-mono text-[12px] text-muted-foreground">
                 Mobile draft review
               </figcaption>
             </figure>
-          </div>
-        </Reveal>
+          </Reveal>
+        </div>
       </div>
     </section>
   );

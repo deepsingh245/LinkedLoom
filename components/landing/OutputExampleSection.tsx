@@ -25,10 +25,10 @@ export function OutputExampleSection() {
           </span>
         </Reveal>
 
-        <Reveal className="mt-8">
-          <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1.25fr)] lg:gap-5">
-            {/* Source quote */}
-            <article className="flex flex-col justify-between rounded-[18px] border border-border bg-card p-5 sm:p-6">
+        <div className="mt-8 grid grid-cols-1 items-stretch gap-4 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1.25fr)] lg:gap-5">
+          {/* Source quote */}
+          <Reveal delay={0} className="flex">
+            <article className="flex w-full flex-col justify-between rounded-[18px] border border-border bg-card p-5 transition-colors duration-200 hover:border-teal-ink/40 sm:p-6">
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-teal-ink">
@@ -53,17 +53,22 @@ export function OutputExampleSection() {
                 Fetched {SAMPLE_STORY.source.fetchedAt} · Claim checked before drafting
               </p>
             </article>
+          </Reveal>
 
-            {/* Connector */}
-            <div className="flex items-center justify-center py-1 lg:py-0" aria-hidden="true">
-              <span className="inline-flex size-9 items-center justify-center rounded-full border border-border bg-card text-teal-ink">
-                <ArrowDown className="size-4 lg:hidden" />
-                <ArrowRight className="hidden size-4 lg:block" />
-              </span>
-            </div>
+          {/* Connector */}
+          <Reveal delay={90} className="flex items-center justify-center py-1 lg:py-0">
+            <span
+              aria-hidden="true"
+              className="inline-flex size-9 items-center justify-center rounded-full border border-border bg-card text-teal-ink"
+            >
+              <ArrowDown className="size-4 lg:hidden" />
+              <ArrowRight className="hidden size-4 lg:block" />
+            </span>
+          </Reveal>
 
-            {/* LinkedIn draft */}
-            <article className="flex flex-col justify-between rounded-[18px] border border-border bg-card p-5 sm:p-6">
+          {/* LinkedIn draft */}
+          <Reveal delay={160} className="flex">
+            <article className="flex w-full flex-col justify-between rounded-[18px] border border-border bg-card p-5 transition-colors duration-200 hover:border-teal-ink/40 sm:p-6">
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
@@ -103,14 +108,15 @@ export function OutputExampleSection() {
                 <span>Backed by 1+ verified quotes</span>
                 <a
                   href="#sample-demo"
-                  className="font-medium text-teal-ink underline-offset-4 hover:underline"
+                  className="group inline-flex items-center gap-1 font-medium text-teal-ink underline-offset-4 hover:underline"
                 >
-                  Walk through this draft →
+                  Walk through this draft
+                  <span aria-hidden="true" className="transition-transform duration-200 group-hover:translate-x-0.5">→</span>
                 </a>
               </div>
             </article>
-          </div>
-        </Reveal>
+          </Reveal>
+        </div>
       </div>
     </section>
   );

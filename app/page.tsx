@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { SiteHeader } from "@/components/landing/SiteHeader";
+import { MotionProvider } from "@/components/landing/MotionProvider";
 import { Hero } from "@/components/landing/Hero";
 import { OutputExampleSection } from "@/components/landing/OutputExampleSection";
 import { SampleDraftDemo } from "@/components/landing/SampleDraftDemo";
@@ -27,22 +28,24 @@ export const metadata: Metadata = {
 
 export default function Home() {
   return (
-    <div className="brand-surface flex min-h-screen flex-col bg-background text-foreground">
-      <SiteHeader />
-      <main id="main" className="flex-1">
-        <Hero />
-        <OutputExampleSection />
-        <SampleDraftDemo />
-        {/* One walkthrough (it also answers the old #autopilot anchor). */}
-        <AutopilotSection />
-        <DeviceShowcaseSection />
-        <FeatureBento />
-        <WatchDemoSection />
-        <ControlSection />
-        <Faq />
-        <FinalCta />
-      </main>
-      <SiteFooter />
-    </div>
+    <MotionProvider>
+      <div className="brand-surface flex min-h-screen flex-col bg-background text-foreground">
+        <SiteHeader />
+        <main id="main" className="flex-1">
+          <Hero />
+          <OutputExampleSection />
+          <SampleDraftDemo />
+          {/* One walkthrough (it also answers the old #autopilot anchor). */}
+          <AutopilotSection />
+          <DeviceShowcaseSection />
+          <FeatureBento />
+          <WatchDemoSection />
+          <ControlSection />
+          <Faq />
+          <FinalCta />
+        </main>
+        <SiteFooter />
+      </div>
+    </MotionProvider>
   );
 }

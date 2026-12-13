@@ -1,8 +1,15 @@
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
+import { AnimatePresence, motion } from "framer-motion";
 import { Plus } from "lucide-react";
 import { Routes } from "@/lib/routes";
 import { APPROVAL_PROMISE, AUTOPILOT_AVAILABLE } from "@/lib/marketing";
+import { cn } from "@/lib/utils";
 import { Reveal } from "./Reveal";
+
+const EASE = [0.22, 1, 0.36, 1] as const;
 
 const FAQS: { q: string; a: React.ReactNode }[] = [
   {
@@ -43,6 +50,8 @@ const FAQS: { q: string; a: React.ReactNode }[] = [
 ];
 
 export function Faq() {
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
+
   return (
     <section id="faq" aria-labelledby="faq-heading" className="scroll-mt-20 border-t border-border bg-card/40">
       <div className="mx-auto grid w-full max-w-[1200px] grid-cols-1 gap-10 px-4 py-20 sm:px-6 lg:grid-cols-12 lg:px-8 lg:py-28">
@@ -69,20 +78,46 @@ export function Faq() {
           </div>
         </Reveal>
 
-        <Reveal className="lg:col-span-8">
+        <Reveal delay={60} className="lg:col-span-8">
           <div className="divide-y divide-border border-y border-border">
-            {FAQS.map(({ q, a }) => (
-              <details key={q} className="group">
-                <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-6 py-4 text-[16px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-                  {q}
-                  <Plus
-                    className="size-5 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-45"
-                    aria-hidden="true"
-                  />
-                </summary>
-                <p className="max-w-[65ch] pb-5 text-[15px] leading-relaxed text-muted-foreground">{a}</p>
-              </details>
-            ))}
+            {FAQS.map(({ q, a }, i) => {
+              const isOpen = openIndex === i;
+              const panelId = `faq-panel-${i}`;
+              return (
+                <div key={q}>
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    aria-controls={panelId}
+                    onClick={() => setOpenIndex(isOpen ? null : i)}
+                    className="flex min-h-14 w-full cursor-pointer items-center justify-between gap-6 py-4 text-left text-[16px] font-medium transition-colors hover:text-teal-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <span>{q}</span>
+                    <Plus
+                      className={cn(
+                        "size-5 shrink-0 text-muted-foreground transition-transform duration-200",
+                        isOpen && "rotate-45 text-teal-ink"
+                      )}
+                      aria-hidden="true"
+                    />
+                  </button>
+                  <AnimatePresence initial={false}>
+                    {isOpen && (
+                      <motion.div
+                        id={panelId}
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: "auto" }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.22, ease: EASE }}
+                        className="overflow-hidden"
+                      >
+                        <p className="max-w-[65ch] pb-5 text-[15px] leading-relaxed text-muted-foreground">{a}</p>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              );
+            })}
           </div>
         </Reveal>
       </div>

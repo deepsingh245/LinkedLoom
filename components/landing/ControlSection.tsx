@@ -24,21 +24,23 @@ export function ControlSection() {
           </p>
         </Reveal>
 
-        <Reveal className="lg:col-span-8">
+        <div className="lg:col-span-8">
           <ul className="divide-y divide-border rounded-[18px] border border-border bg-card">
-            {CONTROLS.map(({ icon: Icon, title, text }) => (
-              <li key={title} className="flex gap-4 p-5 sm:items-center sm:px-6">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-teal-wash text-teal-ink">
-                  <Icon className="size-[18px]" aria-hidden="true" />
-                </span>
-                <div className="grid gap-0.5 sm:grid-cols-[200px_1fr] sm:items-center sm:gap-6">
-                  <h3 className="text-[15px] font-semibold">{title}</h3>
-                  <p className="text-[14.5px] leading-relaxed text-muted-foreground">{text}</p>
-                </div>
+            {CONTROLS.map(({ icon: Icon, title, text }, i) => (
+              <li key={title}>
+                <Reveal delay={i * 30} className="group flex gap-4 p-5 sm:items-center sm:px-6">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-teal-wash text-teal-ink transition-transform duration-200 group-hover:scale-105">
+                    <Icon className="size-[18px]" aria-hidden="true" />
+                  </span>
+                  <div className="grid gap-0.5 sm:grid-cols-[200px_1fr] sm:items-center sm:gap-6">
+                    <h3 className="text-[15px] font-semibold">{title}</h3>
+                    <p className="text-[14.5px] leading-relaxed text-muted-foreground">{text}</p>
+                  </div>
+                </Reveal>
               </li>
             ))}
           </ul>
-        </Reveal>
+        </div>
       </div>
     </section>
   );

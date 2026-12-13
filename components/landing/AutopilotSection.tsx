@@ -1,6 +1,7 @@
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Reveal } from "./Reveal";
+import { AutopilotLifecyclePills } from "./AutopilotLifecyclePills";
 import { ProductShot } from "./mockups/ProductShot";
 
 // Real screenshots and clips of the app with example data (functions/scripts/capture-landing-media.mjs).
@@ -71,40 +72,35 @@ export function AutopilotSection() {
           <p className="mt-4 max-w-[65ch] text-[16px] leading-relaxed text-muted-foreground">
             Autopilot does the reading and the first draft. What gets posted, and when, stays your decision.
           </p>
-          <ol className="mt-6 flex flex-wrap items-center gap-x-2 gap-y-2 text-[14px] font-medium" aria-label="Steps">
-            {STEPS.map((item, i) => (
-              <li key={item.step} className="flex items-center gap-2">
-                <span className="rounded-lg border border-border bg-card px-2.5 py-1">
-                  <span className="mr-1.5 font-mono text-[12px] text-muted-foreground">{i + 1}</span>{item.step}
-                </span>
-                {i < STEPS.length - 1 && <span aria-hidden="true" className="text-muted-foreground">→</span>}
-              </li>
-            ))}
-          </ol>
+          <AutopilotLifecyclePills steps={STEPS.map((s) => s.step)} />
         </Reveal>
 
         <div className="mt-14 space-y-20 lg:mt-20 lg:space-y-28">
           {STEPS.map((block, i) => (
-            <Reveal key={block.title}>
-              <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-16">
-                <div className={cn("lg:col-span-5", i % 2 === 1 && "lg:order-2")}>
-                  <p className="font-mono text-[12px] text-muted-foreground">
-                    Step {i + 1} · {block.step}
-                  </p>
-                  <h3 className="mt-3 text-[22px] font-semibold leading-snug sm:text-[26px]">{block.title}</h3>
-                  <p className="mt-4 max-w-[65ch] text-[16px] leading-relaxed text-muted-foreground">{block.text}</p>
-                  <ul className="mt-6 space-y-2.5">
-                    {block.points.map((point) => (
-                      <li key={point} className="flex items-start gap-2.5 text-[15px]">
-                        <Check className="mt-0.5 size-4 shrink-0 text-teal-ink" aria-hidden="true" />
-                        {point}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <div className={cn("lg:col-span-7", i % 2 === 1 && "lg:order-1")}>{block.mock}</div>
-              </div>
-            </Reveal>
+            <div
+              key={block.title}
+              id={`how-step-${i + 1}`}
+              className="grid scroll-mt-24 grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-16"
+            >
+              <Reveal delay={0} className={cn("lg:col-span-5", i % 2 === 1 && "lg:order-2")}>
+                <p className="font-mono text-[12px] text-muted-foreground">
+                  Step {i + 1} · {block.step}
+                </p>
+                <h3 className="mt-3 text-[22px] font-semibold leading-snug sm:text-[26px]">{block.title}</h3>
+                <p className="mt-4 max-w-[65ch] text-[16px] leading-relaxed text-muted-foreground">{block.text}</p>
+                <ul className="mt-6 space-y-2.5">
+                  {block.points.map((point) => (
+                    <li key={point} className="flex items-start gap-2.5 text-[15px]">
+                      <Check className="mt-0.5 size-4 shrink-0 text-teal-ink" aria-hidden="true" />
+                      {point}
+                    </li>
+                  ))}
+                </ul>
+              </Reveal>
+              <Reveal delay={90} className={cn("lg:col-span-7", i % 2 === 1 && "lg:order-1")}>
+                {block.mock}
+              </Reveal>
+            </div>
           ))}
         </div>
       </div>
