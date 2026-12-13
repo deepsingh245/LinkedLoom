@@ -11,6 +11,8 @@ const PIXEL = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQ
 
 test.describe("Content Studio", () => {
     test("Post text is the first stop after the heading, and manual writing needs no AI fields", async ({ signedIn: page }) => {
+        // Hide the "Verify your email" notice (as its Hide button would) so the editor's own order is what's tested.
+        await page.evaluate(() => sessionStorage.setItem("ll_hidden_notices", JSON.stringify({ verify: true })));
         await page.goto("/create");
         await page.getByRole("heading", { level: 1, name: "Content Studio" }).waitFor();
         await page.getByRole("link", { name: "Skip to main content" }).focus();

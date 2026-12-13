@@ -47,8 +47,10 @@ Keyboard = automated keyboard-only Playwright flow in headless Chromium. Browser
 |---|---|---|---|---|---|
 | `/` home, FAQ | ⚠️ | ⚠️ | ⏳ | ⏳ | axe only; skip link and FAQ disclosures not separately scripted |
 | `/contact` | ✅ | ✅ | ⏳ | ⏳ | failed send shown in an alert next to the form; invalid form focuses the first problem (tested on Help & contact, same form) |
-| `/login`, `/register` | ⚠️ | ⚠️ | ⏳ | ⏳ | sign-in used by every test; these pages are being reworked in another branch, so re-check them once that work lands |
-| `/forgot-password` | ⏳ | ⏳ | ⏳ | ⏳ | new page from the other branch; not tested yet |
+| `/login`, `/register` | ⚠️ | ⚠️ | ⏳ | ⏳ | axe clean after the auth rework; sign-in is used by every test; error-state focus (`FormAlert`) not scripted yet |
+| `/forgot-password` | ⚠️ | ⏳ | ⏳ | ⏳ | axe only |
+| 404 page | ⚠️ | n/a | ⏳ | ⏳ | axe only |
+| Account notices (verify email, LinkedIn expiry) | ⚠️ | ✅ | ⏳ | ⏳ | named region above every app page, axe clean; "Not now" removes the notice and keyboard focus currently drops to the page body (reported, to fix) |
 | `/privacy`, `/terms` | ⚠️ | n/a | ⏳ | ⏳ | axe only (static text) |
 | Signed-in shell (all app routes) | ✅ | ✅ | ⏳ | ⏳ | own title per route, skip link, focus moves to the new h1 on navigation, `aria-current`, no invisible tab stops, Escape restores focus from menus and confirmations, reflow at 320 px |
 | Shell at narrow width | ✅ | ✅ | ⏳ | ⏳ | drawer opens, traps focus, closes with Escape, returns focus |
@@ -65,6 +67,7 @@ Keyboard = automated keyboard-only Playwright flow in headless Chromium. Browser
 | `/autopilot/ai` AI keys | ⚠️ | ⚠️ | ⏳ | ⏳ | axe; keys are masked and only "key ending in ••••1234" is exposed; no add-key flow scripted (it would need a real provider key) |
 | `/autopilot/credits` | ⚠️ | ⚠️ | ⏳ | ⏳ | axe only |
 | `/settings/profile`, `/preferences`, `/connections`, `/billing` | ⚠️ | ⚠️ | ⏳ | ⏳ | axe; Preferences switches are `role=switch` with label and description |
+| `/admin/ops` | ⏳ | ⏳ | ⏳ | ⏳ | admin only; not tested |
 | `/settings/contact` Help & contact | ✅ | ✅ | ⏳ | ⏳ | error and invalid-form flows tested |
 | Autopilot flag off (new user) | ⏳ | ⏳ | ⏳ | ⏳ | seeded users have Autopilot on |
 

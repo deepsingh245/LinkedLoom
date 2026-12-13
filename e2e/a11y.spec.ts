@@ -39,7 +39,7 @@ async function ready(page: Page, route: string) {
     await page.waitForTimeout(800);
 }
 
-const PUBLIC = ["/", "/contact", "/login", "/register", "/privacy", "/terms"];
+const PUBLIC = ["/", "/contact", "/login", "/register", "/forgot-password", "/privacy", "/terms", "/this-page-does-not-exist"];
 const APP = [
     "/dashboard", "/schedule", "/calendar", "/analytics",
     "/autopilot", "/autopilot/new", "/autopilot/studio", "/autopilot/ai", "/autopilot/credits",
@@ -60,6 +60,15 @@ test.describe("axe @themes", () => {
             expect(await scan(page)).toEqual([]);
         });
     }
+
+    // Test users sign up with an unverified email, so the account notice sits above every app page.
+    test("account notice above app pages", async ({ signedIn: page }) => {
+        await ready(page, "/dashboard");
+        const notice = page.getByRole("region", { name: "Verify your email" });
+        await expect(notice).toBeVisible();
+        await expect(notice.getByRole("button", { name: "Resend email" })).toBeVisible();
+        expect(await scan(page)).toEqual([]);
+    });
 
     test("persona editor", async ({ signedIn: page, seeded }) => {
         await ready(page, `/autopilot/${seeded.personas.active.id}`);
