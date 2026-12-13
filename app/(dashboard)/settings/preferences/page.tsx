@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/select";
 import { UserPreferences } from "@/types";
 import { useTheme } from "next-themes";
+import { ModeToggle } from "@/components/ui/mode-toggle";
 import { mergePreferences } from "@/lib/preferences";
 
 /** On/off switch (role="switch"), named by its visible label and described by the helper text. */
@@ -182,12 +183,15 @@ export default function SettingsPage() {
         </CardHeader>
         <CardContent className="space-y-4 p-6 pt-2">
           <div className="grid w-full grid-cols-1 gap-6 sm:grid-cols-2">
-            <SelectField
-              label="Theme"
-              value={prefs.theme || "system"}
-              onValueChange={(val) => handleUpdate("theme", val as UserPreferences["theme"])}
-              options={[{ value: "dark", label: "Dark" }, { value: "light", label: "Light" }, { value: "system", label: "System" }]}
-            />
+            <div className="space-y-2">
+              <Label className="text-[13px] text-muted-foreground">Theme</Label>
+              <div className="flex h-10 items-center justify-between gap-3 rounded-lg border border-border bg-background px-3">
+                <span className="text-sm text-foreground">
+                  {prefs.theme === "system" ? "System default" : prefs.theme === "dark" ? "Dark" : "Light"}
+                </span>
+                <ModeToggle onThemeChange={(theme) => void handleUpdate("theme", theme)} />
+              </div>
+            </div>
             <SelectField
               label="Density"
               badge={<ComingSoon />}
