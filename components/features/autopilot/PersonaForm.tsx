@@ -13,18 +13,11 @@ import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, For
 import { Label } from "@/components/ui/label"
 import { TagInput } from "./TagInput"
 import { PERSONA_LIMITS, personaFormSchema, type PersonaFormValues } from "@/lib/schemas/persona"
+import { MANAGED_CONNECTION_ID, emptyPersonaValues, toPersonaInput } from "@/lib/autopilot/persona-draft"
 import type { Persona, PersonaInput } from "@/types/autopilot"
 import type { AIConnection } from "@/types/ai"
 
-const MANAGED = "managed"
-
-const browserTimeZone = () => {
-    try {
-        return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"
-    } catch {
-        return "UTC"
-    }
-}
+const MANAGED = MANAGED_CONNECTION_ID
 
 const allTimeZones = (): string[] => {
     try {
@@ -34,21 +27,7 @@ const allTimeZones = (): string[] => {
     }
 }
 
-export const emptyPersona = (): PersonaFormValues => ({
-    name: "",
-    description: "",
-    identity: { role: "", targetAudience: "", tone: "professional", language: "English", customInstructions: "" },
-    research: { topics: [], keywords: [], excludedTopics: [], feedUrls: [], freshnessHours: 48, minSourceCount: 2, webSearch: false, autoRun: false },
-    publishing: {
-        accountIds: ["linkedin"],
-        postsPerDay: 1,
-        timezone: browserTimeZone(),
-        postingWindows: [{ start: "09:00", end: "11:00" }],
-        approvalMode: "manual",
-        allowImages: false,
-    },
-    ai: { connectionId: MANAGED, modelProfile: "balanced", monthlyCreditLimit: 1000 },
-})
+export const emptyPersona = emptyPersonaValues
 
 export const personaToFormValues = (p: Persona): PersonaFormValues => ({
     name: p.name,
@@ -68,24 +47,7 @@ export const personaToFormValues = (p: Persona): PersonaFormValues => ({
     ai: { connectionId: p.ai.connectionId ?? MANAGED, modelProfile: p.ai.modelProfile, monthlyCreditLimit: p.ai.monthlyCreditLimit },
 })
 
-/**
- * Leave out empty optional strings so the backend clears them instead of storing "".
- * Omit the key entirely: the callable SDK sends `undefined` values as `null`, which the schema rejects.
- */
-const toInput = (v: PersonaFormValues): PersonaInput => {
-    const { description, ...rest } = v
-    const { customInstructions, ...identity } = v.identity
-    return {
-        ...rest,
-        ...(description?.trim() ? { description: description.trim() } : {}),
-        identity: { ...identity, ...(customInstructions?.trim() ? { customInstructions: customInstructions.trim() } : {}) },
-        ai: {
-            modelProfile: v.ai.modelProfile,
-            monthlyCreditLimit: v.ai.monthlyCreditLimit,
-            ...(v.ai.connectionId !== MANAGED ? { connectionId: v.ai.connectionId } : {}),
-        },
-    }
-}
+const toInput = toPersonaInput
 
 const numberField = (onChange: (v: number) => void) => (e: React.ChangeEvent<HTMLInputElement>) =>
     onChange(e.target.value === "" ? 0 : Number(e.target.value))

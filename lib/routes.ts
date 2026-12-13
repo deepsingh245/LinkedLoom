@@ -25,3 +25,6 @@ export const Routes = {
     SETTINGS: "/settings/profile",
     ADMIN_OPS: "/admin/ops",
 } as const;
+
+export const autopilotPersonaRoute = (personaId: string): string =>
+    `${Routes.AUTOPILOT}/${encodeURIComponent(personaId)}`;

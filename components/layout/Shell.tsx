@@ -12,7 +12,7 @@ import { LogoutButton } from "@/components/layout/LogoutButton";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { Routes } from "@/lib/routes";
-import { Bot, CalendarDays, FileText, LayoutDashboard, Menu, Moon, PenTool, Sun } from "lucide-react";
+import { Bot, CalendarDays, FileText, LayoutDashboard, Menu, MessageSquare, Moon, PenTool, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useAuth } from "@/components/providers/auth-provider";
 import { updateUserProfile } from "@/lib/firebase/user";
@@ -20,16 +20,24 @@ import type { UserPreferences } from "@/types";
 import { applyDisplayPreferences, mergePreferences } from "@/lib/preferences";
 import { NAV_LABELS, SETTINGS_SECTIONS, breadcrumbFor } from "@/lib/navigation";
 import { StarterHelper } from "@/components/features/starter-helper/StarterHelper";
+import { ASK_LINKEDLOOM_OPEN_EVENT, AskLinkedLoomPanel } from "@/components/features/ask-linkedloom/AskLinkedLoomPanel";
 
 const AUTOPILOT_ENABLED = process.env.NEXT_PUBLIC_AUTOPILOT_ENABLED === "true";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
     const [open, setOpen] = useState(false);
+    const [askOpen, setAskOpen] = useState(false);
     const pathname = usePathname();
     const { resolvedTheme, setTheme } = useTheme();
-    const { profile } = useAuth();
+    const { user, profile } = useAuth();
     const isSettings = pathname.startsWith("/settings");
     const crumb = breadcrumbFor(pathname);
+
+    useEffect(() => {
+        const handleOpenAsk = () => setAskOpen(true);
+        window.addEventListener(ASK_LINKEDLOOM_OPEN_EVENT, handleOpenAsk);
+        return () => window.removeEventListener(ASK_LINKEDLOOM_OPEN_EVENT, handleOpenAsk);
+    }, []);
 
     // Close the mobile menu after navigating (adjusting state during render instead of in an effect).
     const [lastPath, setLastPath] = useState(pathname);
@@ -61,6 +69,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             <SkipLink />
             <RouteFocus />
             <StarterHelper />
+            <AskLinkedLoomPanel open={askOpen} onOpenChange={setAskOpen} workspaceId={user?.uid} />
             <Sidebar className="hidden lg:flex" />
             <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
                 <header className="z-20 flex h-[58px] shrink-0 items-center justify-between border-b border-border bg-card/95 px-3 backdrop-blur md:px-6">
@@ -113,6 +122,17 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
                 <MobileNavigation />
             </div>
+            {!askOpen && (
+                <Button
+                    type="button"
+                    onClick={() => setAskOpen(true)}
+                    aria-label="Ask LinkedLoom"
+                    className="fixed bottom-20 right-4 z-40 h-11 gap-2 rounded-full bg-primary px-4 text-xs font-semibold text-primary-foreground shadow-lg transition-transform hover:bg-primary/90 active:translate-y-px lg:bottom-6 lg:right-6"
+                >
+                    <MessageSquare className="h-4 w-4" aria-hidden="true" />
+                    <span className="hidden sm:inline">Ask LinkedLoom</span>
+                </Button>
+            )}
         </div>
     );
 }

@@ -8,6 +8,7 @@ import * as FirebaseResearch from './firebase/research';
 import * as FirebaseContext from './firebase/context';
 import * as FirebasePublishing from './firebase/publishing';
 import * as FirebaseContact from './firebase/contact';
+import * as FirebaseAskLinkedLoom from './firebase/ask-linkedloom';
 
 export const api = {
   firebaseService: {
@@ -21,5 +22,6 @@ export const api = {
     ...FirebaseContext,
     ...FirebasePublishing,
     ...FirebaseContact,
+    ...FirebaseAskLinkedLoom,
   },
 };

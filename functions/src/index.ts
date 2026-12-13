@@ -11,6 +11,7 @@ export * from "./reddit";
 export * from "./scheduler";
 export * from "./images";
 export * from "./autopilot/personas";
+export * from "./ask-linkedloom/turn";
 export * from "./autopilot/test-generate";
 export * from "./autopilot/demo";
 export * from "./autopilot/research/run";

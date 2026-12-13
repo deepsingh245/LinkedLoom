@@ -33,5 +33,6 @@ export enum FirebaseFunctions {
     SUBMIT_CONTACT_MESSAGE = "submitContactMessage",
     GET_LINKEDIN_CONNECTION_STATUS = "getLinkedInConnectionStatus",
     GET_OPS_SUMMARY = "getOpsSummary",
+    ASK_LINKEDLOOM = "askLinkedLoom",
 }
 

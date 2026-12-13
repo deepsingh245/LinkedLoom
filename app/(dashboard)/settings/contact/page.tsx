@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { requestStarterReplay } from "@/lib/starter-helper";
+import { requestOpenAskLinkedLoom } from "@/components/features/ask-linkedloom/AskLinkedLoomPanel";
 import { useSearchParams } from "next/navigation";
 import { ContactForm } from "@/components/contact/ContactForm";
 import { Card, CardContent } from "@/components/ui/card";
@@ -37,6 +38,13 @@ function HelpContactContent() {
                         : "Questions, problems or feedback: send the LinkedLoom team a message and we'll reply by email, usually within two working days."}
                 </p>
             </header>
+            <div className="flex items-center justify-between gap-4 rounded-2xl border border-border bg-card p-5">
+                <div>
+                    <h2 className="text-sm font-semibold">Ask LinkedLoom</h2>
+                    <p className="mt-1 text-sm text-muted-foreground">Ask product questions or set up a paused Autopilot draft through chat.</p>
+                </div>
+                <Button type="button" variant="outline" onClick={() => requestOpenAskLinkedLoom()}>Ask LinkedLoom</Button>
+            </div>
             <div className="flex items-center justify-between gap-4 rounded-2xl border border-border bg-card p-5">
                 <div>
                     <h2 className="text-sm font-semibold">Starter guide</h2>
