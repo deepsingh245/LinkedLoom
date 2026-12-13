@@ -101,6 +101,25 @@ test.describe("signed-in shell", () => {
     });
 });
 
+test.describe("account notices", () => {
+    test("closing the verify-email notice by keyboard moves focus to the page heading, and it stays closed", async ({ signedIn: page }) => {
+        await page.goto("/dashboard");
+        const heading = page.getByRole("heading", { level: 1 }).first();
+        await heading.waitFor();
+        const notice = page.getByRole("region", { name: "Verify your email" });
+        await expect(notice).toBeVisible();
+        await notice.getByRole("button", { name: "Not now" }).focus();
+        await page.keyboard.press("Enter");
+        await expect(notice).toHaveCount(0);
+        await expect(heading).toBeFocused();
+        // Hidden for the rest of the browser session.
+        await page.reload();
+        await heading.waitFor();
+        await page.waitForTimeout(1500); // the notice renders after auth loads; give it the chance to (wrongly) appear
+        await expect(page.getByRole("region", { name: "Verify your email" })).toHaveCount(0);
+    });
+});
+
 test.describe("reflow", () => {
     test("pages fit a 320 px wide viewport (400% zoom) without horizontal scrolling", async ({ signedIn: page }) => {
         await page.setViewportSize({ width: 320, height: 720 });

@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
 import { SiteHeader } from "@/components/landing/SiteHeader";
 import { Hero } from "@/components/landing/Hero";
+import { OutputExampleSection } from "@/components/landing/OutputExampleSection";
+import { SampleDraftDemo } from "@/components/landing/SampleDraftDemo";
 import { AutopilotSection } from "@/components/landing/AutopilotSection";
 import { FeatureBento } from "@/components/landing/FeatureBento";
+import { DeviceShowcaseSection } from "@/components/landing/DeviceShowcaseSection";
+import { WatchDemoSection } from "@/components/landing/WatchDemoSection";
 import { ControlSection } from "@/components/landing/ControlSection";
 import { Faq } from "@/components/landing/Faq";
 import { FinalCta } from "@/components/landing/FinalCta";
@@ -27,9 +31,13 @@ export default function Home() {
       <SiteHeader />
       <main id="main" className="flex-1">
         <Hero />
+        <OutputExampleSection />
+        <SampleDraftDemo />
         {/* One walkthrough (it also answers the old #autopilot anchor). */}
         <AutopilotSection />
+        <DeviceShowcaseSection />
         <FeatureBento />
+        <WatchDemoSection />
         <ControlSection />
         <Faq />
         <FinalCta />
