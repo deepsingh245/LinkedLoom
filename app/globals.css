@@ -221,6 +221,27 @@
   }
 }
 
+/* LinkedLoom Symmetric Pivot loader */
+@keyframes ll-symmetric-pivot {
+  0%, 16% { transform: rotate(0deg) scale(1); }
+  33% { transform: rotate(90deg) scale(0.92); }
+  50%, 66% { transform: rotate(180deg) scale(1); }
+  83% { transform: rotate(270deg) scale(0.92); }
+  100% { transform: rotate(360deg) scale(1); }
+}
+
+.ll-pivot-motion {
+  transform-box: view-box;
+  transform-origin: center;
+  animation: ll-symmetric-pivot 2.6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ll-pivot-motion {
+    animation: none;
+  }
+}
+
 /* LinkedLoom workspace design tokens. */
 .dashboard-theme {
   color-scheme: light;

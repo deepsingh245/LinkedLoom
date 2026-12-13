@@ -8,7 +8,7 @@ import { Routes } from "@/lib/routes"
 export function AutopilotNav() {
     return (
         <nav aria-label="Autopilot">
-            <Link href={Routes.AUTOPILOT} className="inline-flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-medium text-[#357d72] transition-colors hover:bg-[#f3f6f5] hover:text-[#286c63]">
+            <Link href={Routes.AUTOPILOT} className="inline-flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-accent hover:text-foreground">
                 <ArrowLeft className="h-4 w-4" />Back to Autopilot
             </Link>
         </nav>

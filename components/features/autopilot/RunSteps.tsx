@@ -1,7 +1,8 @@
 "use client"
 
-import { CheckCircle2, CircleDashed, Loader2, MinusCircle, XCircle } from "lucide-react"
+import { CheckCircle2, CircleDashed, MinusCircle, XCircle } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { LinkedLoomLoader } from "@/components/shared/LinkedLoomLoader"
 import type { RunStats, RunStep, StepName, StepStatus } from "@/types/research"
 
 const STEP_LABELS: Record<StepName, string> = {
@@ -16,9 +17,9 @@ const STEP_LABELS: Record<StepName, string> = {
 
 const ORDER: StepName[] = ["discover", "filter", "fetch", "extract", "generate", "verify", "store"]
 
-function StepIcon({ status }: { status: StepStatus | "pending" }) {
+function StepIcon({ status, label }: { status: StepStatus | "pending"; label: string }) {
     switch (status) {
-    case "running": return <Loader2 className="h-4 w-4 animate-spin text-primary" />
+    case "running": return <LinkedLoomLoader size="xs" label={`Running: ${label}`} />
     case "done": return <CheckCircle2 className="h-4 w-4 text-primary" />
     case "failed": return <XCircle className="h-4 w-4 text-destructive" />
     case "skipped": return <MinusCircle className="h-4 w-4 text-muted-foreground" />
@@ -36,7 +37,7 @@ export function RunSteps({ steps, compact }: { steps: RunStep[]; compact?: boole
                 const seconds = step?.finishedAt ? Math.max(0, Math.round((step.finishedAt - step.startedAt) / 1000)) : undefined
                 return (
                     <li key={name} className="flex items-start gap-3 text-sm">
-                        <div className="mt-0.5"><StepIcon status={step?.status ?? "pending"} /></div>
+                        <div className="mt-0.5"><StepIcon status={step?.status ?? "pending"} label={STEP_LABELS[name]} /></div>
                         <div className="min-w-0">
                             <p className={cn(step ? "text-foreground" : "text-muted-foreground")}>
                                 {STEP_LABELS[name]}
