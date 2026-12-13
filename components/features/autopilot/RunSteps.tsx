@@ -22,7 +22,7 @@ function StepIcon({ status }: { status: StepStatus | "pending" }) {
     case "done": return <CheckCircle2 className="h-4 w-4 text-primary" />
     case "failed": return <XCircle className="h-4 w-4 text-destructive" />
     case "skipped": return <MinusCircle className="h-4 w-4 text-muted-foreground" />
-    default: return <CircleDashed className="h-4 w-4 text-muted-foreground/50" />
+    default: return <CircleDashed className="h-4 w-4 text-muted-foreground" />
     }
 }
 
@@ -38,7 +38,7 @@ export function RunSteps({ steps, compact }: { steps: RunStep[]; compact?: boole
                     <li key={name} className="flex items-start gap-3 text-sm">
                         <div className="mt-0.5"><StepIcon status={step?.status ?? "pending"} /></div>
                         <div className="min-w-0">
-                            <p className={cn(step ? "text-foreground" : "text-muted-foreground/60")}>
+                            <p className={cn(step ? "text-foreground" : "text-muted-foreground")}>
                                 {STEP_LABELS[name]}
                                 {seconds !== undefined && <span className="ml-2 text-xs text-muted-foreground">{seconds}s</span>}
                             </p>

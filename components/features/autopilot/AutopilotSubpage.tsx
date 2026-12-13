@@ -20,9 +20,9 @@ export function AutopilotSubpage({ eyebrow, title, description, actions, childre
             <AutopilotNav />
             <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div>
-                    <div className="mb-2 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.15em] text-[#7d898f]">{eyebrow}</div>
+                    <div className="mb-2 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">{eyebrow}</div>
                     <h1 className="text-[26px] font-semibold tracking-[-0.035em] text-[#20242b] md:text-[30px]">{title}</h1>
-                    <p className="mt-1 max-w-[650px] text-sm leading-6 text-[#748087]">{description}</p>
+                    <p className="mt-1 max-w-[650px] text-sm leading-6 text-muted-foreground">{description}</p>
                 </div>
                 {actions}
             </header>

@@ -56,10 +56,10 @@ export function PersonaCard({ persona, autopilotEnabled = true, busy, onStatusCh
     const automation = personaAutomation(persona, autopilotEnabled, (date) => date.toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))
 
     return (
-        <Card className={`flex flex-col gap-4 rounded-xl border border-border bg-card p-4 shadow-none md:p-5 ${archived ? "opacity-65" : ""}`}>
+        <Card className={`flex min-w-0 flex-col gap-4 rounded-xl border border-border bg-card p-4 shadow-none md:p-5 ${archived ? "opacity-65" : ""}`}>
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                         <h3 className="font-semibold text-foreground truncate">{persona.name}</h3>
                         <Badge variant={badge.variant}>{badge.label}</Badge>
                         {autoPublish && <Badge variant="scheduled" className="gap-1"><Zap className="h-3 w-3" />Auto-publish</Badge>}
@@ -68,7 +68,7 @@ export function PersonaCard({ persona, autopilotEnabled = true, busy, onStatusCh
                 </div>
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" disabled={busy} aria-label="Persona actions">
+                        <Button variant="ghost" size="icon" disabled={busy} aria-label={`Actions for ${persona.name}`}>
                             <MoreVertical className="h-4 w-4" />
                         </Button>
                     </DropdownMenuTrigger>

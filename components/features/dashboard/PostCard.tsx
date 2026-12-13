@@ -14,6 +14,7 @@ import { Routes } from "@/lib/routes";
 import { isAutopilotPost, normalizeStatus, statusMetaFor, statusPillClass } from "@/lib/posts/status";
 import { relevantDate } from "@/lib/posts/counts";
 import { stashPostForEditor } from "@/lib/posts/open-in-editor";
+import { postLabel } from "@/lib/posts/labels";
 import { viewerTimeZone } from "@/lib/calendar/dates";
 import { usePublishPostById, useRepublishPost } from "@/lib/query/hooks/use-publishing";
 import { useResolvePublishCheck } from "@/lib/query/hooks/use-research";
@@ -79,7 +80,7 @@ export function PostCard({ post }: PostCardProps) {
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                             <Button variant="ghost" className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground">
-                                <span className="sr-only">Post actions</span>
+                                <span className="sr-only">Post actions for {postLabel(post)}</span>
                                 <MoreVertical className="h-4 w-4" />
                             </Button>
                         </DropdownMenuTrigger>

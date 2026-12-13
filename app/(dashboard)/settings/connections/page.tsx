@@ -55,9 +55,9 @@ export default function ConnectionsPage() {
                 <div className="flex items-end justify-between gap-4">
                     <div>
                         <h2 id="social-accounts-title" className="text-base font-semibold text-[#242a30]">Social accounts</h2>
-                        <p className="mt-1 text-xs text-[#7b858c]">Manage the accounts LinkedLoom can publish to.</p>
+                        <p className="mt-1 text-xs text-muted-foreground">Manage the accounts LinkedLoom can publish to.</p>
                     </div>
-                    <span className="rounded-full bg-[#e8f3f0] px-2.5 py-1 text-[10px] font-semibold text-[#357d72]">
+                    <span className="rounded-full bg-[#e8f3f0] px-2.5 py-1 text-[10px] font-semibold text-[#2b6a60]">
                         {connected ? "1 connected" : "No accounts connected"}
                     </span>
                 </div>
@@ -72,14 +72,14 @@ export default function ConnectionsPage() {
                                 <div className="flex flex-wrap items-center gap-2">
                                     <h3 className="text-sm font-semibold text-[#20242b]">LinkedIn</h3>
                                     {connected ? (
-                                        <span className="inline-flex items-center gap-1 rounded-full bg-[#e8f3f0] px-2 py-0.5 text-[10px] font-semibold text-[#357d72]">
+                                        <span className="inline-flex items-center gap-1 rounded-full bg-[#e8f3f0] px-2 py-0.5 text-[10px] font-semibold text-[#2b6a60]">
                                             <Check className="h-3 w-3" /> Connected
                                         </span>
                                     ) : (
-                                        <span className="rounded-full bg-[#f2f4f5] px-2 py-0.5 text-[10px] font-medium text-[#758087]">Not connected</span>
+                                        <span className="rounded-full bg-[#f2f4f5] px-2 py-0.5 text-[10px] font-medium text-muted-foreground">Not connected</span>
                                     )}
                                 </div>
-                                <p className="mt-1 text-xs leading-5 text-[#758087]">
+                                <p className="mt-1 text-xs leading-5 text-muted-foreground">
                                     Publish posts and view performance from your professional profile.
                                 </p>
                                 {connected && <p className="mt-2 truncate text-xs font-medium text-[#46525a]">{profile?.linkedin}</p>}
@@ -108,31 +108,31 @@ export default function ConnectionsPage() {
             <section aria-labelledby="workspace-integrations-title" className="space-y-3">
                 <div>
                     <h2 id="workspace-integrations-title" className="text-base font-semibold text-[#242a30]">Workspace integrations</h2>
-                    <p className="mt-1 text-xs text-[#7b858c]">Tools that support your content workflow.</p>
+                    <p className="mt-1 text-xs text-muted-foreground">Tools that support your content workflow.</p>
                 </div>
                 <Card className="rounded-2xl border-[#e2e6ea] bg-white shadow-[0_2px_12px_rgba(32,36,43,0.035)]">
                     <CardContent className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
                         <div className="flex items-start gap-3">
-                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#f2f4f5] text-[#748087]">
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#f2f4f5] text-muted-foreground">
                                 <LockKeyhole className="h-[18px] w-[18px]" />
                             </div>
                             <div>
                                 <div className="flex flex-wrap items-center gap-2">
                                     <h3 className="text-sm font-semibold text-[#20242b]">API access</h3>
-                                    <span className="rounded-full bg-[#f2f4f5] px-2 py-0.5 text-[10px] font-medium text-[#758087]">Not available</span>
+                                    <span className="rounded-full bg-[#f2f4f5] px-2 py-0.5 text-[10px] font-medium text-muted-foreground">Not available</span>
                                 </div>
-                                <p className="mt-1 text-xs leading-5 text-[#758087]">Developer access for custom tools and workflow automation.</p>
+                                <p className="mt-1 text-xs leading-5 text-muted-foreground">Developer access for custom tools and workflow automation.</p>
                             </div>
                         </div>
-                        <span className="inline-flex items-center gap-1.5 self-start rounded-lg border border-[#e7eaec] px-3 py-2 text-[11px] font-medium text-[#849097] sm:self-auto">
+                        <span className="inline-flex items-center gap-1.5 self-start rounded-lg border border-[#e7eaec] px-3 py-2 text-[11px] font-medium text-muted-foreground sm:self-auto">
                             <Clock3 className="h-3.5 w-3.5" /> Coming later
                         </span>
                     </CardContent>
                 </Card>
             </section>
 
-            <div className="flex items-start gap-2.5 rounded-xl border border-[#e5e9eb] bg-white/70 px-4 py-3.5 text-xs leading-5 text-[#77838a]">
-                <CircleHelp className="mt-0.5 h-4 w-4 shrink-0 text-[#7c898f]" />
+            <div className="flex items-start gap-2.5 rounded-xl border border-[#e5e9eb] bg-white/70 px-4 py-3.5 text-xs leading-5 text-muted-foreground">
+                <CircleHelp className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
                 <p>When you connect an account, LinkedLoom uses its authorization flow to access only the capabilities needed for publishing and analytics.</p>
             </div>
         </div>
@@ -144,15 +144,15 @@ function UnavailableProvider({ name, description }: { name: string; description:
         <Card className="rounded-2xl border-[#e6e9eb] bg-white/70 shadow-none">
             <CardContent className="flex items-center justify-between gap-3 p-4">
                 <div className="flex min-w-0 items-center gap-3">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#f2f4f5] text-[#8b969c]">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#f2f4f5] text-muted-foreground">
                         <Unplug className="h-4 w-4" />
                     </div>
                     <div className="min-w-0">
                         <h3 className="text-xs font-semibold text-[#505b62]">{name}</h3>
-                        <p className="mt-0.5 truncate text-[10px] text-[#8a949a]">{description}</p>
+                        <p className="mt-0.5 truncate text-[10px] text-muted-foreground">{description}</p>
                     </div>
                 </div>
-                <span className="shrink-0 rounded-full bg-[#f1f3f4] px-2 py-1 text-[9px] font-medium text-[#869198]">Coming later</span>
+                <span className="shrink-0 rounded-full bg-[#f1f3f4] px-2 py-1 text-[9px] font-medium text-muted-foreground">Coming later</span>
             </CardContent>
         </Card>
     );

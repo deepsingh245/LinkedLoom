@@ -15,6 +15,7 @@ import { isAutopilotPost, statusMetaFor, statusPillClass } from "@/lib/posts/sta
 import { realPendingCount } from "@/lib/autopilot/review";
 import { dayKey, viewerTimeZone } from "@/lib/calendar/dates";
 import { Routes } from "@/lib/routes";
+import { ChartDataTable } from "@/components/shared/ChartDataTable";
 import type { Post } from "@/types";
 
 const AUTOPILOT_ENABLED = process.env.NEXT_PUBLIC_AUTOPILOT_ENABLED === "true";
@@ -146,9 +147,10 @@ export default function DashboardPage() {
                             <Skeleton className="h-[160px] w-full rounded-lg" />
                         ) : days.some((day) => day.posts > 0) ? (
                             // SVG attributes can't read CSS variables reliably: brand colour is fixed, neutrals follow the text colour.
-                            <div className="h-[160px] w-full text-muted-foreground" role="img" aria-label={`Published posts per day: ${days.map((day) => `${day.label} ${day.posts}`).join(", ")}`}>
+                            <>
+                            <div className="h-[160px] w-full text-muted-foreground" role="img" aria-label={`Chart: published posts per day, last 7 days. ${days.reduce((sum, day) => sum + day.posts, 0)} posts in total.`}>
                                 <ResponsiveContainer width="100%" height="100%">
-                                    <AreaChart data={days} margin={{ top: 8, right: 8, bottom: 0, left: -24 }}>
+                                    <AreaChart accessibilityLayer={false} data={days} margin={{ top: 8, right: 8, bottom: 0, left: -24 }}>
                                         <defs>
                                             <linearGradient id="overviewPosts" x1="0" y1="0" x2="0" y2="1">
                                                 <stop offset="0%" stopColor={BRAND} stopOpacity={0.3} />
@@ -163,6 +165,8 @@ export default function DashboardPage() {
                                     </AreaChart>
                                 </ResponsiveContainer>
                             </div>
+                            <ChartDataTable caption="Published posts per day, last 7 days" columns={["Day", "Posts published"]} rows={days.map((day) => [day.label, day.posts])} />
+                            </>
                         ) : (
                             <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-xs text-muted-foreground">No posts were published in the last 7 days.</p>
                         )}

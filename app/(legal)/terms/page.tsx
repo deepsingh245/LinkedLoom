@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { LegalPage, CONTACT_EMAIL } from "@/components/legal/LegalPage";
 
 export const metadata: Metadata = {
-    title: "Terms of Service | LinkedLoom",
+    title: "Terms of Service",
     description: "The rules for using LinkedLoom.",
 };
 

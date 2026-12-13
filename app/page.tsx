@@ -12,7 +12,7 @@ const description =
   "LinkedLoom researches the sources you choose, drafts sourced LinkedIn posts in your voice and schedules the ones you approve. Approval is on by default.";
 
 export const metadata: Metadata = {
-  title: "LinkedLoom – Researched LinkedIn posts, scheduled when you approve",
+  title: { absolute: "LinkedLoom – Researched LinkedIn posts, scheduled when you approve" },
   description,
   openGraph: {
     title: "LinkedLoom",

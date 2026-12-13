@@ -40,7 +40,7 @@ export default function BillingSettingsPage() {
             <section aria-labelledby="account-title" className="space-y-3">
                 <div>
                     <h2 id="account-title" className="text-base font-semibold text-[#242a30]">Account</h2>
-                    <p className="mt-1 text-xs text-[#7b858c]">Your LinkedLoom sign-in details.</p>
+                    <p className="mt-1 text-xs text-muted-foreground">Your LinkedLoom sign-in details.</p>
                 </div>
                 <Card className="overflow-hidden rounded-2xl border-[#e2e6ea] bg-white shadow-[0_2px_12px_rgba(32,36,43,0.035)]">
                     <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
@@ -49,13 +49,13 @@ export default function BillingSettingsPage() {
                                 // eslint-disable-next-line @next/next/no-img-element
                                 <img src={profile.photoURL} alt="" className="h-12 w-12 rounded-full object-cover" />
                             ) : (
-                                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#e8f3f0] text-sm font-semibold text-[#357d72]">
+                                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#e8f3f0] text-sm font-semibold text-[#2b6a60]">
                                     {displayName.slice(0, 1).toUpperCase()}
                                 </div>
                             )}
                             <div className="min-w-0">
                                 <h3 className="truncate text-sm font-semibold text-[#20242b]">{displayName}</h3>
-                                <p className="mt-1 flex items-center gap-1.5 truncate text-xs text-[#758087]">
+                                <p className="mt-1 flex items-center gap-1.5 truncate text-xs text-muted-foreground">
                                     <Mail className="h-3.5 w-3.5 shrink-0" /> {email}
                                 </p>
                             </div>
@@ -70,19 +70,19 @@ export default function BillingSettingsPage() {
             <section aria-labelledby="billing-title" className="space-y-3">
                 <div>
                     <h2 id="billing-title" className="text-base font-semibold text-[#242a30]">Plan &amp; billing</h2>
-                    <p className="mt-1 text-xs text-[#7b858c]">Subscription and payment information for your workspace.</p>
+                    <p className="mt-1 text-xs text-muted-foreground">Subscription and payment information for your workspace.</p>
                 </div>
                 <Card className="overflow-hidden rounded-2xl border-[#dce8e4] bg-white shadow-[0_2px_12px_rgba(32,36,43,0.035)]">
                     <CardContent className="grid gap-0 md:grid-cols-[1fr_280px]">
                         <div className="p-5 sm:p-6">
                             <div className="flex items-start gap-3.5">
-                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#e8f3f0] text-[#357d72]">
+                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#e8f3f0] text-[#2b6a60]">
                                     <WalletCards className="h-[18px] w-[18px]" />
                                 </div>
                                 <div>
-                                    <span className="inline-flex rounded-full bg-[#f1f3f4] px-2.5 py-1 text-[10px] font-semibold text-[#77838a]">Billing not set up</span>
+                                    <span className="inline-flex rounded-full bg-[#f1f3f4] px-2.5 py-1 text-[10px] font-semibold text-muted-foreground">Billing not set up</span>
                                     <h3 className="mt-3 text-sm font-semibold text-[#20242b]">Subscription billing is not available yet</h3>
-                                    <p className="mt-1.5 max-w-[560px] text-xs leading-5 text-[#758087]">
+                                    <p className="mt-1.5 max-w-[560px] text-xs leading-5 text-muted-foreground">
                                         There is no payment method or invoice history for this account. We’ll show your plan details here when subscription billing is enabled.
                                     </p>
                                 </div>
@@ -102,8 +102,8 @@ export default function BillingSettingsPage() {
 function InfoLine({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
     return (
         <div className="flex items-center gap-2.5">
-            <span className="text-[#879198]">{icon}</span>
-            <span className="flex-1 text-[11px] text-[#758087]">{label}</span>
+            <span className="text-muted-foreground">{icon}</span>
+            <span className="flex-1 text-[11px] text-muted-foreground">{label}</span>
             <span className="text-[11px] font-medium text-[#4c585f]">{value}</span>
         </div>
     );

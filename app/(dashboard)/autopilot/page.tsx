@@ -111,7 +111,7 @@ export default function AutopilotPage() {
                     <div className="flex-1 text-foreground">
                         <span className="font-semibold">{runAlerts} scheduled research run{runAlerts === 1 ? "" : "s"} need attention.</span> They failed or were skipped in the last 7 days.
                     </div>
-                    <a href="#research" className="shrink-0 text-xs font-semibold text-primary underline underline-offset-2">Review</a>
+                    <a href="#research" className="shrink-0 text-xs font-semibold text-foreground underline underline-offset-2">Review runs</a>
                 </Card>
             )}
 

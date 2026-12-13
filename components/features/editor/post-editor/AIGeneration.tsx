@@ -112,13 +112,23 @@ export function AIGeneration({
 
             {open && (
                 <div id={panelId} className="space-y-4 border-t border-border px-4 pb-4 pt-4 md:px-5">
-                    <div role="radiogroup" aria-label="What should AI do?" className="grid grid-cols-2 gap-1 rounded-lg border border-border bg-muted/40 p-1">
+                    <div role="radiogroup" aria-label="What should AI do?" onKeyDown={(event) => {
+                        const index = MODES.findIndex((m) => m.value === mode);
+                        const step = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 0;
+                        if (!step) return;
+                        event.preventDefault();
+                        const next = MODES[(index + step + MODES.length) % MODES.length];
+                        setMode(next.value);
+                        (event.currentTarget.querySelector(`[data-mode="${next.value}"]`) as HTMLElement | null)?.focus();
+                    }} className="grid grid-cols-2 gap-1 rounded-lg border border-border bg-muted/40 p-1">
                         {MODES.map((m) => (
                             <button
                                 key={m.value}
                                 type="button"
                                 role="radio"
+                                data-mode={m.value}
                                 aria-checked={mode === m.value}
+                                tabIndex={mode === m.value ? 0 : -1}
                                 onClick={() => setMode(m.value)}
                                 className={`min-h-9 rounded-md px-3 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${mode === m.value ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
                             >

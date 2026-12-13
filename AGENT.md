@@ -1057,3 +1057,19 @@ The `AuthProvider` uses a Firestore `onSnapshot` (real-time push listener) for t
 *This file was generated from a full codebase audit on 2026-05-23. Last updated 2026-10-15 (AI Autopilot section added; earlier: 2026-05-27 TanStack Query v5 migration).*
 *Update this file whenever you add new routes, components, environment variables, or Cloud Functions.*
 
+
+## 19. Accessibility and UI tests (Dec 2026)
+
+Details, the route checklist and a manual screen-reader script: [`docs/ACCESSIBILITY.md`](docs/ACCESSIBILITY.md).
+
+- **Playwright UI tests** (`e2e/`, config `playwright.config.ts`) run against `localhost:3000` plus the local emulators (`cd functions && npm run emulators`; `npm run dev` with emulator mode on). Each spec file signs up a throwaway Auth-emulator user and seeds its own data through the emulator REST APIs (`e2e/support/emulator.ts`), so nothing touches the cloud or the demo account. Specs skip themselves when the emulators aren't running.
+- Commands: `npm run test:ui` (light theme, desktop), `npm run test:ui -- --project=chromium-dark --project=narrow`, `npm run test:a11y` (axe on every route). `e2e/audit.spec.ts` (`@audit`) is a manual baseline dump to `e2e-audit.json`; it is excluded from the normal runs.
+- Locators use roles, labels and visible text only. That is the browser-agent contract, so keep names stable when you change UI copy.
+- Shared pieces:
+  - `components/layout/SkipLink.tsx` and `RouteFocus.tsx` (focus moves to `main h1` on navigation); every page needs one `<h1>` inside `<main id="main">`.
+  - Per-route titles come from small `layout.tsx` files next to client pages, using the template `%s | LinkedLoom`.
+  - `components/ui/focus-return.ts`: Dialog, AlertDialog and Sheet return focus to the opener, including a dropdown trigger.
+  - `components/shared/ChartDataTable.tsx` (data tables for charts; use `accessibilityLayer={false}` on Recharts).
+  - `lib/posts/labels.ts` (`postLabel`, which names per-row actions).
+- Colour: brand #357d72 text fails contrast on its own tint and on near-black. Use `text-[#2b6a60]` on light tints; dark mode maps `.text-primary` and `text-[#2b6a60]` to #79bdad inside `.dashboard-theme`, so never put those classes on a white or `bg-primary-foreground` chip in dark mode (use a fixed hex such as `text-[#1f4f47]`). Use `text-muted-foreground`, not grey hex codes or opacity variants.
+- Storage uses the emulator in emulator mode (`lib/firebase.ts`).

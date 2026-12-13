@@ -7,6 +7,7 @@ import { AlertTriangle, Bot, Calendar as CalendarIcon, CheckCircle2, Clock, File
 import { isAutopilotPost, statusMetaFor, statusPillClass } from "@/lib/posts/status"
 import { postBucket, relevantDate, type PostBucket } from "@/lib/posts/counts"
 import { stashPostForEditor } from "@/lib/posts/open-in-editor"
+import { postLabel } from "@/lib/posts/labels"
 import { viewerTimeZone } from "@/lib/calendar/dates"
 import { PublishingHealthBanner } from "@/components/features/publishing/PublishingHealthBanner"
 import { Button } from "@/components/ui/button"
@@ -96,6 +97,18 @@ function PostsPageContent() {
         setSortOrder("newest")
     }
     const current = TABS.find((item) => item.value === tab)!
+    const onTabKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+        const index = TABS.findIndex((item) => item.value === tab)
+        const next = event.key === "ArrowRight" ? (index + 1) % TABS.length
+            : event.key === "ArrowLeft" ? (index - 1 + TABS.length) % TABS.length
+                : event.key === "Home" ? 0
+                    : event.key === "End" ? TABS.length - 1
+                        : -1
+        if (next < 0) return
+        event.preventDefault()
+        setTab(TABS[next].value)
+        document.getElementById(`posts-tab-${TABS[next].value}`)?.focus()
+    }
 
     if (isLoading) {
         return (
@@ -123,15 +136,19 @@ function PostsPageContent() {
 
             <PublishingHealthBanner userId={user?.uid} />
 
-            <div role="tablist" aria-label="Post status" className="flex w-full max-w-full gap-1 overflow-x-auto rounded-xl border border-border bg-card p-1 sm:w-fit">
+            {/* APG tabs: one tab stop; Left/Right/Home/End move between tabs and select them (automatic activation). */}
+            <div role="tablist" aria-label="Post status" onKeyDown={onTabKeyDown} className="flex w-full max-w-full flex-wrap gap-1 rounded-xl border border-border bg-card p-1 sm:w-fit">
                 {TABS.map(({ value, label, icon: Icon }) => {
                     const selected = tab === value
                     return (
                         <button
                             key={value}
+                            id={`posts-tab-${value}`}
                             role="tab"
                             type="button"
                             aria-selected={selected}
+                            aria-controls="posts-panel"
+                            tabIndex={selected ? 0 : -1}
                             onClick={() => setTab(value)}
                             className={cn(
                                 "flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm",
@@ -200,7 +217,7 @@ function PostsPageContent() {
                 </div>
             </div>
 
-            <div role="tabpanel" aria-label={current.label}>
+            <div role="tabpanel" id="posts-panel" aria-labelledby={`posts-tab-${tab}`}>
                 <p className="mb-3 text-xs text-muted-foreground" aria-live="polite">
                     {visible.length} {visible.length === 1 ? "post" : "posts"}{searchQuery.trim() ? ` matching “${searchQuery.trim()}”` : ""}{tab === "attention" && counts.attention > 0 ? " · failed, missed, overdue, retrying or waiting for your check" : ""}
                 </p>
@@ -275,7 +292,7 @@ function PostDisplay({ posts, viewMode, empty, filtered, onClear }: { posts: Pos
                         </div>
                         {editable && (
                             <Button variant="outline" size="sm" className="h-8 shrink-0 rounded-lg px-3 text-xs" onClick={() => { stashPostForEditor(post); router.push(Routes.CREATE_POST) }}>
-                                <Pencil className="mr-1.5 h-3.5 w-3.5" />Edit
+                                <Pencil className="mr-1.5 h-3.5 w-3.5" />Edit<span className="sr-only"> post: {postLabel(post)}</span>
                             </Button>
                         )}
                     </li>

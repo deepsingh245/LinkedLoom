@@ -29,6 +29,7 @@ import { useAuth } from "@/components/providers/auth-provider";
 import { useSchedulePost } from "@/lib/query/hooks/use-posts";
 import { cn } from "@/lib/utils";
 import { XIcon, RedditIcon } from "@/components/shared/Icons";
+import { viewerTimeZone } from "@/lib/calendar/dates";
 
 interface SchedulePostDialogProps {
     post: Post;
@@ -42,6 +43,7 @@ export function SchedulePostDialog({
     onOpenChange,
 }: SchedulePostDialogProps) {
     const { user, profile } = useAuth();
+    const timeZone = viewerTimeZone();
     const scheduleMutation = useSchedulePost(user?.uid);
     const router = useRouter();
     
@@ -137,7 +139,7 @@ export function SchedulePostDialog({
                         </div>
 
                         {/* X (Twitter) */}
-                        <div className="flex items-center justify-between p-4 bg-muted/40 border border-border rounded-xl opacity-60">
+                        <div className="flex items-center justify-between p-4 bg-muted/40 border border-border rounded-xl">
                             <div className="flex items-center gap-3">
                                 <div className="w-9 h-9 flex items-center justify-center bg-foreground/5 rounded-lg">
                                     <XIcon className="w-4 h-4 text-foreground" />
@@ -158,7 +160,7 @@ export function SchedulePostDialog({
                         </div>
 
                         {/* Reddit */}
-                        <div className="flex items-center justify-between p-4 bg-muted/40 border border-border rounded-xl opacity-60">
+                        <div className="flex items-center justify-between p-4 bg-muted/40 border border-border rounded-xl">
                             <div className="flex items-center gap-3">
                                 <div className="w-9 h-9 flex items-center justify-center bg-[#ff4500]/10 rounded-lg">
                                     <RedditIcon className="w-5 h-5 text-[#ff4500]" />
@@ -189,7 +191,7 @@ export function SchedulePostDialog({
                 <DialogHeader>
                     <DialogTitle>Schedule Post</DialogTitle>
                     <DialogDescription>
-                        Pick a date and time to publish this post.
+                        Pick a date and time to publish this post on LinkedIn. Times are in {timeZone}.
                     </DialogDescription>
                 </DialogHeader>
                 <div className="flex flex-col gap-4 py-4">
@@ -206,9 +208,9 @@ export function SchedulePostDialog({
                     />
                     
                     {date && (
-                        <div className="flex items-center justify-center gap-2 mt-2">
+                        <div role="group" aria-label={`Publish time (${timeZone})`} className="flex items-center justify-center gap-2 mt-2">
                             <Select value={hour} onValueChange={setHour}>
-                                <SelectTrigger className="w-20 bg-muted/30 border-border hover:bg-muted/50 transition-colors">
+                                <SelectTrigger aria-label="Hour" className="w-20 bg-muted/30 border-border hover:bg-muted/50 transition-colors">
                                     <SelectValue placeholder="HH" />
                                 </SelectTrigger>
                                 <SelectContent className="max-h-50">
@@ -217,9 +219,9 @@ export function SchedulePostDialog({
                                     ))}
                                 </SelectContent>
                             </Select>
-                            <span className="text-xl font-bold">:</span>
+                            <span className="text-xl font-bold" aria-hidden="true">:</span>
                             <Select value={minute} onValueChange={setMinute}>
-                                <SelectTrigger className="w-20 bg-muted/30 border-border hover:bg-muted/50 transition-colors">
+                                <SelectTrigger aria-label="Minute" className="w-20 bg-muted/30 border-border hover:bg-muted/50 transition-colors">
                                     <SelectValue placeholder="MM" />
                                 </SelectTrigger>
                                 <SelectContent className="max-h-50">
@@ -231,9 +233,9 @@ export function SchedulePostDialog({
                         </div>
                     )}
 
-                    <div className="text-center text-sm text-muted-foreground mt-2">
-                        {finalDate ? format(finalDate, "PPP 'at' p") : "No date selected"}
-                    </div>
+                    <p className="text-center text-sm text-muted-foreground mt-2" aria-live="polite">
+                        {finalDate ? `Publishes ${format(finalDate, "PPP 'at' p")} (${timeZone})` : "No date selected"}
+                    </p>
                 </div>
                 <DialogFooter>
                     <Button onClick={handleSchedule} disabled={scheduleMutation.isPending || !date || !finalDate || !profile?.linkedin} className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold shadow-lg shadow-primary/20">

@@ -101,9 +101,11 @@ export function RunResearchDialog({ persona, userId, open, onOpenChange }: RunRe
 
                 {runId && <RunSteps steps={live?.steps ?? []} />}
 
+                {/* Only the one-line status is live (queued → running → finished), so screen readers hear each transition once,
+                    not every polling update of the details below. */}
                 {statusMessage && (
-                    <div className="space-y-2 rounded-xl border border-border bg-accent/30 p-4 text-sm" role="status" aria-live="polite">
-                        <p className="font-medium text-foreground">{statusMessage}</p>
+                    <div className="space-y-2 rounded-xl border border-border bg-accent/30 p-4 text-sm">
+                        <p className="font-medium text-foreground" role="status" aria-live="polite">{statusMessage}</p>
                         {live?.reason && <p className="text-xs text-muted-foreground">{live.reason}</p>}
                         {live && statsSummary(live.stats) && <p className="text-xs text-muted-foreground">{statsSummary(live.stats)}</p>}
                         {live?.notes.map((note, i) => <p key={i} className="text-xs text-muted-foreground">• {note}</p>)}

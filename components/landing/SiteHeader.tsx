@@ -27,7 +27,7 @@ export function SiteHeader() {
         href="#main"
         className="sr-only z-50 rounded-lg bg-card px-4 py-2 focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
       >
-        Skip to content
+        Skip to main content
       </a>
       <header
         className={cn(

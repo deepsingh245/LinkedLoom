@@ -62,10 +62,10 @@ export function PersonaDemoDialog({ persona, userId, open, onOpenChange, justCre
                         {HOW_IT_WORKS.map(({ icon: Icon, title, text }, i) => (
                             <li key={title} className="rounded-xl border border-[#e2e6ea] bg-[#fafbfb] p-3">
                                 <div className="flex items-center gap-2 text-xs font-semibold text-[#283139]">
-                                    <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#e8f3f0] text-[#357d72]"><Icon className="h-3.5 w-3.5" /></span>
+                                    <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#e8f3f0] text-[#2b6a60]"><Icon className="h-3.5 w-3.5" /></span>
                                     {i + 1}. {title}
                                 </div>
-                                <p className="mt-2 text-[11px] leading-relaxed text-[#6c777f]">{text}</p>
+                                <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">{text}</p>
                             </li>
                         ))}
                     </ol>
@@ -92,7 +92,7 @@ export function PersonaDemoDialog({ persona, userId, open, onOpenChange, justCre
                                 {draft.hashtags.length > 0 && <p className="text-[11px] text-[#357d72]">{draft.hashtags.map((h) => `#${h}`).join(" ")}</p>}
                             </div>
                         ))}
-                        <p className="text-[11px] leading-relaxed text-[#7c878e]">
+                        <p className="text-[11px] leading-relaxed text-muted-foreground">
                             Drafts from real research look the same, plus their sources, quoted evidence and a fact-check score. Open the inbox to try editing, rejecting or
                             saving a sample to Posts as a draft.
                             {result.billingMode === "managed" ? ` These samples used ${result.credits} credit${result.credits === 1 ? "" : "s"}.` : " These samples were billed to your own key."}

@@ -2,7 +2,7 @@ import { initializeApp } from "firebase/app";
 import { getAuth, connectAuthEmulator } from "firebase/auth";
 import { getFirestore, connectFirestoreEmulator } from "firebase/firestore";
 import { getFunctions, connectFunctionsEmulator } from "firebase/functions";
-import { getStorage } from "firebase/storage";
+import { connectStorageEmulator, getStorage } from "firebase/storage";
 
 // TODO: Replace the following with your app's Firebase project configuration
 const firebaseConfig = {
@@ -58,4 +58,9 @@ if (firebaseMode === "emulators") {
 }
 
 export const storage = getStorage(app);
+
+// Uploads (post images, profile photos) stay local too in emulator mode, instead of reaching the cloud bucket.
+if (firebaseMode === "emulators") {
+  connectStorageEmulator(storage, "127.0.0.1", 9199);
+}
 

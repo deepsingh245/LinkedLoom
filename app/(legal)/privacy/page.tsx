@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { LegalPage, CONTACT_EMAIL } from "@/components/legal/LegalPage";
 
 export const metadata: Metadata = {
-    title: "Privacy Policy | LinkedLoom",
+    title: "Privacy Policy",
     description: "How LinkedLoom collects, uses and deletes your data, including data from LinkedIn and Reddit.",
 };
 

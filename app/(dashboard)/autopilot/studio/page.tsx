@@ -61,9 +61,9 @@ export default function PersonaStudioPage() {
                 <div className="flex flex-wrap items-end justify-between gap-3">
                     <div>
                         <h2 id="voice-profiles-title" className="text-sm font-semibold text-[#283139]">Voice profiles</h2>
-                        <p className="mt-1 text-[11px] text-[#89939a]">Use the preview to hear the persona in a sample post, or edit the details that shape its voice.</p>
+                        <p className="mt-1 text-[11px] text-muted-foreground">Use the preview to hear the persona in a sample post, or edit the details that shape its voice.</p>
                     </div>
-                    {!isLoading && visiblePersonas.length > 0 && <span className="text-[11px] text-[#89939a]">{visiblePersonas.length} configured</span>}
+                    {!isLoading && visiblePersonas.length > 0 && <span className="text-[11px] text-muted-foreground">{visiblePersonas.length} configured</span>}
                 </div>
 
                 {isLoading ? (
@@ -74,10 +74,10 @@ export default function PersonaStudioPage() {
                     <QueryError what="your personas" error={error} onRetry={() => refetch()} />
                 ) : visiblePersonas.length === 0 ? (
                     <Card className="flex min-h-[280px] flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-[#dfe5e7] bg-white p-8 text-center shadow-none">
-                        <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#e8f3f0] text-[#357d72]"><Sparkles className="h-5 w-5" /></span>
+                        <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#e8f3f0] text-[#2b6a60]"><Sparkles className="h-5 w-5" /></span>
                         <div>
                             <h3 className="text-sm font-semibold text-[#38434a]">Start with a writing voice</h3>
-                            <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-[#7c878e]">Set an identity, audience, tone and topics. You can preview a sample before using the persona for research.</p>
+                            <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-muted-foreground">Set an identity, audience, tone and topics. You can preview a sample before using the persona for research.</p>
                         </div>
                         <Button asChild className="mt-1 h-9 rounded-lg bg-[#357d72] px-3 text-xs text-white hover:bg-[#286c63]">
                             <Link href={Routes.AUTOPILOT_NEW}><Plus className="mr-2 h-4 w-4" />Create a persona</Link>
@@ -92,8 +92,8 @@ export default function PersonaStudioPage() {
                 )}
             </section>
 
-            <div className="flex items-start gap-2.5 rounded-xl border border-[#e5e9eb] bg-white/70 px-4 py-3.5 text-xs leading-5 text-[#77838a]">
-                <MessageSquareText className="mt-0.5 h-4 w-4 shrink-0 text-[#7c898f]" />
+            <div className="flex items-start gap-2.5 rounded-xl border border-[#e5e9eb] bg-white/70 px-4 py-3.5 text-xs leading-5 text-muted-foreground">
+                <MessageSquareText className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
                 <p>Voice previews generate a sample only. They do not save, schedule, or publish a post. Generation uses the persona’s selected AI connection or LinkedLoom credits.</p>
             </div>
 
@@ -107,11 +107,11 @@ function SummaryCard({ icon, label, value, note }: { icon: React.ReactNode; labe
     return (
         <Card className="rounded-xl border border-[#e2e6ea] bg-white p-4 shadow-none">
             <div className="flex items-start justify-between gap-2">
-                <p className="text-xs font-medium text-[#6c777f]">{label}</p>
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#e8f3f0] text-[#357d72]">{icon}</span>
+                <p className="text-xs font-medium text-muted-foreground">{label}</p>
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#e8f3f0] text-[#2b6a60]">{icon}</span>
             </div>
             <p className="mt-2 text-[22px] font-semibold leading-none tracking-[-0.04em] text-[#20242b]">{value}</p>
-            <p className="mt-2 truncate text-[11px] text-[#89939a]">{note}</p>
+            <p className="mt-2 truncate text-[11px] text-muted-foreground">{note}</p>
         </Card>
     );
 }
@@ -124,15 +124,15 @@ function VoiceProfileCard({ persona, onPreview, onDemo }: { persona: Persona; on
         <Card className="flex min-h-[282px] flex-col gap-4 rounded-2xl border border-[#e2e6ea] bg-white p-4 shadow-none md:p-5">
             <div className="flex items-start justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#e8f3f0] text-sm font-semibold text-[#357d72]">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#e8f3f0] text-sm font-semibold text-[#2b6a60]">
                         {persona.name.trim().slice(0, 1).toUpperCase() || "P"}
                     </span>
                     <div className="min-w-0">
                         <h3 className="truncate text-sm font-semibold text-[#283139]">{persona.name}</h3>
-                        <p className="mt-0.5 truncate text-[11px] text-[#7a858c]">{persona.identity.role}</p>
+                        <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{persona.identity.role}</p>
                     </div>
                 </div>
-                <span className={`shrink-0 rounded-full px-2 py-1 text-[9px] font-semibold ${persona.status === "active" ? "bg-[#e8f3f0] text-[#357d72]" : "bg-[#f2f4f5] text-[#78848b]"}`}>
+                <span className={`shrink-0 rounded-full px-2 py-1 text-[11px] font-semibold ${persona.status === "active" ? "border border-primary/30 bg-primary/10 text-foreground" : "border border-border bg-muted text-foreground"}`}>
                     {persona.status === "active" ? "Active" : "Paused"}
                 </span>
             </div>
@@ -144,11 +144,11 @@ function VoiceProfileCard({ persona, onPreview, onDemo }: { persona: Persona; on
             </div>
 
             <div className="space-y-2">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.11em] text-[#879198]">Voice guidance</p>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.11em] text-muted-foreground">Voice guidance</p>
                 {instructions ? (
                     <p className="line-clamp-3 border-l-2 border-[#a8c9be] pl-3 text-xs leading-5 text-[#59666d]">{instructions}</p>
                 ) : (
-                    <p className="text-xs text-[#8b959b]">No custom voice guidance yet.</p>
+                    <p className="text-xs text-muted-foreground">No custom voice guidance yet.</p>
                 )}
             </div>
 
@@ -156,7 +156,7 @@ function VoiceProfileCard({ persona, onPreview, onDemo }: { persona: Persona; on
                 {persona.research.topics.slice(0, 4).map((topic) => (
                     <span key={topic} className="max-w-full truncate rounded-md border border-[#e7ecea] bg-[#f5f8f7] px-2 py-1 text-[10px] text-[#65736f]">{topic}</span>
                 ))}
-                {persona.research.topics.length > 4 && <span className="px-1 py-1 text-[10px] text-[#78848b]">+{persona.research.topics.length - 4}</span>}
+                {persona.research.topics.length > 4 && <span className="px-1 py-1 text-[10px] text-muted-foreground">+{persona.research.topics.length - 4}</span>}
             </div>
 
             <div className="flex gap-2 border-t border-[#edf0f2] pt-3">
@@ -177,7 +177,7 @@ function VoiceProfileCard({ persona, onPreview, onDemo }: { persona: Persona; on
 function VoiceAttribute({ label, value, wide }: { label: string; value: string; wide?: boolean }) {
     return (
         <div className={wide ? "col-span-2 min-w-0" : "min-w-0"}>
-            <p className="text-[9px] font-medium uppercase tracking-[0.08em] text-[#89949a]">{label}</p>
+            <p className="text-[9px] font-medium uppercase tracking-[0.08em] text-muted-foreground">{label}</p>
             <p className="mt-0.5 truncate text-[11px] font-medium text-[#46525a]" title={value}>{value}</p>
         </div>
     );

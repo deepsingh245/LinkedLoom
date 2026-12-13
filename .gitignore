@@ -65,3 +65,9 @@ graphify-out/
 # local planning docs (not committed)
 docs/ai-autopilot/
 docs/reddit-integration/
+
+# Playwright (e2e/) output
+/test-results/
+/playwright-report/
+/e2e-audit.json
+/blob-report/

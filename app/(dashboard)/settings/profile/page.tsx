@@ -154,7 +154,7 @@ export default function ProfileSettingsPage() {
         <div className="space-y-6 text-foreground">
             <div>
                 <h1 className="text-[26px] font-semibold tracking-[-0.04em] text-[#20242b] mb-1 sm:text-[30px]">Profile</h1>
-                <p className="text-sm text-[#748087]">Your photo and account details. Only you can see them: LinkedLoom has no public profile page and doesn&apos;t publish these details.</p>
+                <p className="text-sm text-muted-foreground">Your photo and account details. Only you can see them: LinkedLoom has no public profile page and doesn&apos;t publish these details.</p>
             </div>
 
             <Card className="bg-card border-border rounded-2xl shadow-sm">
@@ -180,7 +180,7 @@ export default function ProfileSettingsPage() {
                         <h2 className="text-xl font-display font-semibold text-foreground truncate">{profile?.displayName || 'User'}</h2>
                         <p className="text-muted-foreground text-sm mb-1 truncate">{profile?.jobTitle || 'No job title'} {profile?.company ? `at ${profile.company}` : ''}</p>
                         {profile?.bio && (
-                            <p className="text-muted-foreground/80 text-xs italic max-w-lg line-clamp-2">{profile.bio}</p>
+                            <p className="text-muted-foreground text-xs italic max-w-lg line-clamp-2">{profile.bio}</p>
                         )}
                         <Button type="button" variant="outline" size="sm" onClick={() => setIsEditModalOpen(true)} className="mt-3 h-8 rounded-lg px-3 text-xs">
                             <Camera className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />Change photo
@@ -322,7 +322,7 @@ export default function ProfileSettingsPage() {
                      <div className="space-y-2">
                         <Label htmlFor="website" className="text-muted-foreground text-xs font-medium">Website</Label>
                         <div className="relative">
-                            <Globe className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/60" />
+                            <Globe className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                             <Input 
                                 id="website"
                                 value={formData.website} 

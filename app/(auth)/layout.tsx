@@ -4,6 +4,7 @@ import { Wordmark } from "@/components/landing/Wordmark";
 import { ApprovalCardMock } from "@/components/landing/mockups/ApprovalCardMock";
 import { Routes } from "@/lib/routes";
 import { AUTOPILOT_ACCESS_LABEL } from "@/lib/marketing";
+import { SkipLink } from "@/components/layout/SkipLink";
 
 const POINTS = [
   "Drafts arrive with the sources behind them",
@@ -18,13 +19,14 @@ export default function PublicLayout({
 }) {
     return (
         <div className="brand-surface min-h-dvh bg-background text-foreground lg:grid lg:grid-cols-2">
+            <SkipLink />
             <div className="flex min-h-dvh flex-col px-4 py-5 sm:px-8">
                 <header>
                     <Link href={Routes.HOME} aria-label="LinkedLoom home" className="inline-flex min-h-11 items-center rounded-lg">
                         <Wordmark />
                     </Link>
                 </header>
-                <main className="flex flex-1 items-center justify-center py-10">
+                <main id="main" tabIndex={-1} className="flex flex-1 items-center justify-center py-10 outline-none">
                     <div className="w-full max-w-[400px]">{children}</div>
                 </main>
                 <footer className="flex flex-wrap gap-x-4 text-[13px] text-muted-foreground">

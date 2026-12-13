@@ -12,6 +12,7 @@ import { usePosts } from "@/lib/query/hooks/use-posts";
 import { dailyActivity, engagementTotals, postEngagement, publishedAtMs, publishedInLast } from "@/lib/posts/counts";
 import { Routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
+import { ChartDataTable } from "@/components/shared/ChartDataTable";
 
 const PERIODS = [7, 30, 90] as const;
 type Period = (typeof PERIODS)[number];
@@ -74,8 +75,10 @@ export function AnalyticsView() {
             ) : (
                 <>
                     <div className="grid gap-4 xl:grid-cols-2">
-                        <ChartCard title="Posts published per day" description={`Number of posts · ${range}`}>
-                            <BarChart data={days} margin={{ top: 10, right: 8, bottom: 0, left: -18 }}>
+                        <ChartCard title="Posts published per day" description={`Number of posts · ${range}`}
+                            summary={`${published.length} posts published in the last ${period} days.`}
+                            table={{ columns: ["Day", "Posts published"], rows: days.map((day) => [day.label, day.posts]) }}>
+                            <BarChart accessibilityLayer={false} data={days} margin={{ top: 10, right: 8, bottom: 0, left: -18 }}>
                                 <CartesianGrid stroke="currentColor" strokeOpacity={0.15} vertical={false} />
                                 <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: "currentColor", fontSize: 11 }} dy={6} interval="preserveStartEnd" minTickGap={16} />
                                 <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={{ fill: "currentColor", fontSize: 11 }} />
@@ -83,8 +86,10 @@ export function AnalyticsView() {
                                 <Bar dataKey="posts" name="Posts published" fill={BRAND} radius={[4, 4, 0, 0]} maxBarSize={28} />
                             </BarChart>
                         </ChartCard>
-                        <ChartCard title="Interactions per day" description={anyReported ? `Likes + comments + shares on posts published that day · ${range}` : "No engagement reported for these posts yet, so this chart stays at zero."}>
-                            <LineChart data={days} margin={{ top: 10, right: 8, bottom: 0, left: -18 }}>
+                        <ChartCard title="Interactions per day" description={anyReported ? `Likes + comments + shares on posts published that day · ${range}` : "No engagement reported for these posts yet, so this chart stays at zero."}
+                            summary={totals.interactions === null ? "No interactions reported yet." : `${totals.interactions} interactions in the last ${period} days.`}
+                            table={{ columns: ["Day", "Interactions"], rows: days.map((day) => [day.label, day.interactions]) }}>
+                            <LineChart accessibilityLayer={false} data={days} margin={{ top: 10, right: 8, bottom: 0, left: -18 }}>
                                 <CartesianGrid stroke="currentColor" strokeOpacity={0.15} vertical={false} />
                                 <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: "currentColor", fontSize: 11 }} dy={6} interval="preserveStartEnd" minTickGap={16} />
                                 <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={{ fill: "currentColor", fontSize: 11 }} />
@@ -148,15 +153,26 @@ function Metric({ title, value, note, loading }: { title: string; value: string;
     );
 }
 
-function ChartCard({ title, description, children }: { title: string; description: string; children: React.ReactElement }) {
+function ChartCard({ title, description, summary, table, children }: {
+    title: string;
+    description: string;
+    /** One-sentence takeaway, part of the chart's accessible name. */
+    summary: string;
+    /** Every value, reachable without hovering (ChartDataTable). */
+    table: { columns: [string, ...string[]]; rows: Array<Array<string | number>> };
+    children: React.ReactElement;
+}) {
     return (
         <Card className="overflow-hidden rounded-xl border border-border bg-card shadow-none">
             <div className="border-b border-border px-4 py-3.5 md:px-5">
                 <h2 className="text-sm font-semibold text-foreground">{title}</h2>
                 <p className="mt-1 text-xs text-muted-foreground">{description}</p>
             </div>
-            <div className="h-[260px] w-full p-4 text-muted-foreground md:p-5" role="img" aria-label={`${title}. ${description}`}>
-                <ResponsiveContainer width="100%" height="100%">{children}</ResponsiveContainer>
+            <div className="p-4 md:p-5">
+                <div className="h-[260px] w-full text-muted-foreground" role="img" aria-label={`Chart: ${title}. ${summary}`}>
+                    <ResponsiveContainer width="100%" height="100%">{children}</ResponsiveContainer>
+                </div>
+                <ChartDataTable caption={`${title}. ${description}`} columns={table.columns} rows={table.rows} />
             </div>
         </Card>
     );

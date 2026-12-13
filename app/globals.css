@@ -75,7 +75,7 @@
   --secondary: #eff3f2;
   --secondary-foreground: #303a3f;
   --muted: #f1f4f4;
-  --muted-foreground: #758087;
+  --muted-foreground: #5f6a72;
   --accent: #edf3f1;
   --accent-foreground: #283139;
   --destructive: #bd5353;
@@ -168,6 +168,53 @@
   body {
     @apply bg-background text-foreground font-sans overflow-x-hidden;
   }
+
+  /* Keyboard focus is always visible, in both themes, even on elements that don't add their own ring. */
+  :focus-visible {
+    outline: 2px solid var(--ring, #357d72);
+    outline-offset: 2px;
+  }
+  /* Focused items scrolled into view don't end up hidden under sticky headers. */
+  html {
+    scroll-padding-top: 5rem;
+  }
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    scroll-margin-block: 5rem;
+  }
+}
+
+/* Windows High Contrast / forced colours: keep focus, selection and status pills visible. */
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 2px solid CanvasText !important;
+    outline-offset: 2px;
+  }
+  [aria-current="page"],
+  [aria-pressed="true"],
+  [aria-selected="true"],
+  [data-state="active"],
+  [data-selected-single="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .rounded-md.border,
+  .rounded-lg.border,
+  [role="status"],
+  [role="alert"] {
+    border: 1px solid CanvasText;
+  }
+}
+
+/* Respect "reduce motion": no spinners spinning, pulsing or sliding panels beyond what's needed. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* LinkedLoom workspace design tokens. */
@@ -184,7 +231,7 @@
   --secondary: #eff3f2;
   --secondary-foreground: #303a3f;
   --muted: #f1f4f4;
-  --muted-foreground: #758087;
+  --muted-foreground: #5f6a72;
   --accent: #edf3f1;
   --accent-foreground: #283139;
   --destructive: #bd5353;
@@ -208,7 +255,7 @@
   --color-secondary: #eff3f2;
   --color-secondary-foreground: #303a3f;
   --color-muted: #f1f4f4;
-  --color-muted-foreground: #758087;
+  --color-muted-foreground: #5f6a72;
   --color-accent: #edf3f1;
   --color-accent-foreground: #283139;
   --color-destructive: #bd5353;
@@ -379,6 +426,9 @@
 .dark .dashboard-theme [class~="text-[#c2c8cc]"],
 .dark .dashboard-theme [class~="text-[#858f96]"],
 .dark .dashboard-theme [class~="text-[#89939a]"] { color: #9a9aa0 !important; }
+.dark .dashboard-theme .text-primary,
+.dark .dashboard-theme [class~="hover:text-primary"]:hover,
+.dark .dashboard-theme [class~="text-[#2b6a60]"],
 .dark .dashboard-theme [class~="text-[#357d72]"],
 .dark .dashboard-theme [class~="text-[#286c63]"] { color: #79bdad !important; }
 .dark .dashboard-theme [class~="text-[#2c4b43]"],

@@ -122,11 +122,11 @@ function CalendarPageContent() {
             <PublishingHealthBanner userId={user?.uid} />
 
             <section aria-label="Schedule summary" className="grid gap-3 sm:grid-cols-2">
-                <Card className="flex items-center gap-3 rounded-xl border border-border bg-card p-4 shadow-none">
+                <Card className="flex min-w-0 flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-4 shadow-none">
                     <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary"><CalendarClock className="h-4 w-4" /></span>
                     <div><p className="text-xs font-medium text-muted-foreground">Scheduled ahead</p><p className="mt-0.5 text-lg font-semibold leading-none text-foreground">{upcoming.length}</p></div>
                 </Card>
-                <Card className="flex items-center gap-3 rounded-xl border border-border bg-card p-4 shadow-none">
+                <Card className="flex min-w-0 flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-4 shadow-none">
                     <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary"><Clock3 className="h-4 w-4" /></span>
                     <div className="min-w-0 flex-1">
                         <p className="text-xs font-medium text-muted-foreground">Next scheduled post</p>
@@ -141,7 +141,8 @@ function CalendarPageContent() {
             <section className="grid items-start gap-4 xl:grid-cols-[380px_minmax(0,1fr)]">
                 <Card className="overflow-hidden rounded-xl border border-border bg-card shadow-none">
                     <div className="border-b border-border px-4 py-3.5">
-                        <h2 className="text-sm font-semibold text-foreground">Pick a day</h2>
+                        <h2 id="calendar-heading" className="text-sm font-semibold text-foreground">Pick a day</h2>
+                        <p id="calendar-help" className="mt-1 text-xs text-muted-foreground">Arrow keys move between days, Enter picks one, Page Up and Page Down change the month.</p>
                     </div>
                     <CardContent className="p-3 md:p-4">
                         <Calendar
@@ -156,6 +157,8 @@ function CalendarPageContent() {
                             className="w-full border-0 bg-card p-0 text-foreground [--cell-size:2.5rem]"
                             modifiers={{ booked: bookedDays }}
                             components={{ DayButton: BookedDayButton }}
+                            aria-labelledby="calendar-heading"
+                            aria-describedby="calendar-help"
                             labels={{
                                 labelDayButton: (day, modifiers) => {
                                     const count = byDay.get(dayKey(day))?.length ?? 0;

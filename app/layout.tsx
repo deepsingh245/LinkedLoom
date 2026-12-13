@@ -22,7 +22,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "LinkedLoom",
+  // Every route sets its own title ("Posts | LinkedLoom"), so tabs, history and screen readers can tell pages apart.
+  title: { default: "LinkedLoom", template: "%s | LinkedLoom" },
   description: "Research, draft and schedule LinkedIn posts. You approve every Autopilot draft by default.",
 };
 
@@ -33,9 +34,10 @@ export default function RootLayout({
 }>) {
 
   return (
-    <html lang="en" suppressHydrationWarning>
+    // Font variables live on <html> so the theme's --font-sans (defined at :root) can resolve them.
+    <html lang="en" className={`${inter.variable} ${geist.variable} ${geistMono.variable}`} suppressHydrationWarning>
       <body
-        className={`${inter.variable} ${geist.variable} ${geistMono.variable} font-sans antialiased bg-background text-foreground overflow-x-hidden`}
+        className={`font-sans antialiased bg-background text-foreground overflow-x-hidden`}
       >
         <ThemeProvider
           attribute="class"

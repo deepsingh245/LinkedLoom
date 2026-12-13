@@ -166,7 +166,8 @@ export function DraftReview({ item, personaName, busy, approving, onApproveNow, 
                 </section>
 
                 {canApprove && (
-                    <section aria-label="Schedule on LinkedIn" className="space-y-3 rounded-xl border border-border bg-muted/40 p-4">
+                    <section aria-labelledby={`schedule-${item.id}`} className="space-y-3 rounded-xl border border-border bg-muted/40 p-4">
+                        <h3 id={`schedule-${item.id}`} className="text-xs font-semibold text-foreground">Schedule on LinkedIn</h3>
                         {previewLoading ? (
                             <p className="flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="h-3.5 w-3.5 animate-spin" />Finding the next free posting slot…</p>
                         ) : previewError || !preview ? (

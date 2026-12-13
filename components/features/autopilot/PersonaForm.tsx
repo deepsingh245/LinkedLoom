@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
+import { Label } from "@/components/ui/label"
 import { TagInput } from "./TagInput"
 import { PERSONA_LIMITS, personaFormSchema, type PersonaFormValues } from "@/lib/schemas/persona"
 import type { Persona, PersonaInput } from "@/types/autopilot"
@@ -164,7 +165,7 @@ export function PersonaForm({ defaultValues, submitLabel, onSubmit, onCancel, di
                             )} />
                             <FormField control={form.control} name="description" render={({ field }) => (
                                 <FormItem className="md:col-span-2">
-                                    <FormLabel>Description <span className="text-muted-foreground/60">(optional)</span></FormLabel>
+                                    <FormLabel>Description <span className="text-muted-foreground">(optional)</span></FormLabel>
                                     <FormControl><Input maxLength={PERSONA_LIMITS.descriptionMax} {...field} value={field.value ?? ""} /></FormControl>
                                     <FormMessage />
                                 </FormItem>
@@ -198,9 +199,9 @@ export function PersonaForm({ defaultValues, submitLabel, onSubmit, onCancel, di
                         <CardContent className="grid gap-4">
                             <div className="grid gap-4 md:grid-cols-3">
                                 <FormItem>
-                                    <FormLabel>Platform</FormLabel>
-                                    <Input value="LinkedIn" disabled />
-                                    <FormDescription>More platforms later.</FormDescription>
+                                    <Label htmlFor="persona-platform">Platform</Label>
+                                    <Input id="persona-platform" value="LinkedIn" disabled aria-describedby="persona-platform-note" />
+                                    <p id="persona-platform-note" className="text-sm text-muted-foreground">More platforms later.</p>
                                 </FormItem>
                                 <FormField control={form.control} name="publishing.postsPerDay" render={({ field }) => (
                                     <FormItem>
@@ -224,23 +225,23 @@ export function PersonaForm({ defaultValues, submitLabel, onSubmit, onCancel, di
                             </div>
 
                             <div className="space-y-2">
-                                <FormLabel>Posting windows</FormLabel>
+                                <p id="posting-windows-label" className="text-sm font-medium leading-none">Posting windows</p>
                                 {windows.fields.map((w, index) => (
-                                    <div key={w.id} className="flex items-start gap-2">
+                                    <div key={w.id} role="group" aria-label={`Posting window ${index + 1}`} className="flex items-start gap-2">
                                         <FormField control={form.control} name={`publishing.postingWindows.${index}.start`} render={({ field }) => (
                                             <FormItem className="flex-1">
-                                                <FormControl><Input type="time" {...field} /></FormControl>
+                                                <FormControl><Input type="time" aria-label={`Window ${index + 1} starts`} {...field} /></FormControl>
                                                 <FormMessage />
                                             </FormItem>
                                         )} />
-                                        <span className="pt-2 text-muted-foreground">–</span>
+                                        <span className="pt-2 text-muted-foreground" aria-hidden="true">–</span>
                                         <FormField control={form.control} name={`publishing.postingWindows.${index}.end`} render={({ field }) => (
                                             <FormItem className="flex-1">
-                                                <FormControl><Input type="time" {...field} /></FormControl>
+                                                <FormControl><Input type="time" aria-label={`Window ${index + 1} ends`} {...field} /></FormControl>
                                                 <FormMessage />
                                             </FormItem>
                                         )} />
-                                        <Button type="button" variant="ghost" size="icon" onClick={() => windows.remove(index)} disabled={windows.fields.length <= 1} aria-label="Remove window">
+                                        <Button type="button" variant="ghost" size="icon" onClick={() => windows.remove(index)} disabled={windows.fields.length <= 1} aria-label={`Remove posting window ${index + 1}`}>
                                             <Trash2 className="h-4 w-4" />
                                         </Button>
                                     </div>
@@ -297,7 +298,7 @@ export function PersonaForm({ defaultValues, submitLabel, onSubmit, onCancel, di
                                     )} />
                                     <FormField control={form.control} name="identity.customInstructions" render={({ field }) => (
                                         <FormItem className="md:col-span-2">
-                                            <FormLabel>Custom instructions <span className="text-muted-foreground/60">(optional)</span></FormLabel>
+                                            <FormLabel>Custom instructions <span className="text-muted-foreground">(optional)</span></FormLabel>
                                             <FormControl>
                                                 <Textarea rows={4} maxLength={PERSONA_LIMITS.customInstructionsMax} placeholder="Always end with a question. Avoid hype words." {...field} value={field.value ?? ""} />
                                             </FormControl>
@@ -316,21 +317,21 @@ export function PersonaForm({ defaultValues, submitLabel, onSubmit, onCancel, di
                                 <CardContent className="grid gap-4">
                             <FormField control={form.control} name="research.keywords" render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>Keywords <span className="text-muted-foreground/60">(optional)</span></FormLabel>
+                                    <FormLabel>Keywords <span className="text-muted-foreground">(optional)</span></FormLabel>
                                     <FormControl><TagInput value={field.value} onChange={field.onChange} max={PERSONA_LIMITS.keywordsMax} placeholder="LLM, agents, TypeScript" /></FormControl>
                                     <FormMessage />
                                 </FormItem>
                             )} />
                             <FormField control={form.control} name="research.excludedTopics" render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>Excluded topics <span className="text-muted-foreground/60">(optional)</span></FormLabel>
+                                    <FormLabel>Excluded topics <span className="text-muted-foreground">(optional)</span></FormLabel>
                                     <FormControl><TagInput value={field.value} onChange={field.onChange} max={PERSONA_LIMITS.excludedTopicsMax} placeholder="Politics, crypto" /></FormControl>
                                     <FormMessage />
                                 </FormItem>
                             )} />
                             <FormField control={form.control} name="research.feedUrls" render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>RSS / Atom feeds <span className="text-muted-foreground/60">(optional)</span></FormLabel>
+                                    <FormLabel>RSS / Atom feeds <span className="text-muted-foreground">(optional)</span></FormLabel>
                                     <FormControl><TagInput value={field.value} onChange={field.onChange} max={PERSONA_LIMITS.feedUrlsMax} maxLength={2048} placeholder="https://example.com/feed.xml" /></FormControl>
                                     <FormDescription>Research reads these feeds when you start a run or enable automatic research.</FormDescription>
                                     <FormMessage />

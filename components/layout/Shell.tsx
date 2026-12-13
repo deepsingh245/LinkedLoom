@@ -5,6 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Sidebar } from "./Sidebar";
+import { SkipLink } from "./SkipLink";
+import { RouteFocus } from "./RouteFocus";
 import { LogoutButton } from "@/components/layout/LogoutButton";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
@@ -54,6 +56,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
     return (
         <div className="dashboard-theme fixed inset-0 flex h-dvh overflow-hidden bg-background font-sans antialiased text-foreground">
+            <SkipLink />
+            <RouteFocus />
             <Sidebar className="hidden lg:flex" />
             <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
                 <header className="z-20 flex h-[58px] shrink-0 items-center justify-between border-b border-border bg-card/95 px-3 backdrop-blur md:px-6">
@@ -76,7 +80,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                                 {crumb.page ? (
                                     <>
                                         <li className="hidden sm:block"><Link href={crumb.sectionHref ?? Routes.DASHBOARD} className="text-muted-foreground hover:text-foreground hover:underline">{crumb.section}</Link></li>
-                                        <li className="hidden text-muted-foreground/60 sm:block" aria-hidden="true">/</li>
+                                        <li className="hidden text-muted-foreground sm:block" aria-hidden="true">/</li>
                                         <li className="truncate font-semibold text-foreground" aria-current="page">{crumb.page}</li>
                                     </>
                                 ) : (
@@ -94,7 +98,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                     </div>
                 </header>
 
-                <main className={cn("min-h-0 flex-1 overflow-y-auto px-3 pb-24 pt-4 md:px-6 md:pt-6 lg:pb-6", isSettings && "px-4 py-6 md:px-8 md:py-8")}>
+                {/* tabIndex -1: the skip link and route changes can move focus here without adding a tab stop. */}
+                <main id="main" tabIndex={-1} className={cn("min-h-0 flex-1 overflow-y-auto px-3 pb-24 pt-4 outline-none md:px-6 md:pt-6 lg:pb-6", isSettings && "px-4 py-6 md:px-8 md:py-8")}>
                     {isSettings ? (
                         <div className="mx-auto w-full max-w-4xl space-y-6">
                             <SettingsNavigation />
@@ -113,7 +118,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 function SettingsNavigation() {
     const pathname = usePathname();
     return (
-        <nav aria-label="Settings sections" className="flex max-w-full gap-1 overflow-x-auto rounded-xl border border-border bg-card p-1">
+        <nav aria-label="Settings sections" className="flex max-w-full flex-wrap gap-1 rounded-xl border border-border bg-card p-1">
             {SETTINGS_SECTIONS.map((section) => {
                 const active = pathname === section.href || pathname.startsWith(`${section.href}/`);
                 return (
@@ -127,7 +132,7 @@ function SettingsNavigation() {
                         )}
                     >
                         {section.label}
-                        {"note" in section && <span className={cn("rounded-full px-1.5 text-[10px] font-medium", active ? "bg-primary-foreground/20" : "bg-muted")}>{section.note}</span>}
+                        {"note" in section && <span className={cn("rounded-full px-1.5 text-[10px] font-medium", active ? "bg-primary-foreground text-[#1f4f47]" : "bg-muted text-foreground")}>{section.note}</span>}
                     </Link>
                 );
             })}

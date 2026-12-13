@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { CheckCheck, ChevronRight, FileText } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -76,6 +76,23 @@ export function DraftsPanel() {
 
     const reviewId = searchParams.get("review");
     const reviewing = reviewId ? items.find((item) => item.id === reviewId) ?? null : null;
+    // Where keyboard focus goes when the review closes: back to the draft row if it is still listed, otherwise the
+    // draft that took its place (e.g. after approving, the draft leaves "To review"), otherwise the inbox heading.
+    const lastReviewed = useRef<{ id: string; index: number } | null>(null);
+    useEffect(() => {
+        if (!reviewing) return;
+        const index = visible.findIndex((item) => item.id === reviewing.id);
+        if (index >= 0 || lastReviewed.current?.id !== reviewing.id) lastReviewed.current = { id: reviewing.id, index: Math.max(index, 0) };
+    }, [reviewing, visible]);
+    const returnFocusAfterReview = useCallback((event: Event) => {
+        const last = lastReviewed.current;
+        if (!last) return;
+        event.preventDefault();
+        const rows = [...document.querySelectorAll<HTMLElement>("[data-draft-row]")];
+        const target = rows.find((row) => row.dataset.draftRow === last.id) ?? rows[Math.min(last.index, rows.length - 1)] ?? document.getElementById("drafts-inbox-heading");
+        target?.focus();
+    }, []);
+
     const setReview = useCallback((id: string | null) => {
         const params = new URLSearchParams(searchParams.toString());
         if (id) params.set("review", id);
@@ -99,7 +116,7 @@ export function DraftsPanel() {
         <div className="space-y-4">
             <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
-                    <h2 className="text-base font-semibold text-foreground">Drafts inbox</h2>
+                    <h2 id="drafts-inbox-heading" tabIndex={-1} className="text-base font-semibold text-foreground outline-none">Drafts inbox</h2>
                     <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted-foreground">
                         Open a draft to check its sources, edit the text and approve it into the persona&apos;s next free LinkedIn slot. Drafts wait for your approval unless you turned on auto-publish for that persona.
                     </p>
@@ -148,7 +165,7 @@ export function DraftsPanel() {
                         const stage = stageOf(item);
                         return (
                             <li key={item.id}>
-                                <button type="button" onClick={() => setReview(item.id)}
+                                <button type="button" data-draft-row={item.id} onClick={() => setReview(item.id)}
                                     className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
                                     <span className="min-w-0 flex-1">
                                         <span className="block truncate text-sm font-medium text-foreground">{excerptOf(item)}</span>
@@ -156,9 +173,11 @@ export function DraftsPanel() {
                                             {[personaName(item.personaId), item.topic, item.createdAt?.toLocaleDateString(undefined, { day: "numeric", month: "short" })].filter(Boolean).join(" · ")}
                                         </span>
                                     </span>
-                                    <Badge variant={stage.variant} className="hidden shrink-0 text-[10px] sm:inline-flex">{stage.label}</Badge>
+                                    <Badge variant={stage.variant} className="hidden shrink-0 text-[10px] sm:inline-flex" aria-hidden="true">{stage.label}</Badge>
+                                    {/* Status is part of the row's name at every width (the badge is hidden on narrow screens). */}
+                                    <span className="sr-only">, {stage.label}</span>
                                     <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                                    <span className="sr-only">Open review</span>
+                                    <span className="sr-only">. Open review</span>
                                 </button>
                             </li>
                         );
@@ -167,7 +186,7 @@ export function DraftsPanel() {
             )}
 
             <Sheet open={!!reviewing} onOpenChange={(open) => !open && setReview(null)}>
-                <SheetContent side="right" className="w-full overflow-y-auto bg-card p-0 backdrop-blur-none sm:max-w-xl">
+                <SheetContent side="right" className="w-full overflow-y-auto bg-card p-0 backdrop-blur-none sm:max-w-xl" onCloseAutoFocus={returnFocusAfterReview}>
                     {reviewing && (
                         <DraftReview
                             key={`${reviewing.id}-${reviewing.version}`}

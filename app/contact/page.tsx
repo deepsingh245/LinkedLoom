@@ -6,7 +6,7 @@ import { CONTACT_EMAIL } from "@/lib/contact";
 import { PublicContactForm } from "./PublicContactForm";
 
 export const metadata: Metadata = {
-    title: "Contact us | LinkedLoom",
+    title: "Contact us",
     description: "Questions, help with your account, billing or feedback: send the LinkedLoom team a message.",
 };
 

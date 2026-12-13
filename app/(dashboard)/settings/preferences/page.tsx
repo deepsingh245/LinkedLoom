@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import { useAuth } from "@/components/providers/auth-provider";
 import { updateUserProfile } from "@/lib/firebase/user";
 import { successToast, dangerToast } from "@/lib/toast";
@@ -16,26 +17,34 @@ import { UserPreferences } from "@/types";
 import { useTheme } from "next-themes";
 import { mergePreferences } from "@/lib/preferences";
 
+/** On/off switch (role="switch"), named by its visible label and described by the helper text. */
 function CustomSwitch({
   checked,
   onCheckedChange,
   disabled = false,
+  labelledBy,
+  describedBy,
 }: {
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
   disabled?: boolean;
+  labelledBy: string;
+  describedBy?: string;
 }) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
+      aria-labelledby={labelledBy}
+      aria-describedby={describedBy}
       onClick={() => !disabled && onCheckedChange(!checked)}
-      className={`w-11 h-6 rounded-full relative transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary/50 ${checked ? "bg-primary" : "bg-muted"} ${disabled ? "opacity-50 cursor-not-allowed" : ""}`}
+      className={`relative h-6 w-11 shrink-0 rounded-full transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${checked ? "bg-primary" : "bg-muted ring-1 ring-inset ring-border"} ${disabled ? "cursor-not-allowed opacity-60" : ""}`}
       disabled={disabled}
     >
       <span
-        className={`absolute top-1/2 -translate-y-1/2 left-1 w-4 h-4 bg-background rounded-full transition-transform duration-200 ${checked ? "translate-x-5" : "bg-muted-foreground"}`}
+        aria-hidden="true"
+        className={`absolute left-1 top-1/2 h-4 w-4 -translate-y-1/2 rounded-full transition-transform duration-200 ${checked ? "translate-x-5 bg-background" : "bg-muted-foreground"}`}
       ></span>
     </button>
   );
@@ -43,20 +52,53 @@ function CustomSwitch({
 
 function ComingSoon() {
   return (
-    <span className="ml-2 rounded-full border border-border bg-secondary px-2 py-0.5 align-middle text-[10px] font-medium text-muted-foreground">
+    <span className="ml-2 rounded-full border border-border bg-secondary px-2 py-0.5 align-middle text-[11px] font-medium text-foreground">
       Coming soon
     </span>
   );
 }
 
-function SettingsRow({ title, description, control }: { title: string, description: string, control: React.ReactNode }) {
+/** A labelled switch row. Not-yet-available rows keep full-contrast text; only the switch is disabled. */
+function SettingsRow({ title, description, checked, onCheckedChange, disabled }: {
+  title: string;
+  description: string;
+  checked: boolean;
+  onCheckedChange: (checked: boolean) => void;
+  disabled?: boolean;
+}) {
+  const id = useId();
   return (
-    <div className="flex items-center justify-between py-4">
+    <div className="flex items-center justify-between gap-4 py-4">
       <div className="space-y-0.5">
-        <Label className="text-sm font-medium text-foreground">{title}</Label>
-        <p className="text-[13px] text-muted-foreground">{description}</p>
+        <p id={`${id}-label`} className="text-sm font-medium text-foreground">{title}</p>
+        <p id={`${id}-desc`} className="text-[13px] text-muted-foreground">{description}</p>
       </div>
-      {control}
+      <CustomSwitch checked={checked} onCheckedChange={onCheckedChange} disabled={disabled} labelledBy={`${id}-label`} describedBy={`${id}-desc`} />
+    </div>
+  );
+}
+
+/** A labelled select (the visible label names the combobox). */
+function SelectField({ label, value, onValueChange, options, disabled, badge }: {
+  label: string;
+  value: string;
+  onValueChange: (value: string) => void;
+  options: Array<{ value: string; label: string }>;
+  disabled?: boolean;
+  badge?: React.ReactNode;
+}) {
+  const id = useId();
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={id} className="text-[13px] text-muted-foreground">{label}{badge}</Label>
+      <Select value={value} onValueChange={onValueChange} disabled={disabled}>
+        <SelectTrigger id={id} className="h-10 w-full rounded-lg border-border bg-background text-foreground shadow-none focus:ring-primary">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent className="border-border bg-card text-foreground">
+          {options.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
+        </SelectContent>
+      </Select>
     </div>
   );
 }
@@ -115,7 +157,7 @@ export default function SettingsPage() {
   };
 
   if (loading) {
-    return <div className="p-8 text-muted-foreground">Loading preferences...</div>;
+    return <div className="p-8 text-muted-foreground" role="status">Loading preferences…</div>;
   }
 
   const prefs: UserPreferences = mergePreferences(profile?.preferences);
@@ -123,259 +165,124 @@ export default function SettingsPage() {
   return (
     <div className="space-y-8 pb-20">
       <div>
-        <h1 className="text-[26px] font-semibold tracking-[-0.04em] text-[#20242b] mb-1 sm:text-[30px]">
+        <h1 className="mb-1 text-[26px] font-semibold tracking-[-0.04em] text-foreground sm:text-[30px]">
           Preferences
         </h1>
-        <p className="text-sm text-[#748087]">
-          Customize your experience and preferences.
+        <p className="text-sm text-muted-foreground">
+          Customize your experience and preferences. Changes save as soon as you make them.
         </p>
       </div>
 
       {/* Appearance */}
-      <Card className="bg-card border-border rounded-2xl">
+      <Card className="rounded-2xl border-border bg-card">
         <CardHeader className="p-6 pb-2">
           <CardTitle className="text-base font-semibold text-foreground">
-            Appearance
+            <h2>Appearance</h2>
           </CardTitle>
         </CardHeader>
-        <CardContent className="p-6 pt-2 space-y-4">
-          <div className="grid grid-cols-2 gap-6 w-full">
-            <div className="space-y-2">
-              <Label className="text-[13px] text-muted-foreground">Theme</Label>
-              <Select
-                value={prefs.theme || "system"}
-                onValueChange={(val) => handleUpdate("theme", val as UserPreferences["theme"])}
-              >
-                <SelectTrigger className="w-full bg-background border-border text-foreground focus:ring-primary shadow-none h-10 rounded-lg">
-                  <SelectValue placeholder="Theme" />
-                </SelectTrigger>
-                <SelectContent className="bg-card border-border text-foreground">
-                  <SelectItem value="dark">Dark</SelectItem>
-                  <SelectItem value="light">Light</SelectItem>
-                  <SelectItem value="system">System</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2 opacity-50 cursor-not-allowed">
-              <Label className="text-[13px] text-muted-foreground">Density <ComingSoon /></Label>
-              <Select
-                value={prefs.density || "comfortable"}
-                onValueChange={(val) => handleUpdate("density", val as UserPreferences["density"])}
-                disabled
-              >
-                <SelectTrigger className="w-full bg-background border-border text-foreground focus:ring-primary shadow-none h-10 rounded-lg">
-                  <SelectValue placeholder="Density" />
-                </SelectTrigger>
-                <SelectContent className="bg-card border-border text-foreground">
-                  <SelectItem value="comfortable">Comfortable</SelectItem>
-                  <SelectItem value="compact">Compact</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+        <CardContent className="space-y-4 p-6 pt-2">
+          <div className="grid w-full grid-cols-1 gap-6 sm:grid-cols-2">
+            <SelectField
+              label="Theme"
+              value={prefs.theme || "system"}
+              onValueChange={(val) => handleUpdate("theme", val as UserPreferences["theme"])}
+              options={[{ value: "dark", label: "Dark" }, { value: "light", label: "Light" }, { value: "system", label: "System" }]}
+            />
+            <SelectField
+              label="Density"
+              badge={<ComingSoon />}
+              disabled
+              value={prefs.density || "comfortable"}
+              onValueChange={(val) => handleUpdate("density", val as UserPreferences["density"])}
+              options={[{ value: "comfortable", label: "Comfortable" }, { value: "compact", label: "Compact" }]}
+            />
           </div>
 
           <div className="pt-2">
-            <div className="flex items-center justify-between py-4">
-              <div className="space-y-0.5">
-                <Label className="text-sm font-medium text-foreground">
-                  Animations & Transitions
-                </Label>
-                <p className="text-[13px] text-muted-foreground">
-                  Turn off for a reduced-motion experience
-                </p>
-              </div>
-              <CustomSwitch
-                checked={prefs.animationsEnabled !== false}
-                onCheckedChange={(val) => handleUpdate("animationsEnabled", val)}
-              />
-            </div>
+            <SettingsRow
+              title="Animations & Transitions"
+              description="Turn off for a reduced-motion experience"
+              checked={prefs.animationsEnabled !== false}
+              onCheckedChange={(val) => handleUpdate("animationsEnabled", val)}
+            />
           </div>
         </CardContent>
       </Card>
 
       {/* Notifications */}
-      <Card className="bg-card border-border rounded-2xl opacity-50 cursor-not-allowed">
+      <Card className="rounded-2xl border-border bg-card">
         <CardHeader className="p-6 pb-2">
           <CardTitle className="text-base font-semibold text-foreground">
-            Notifications <ComingSoon />
+            <h2>Notifications <ComingSoon /></h2>
           </CardTitle>
+          <p className="text-[13px] text-muted-foreground">Email notifications aren&apos;t available yet, so these switches can&apos;t be changed.</p>
         </CardHeader>
         <CardContent className="p-6 pt-0">
-          <SettingsRow
-            title="Post Published"
-            description="When your scheduled posts go live"
-            control={
-              <CustomSwitch
-                checked={!!prefs.notifications?.postPublished}
-                onCheckedChange={(val) => handleUpdate("notifications.postPublished", val)}
-                disabled
-              />
-            }
-          />
-          <SettingsRow
-            title="Weekly Digest"
-            description="Performance summary every Monday"
-            control={
-              <CustomSwitch
-                checked={!!prefs.notifications?.weeklyDigest}
-                onCheckedChange={(val) => handleUpdate("notifications.weeklyDigest", val)}
-                disabled
-              />
-            }
-          />
-          <SettingsRow
-            title="AI Suggestions"
-            description="New post ideas based on your best content"
-            control={
-              <CustomSwitch
-                checked={!!prefs.notifications?.aiSuggestions}
-                onCheckedChange={(val) => handleUpdate("notifications.aiSuggestions", val)}
-                disabled
-              />
-            }
-          />
-          <SettingsRow
-            title="Comment Alerts"
-            description="Notify when posts receive comments"
-            control={
-              <CustomSwitch
-                checked={!!prefs.notifications?.commentAlerts}
-                onCheckedChange={(val) => handleUpdate("notifications.commentAlerts", val)}
-                disabled
-              />
-            }
-          />
-          <SettingsRow
-            title="Milestone Alerts"
-            description="When you hit follower or view milestones"
-            control={
-              <CustomSwitch
-                checked={!!prefs.notifications?.milestoneAlerts}
-                onCheckedChange={(val) => handleUpdate("notifications.milestoneAlerts", val)}
-                disabled
-              />
-            }
-          />
-          <SettingsRow
-            title="Product Updates"
-            description="LinkedLoom new features and announcements"
-            control={
-              <CustomSwitch
-                checked={!!prefs.notifications?.productUpdates}
-                onCheckedChange={(val) => handleUpdate("notifications.productUpdates", val)}
-                disabled
-              />
-            }
-          />
+          <SettingsRow title="Post Published" description="When your scheduled posts go live" checked={!!prefs.notifications?.postPublished} onCheckedChange={(val) => handleUpdate("notifications.postPublished", val)} disabled />
+          <SettingsRow title="Weekly Digest" description="Performance summary every Monday" checked={!!prefs.notifications?.weeklyDigest} onCheckedChange={(val) => handleUpdate("notifications.weeklyDigest", val)} disabled />
+          <SettingsRow title="AI Suggestions" description="New post ideas based on your best content" checked={!!prefs.notifications?.aiSuggestions} onCheckedChange={(val) => handleUpdate("notifications.aiSuggestions", val)} disabled />
+          <SettingsRow title="Comment Alerts" description="Notify when posts receive comments" checked={!!prefs.notifications?.commentAlerts} onCheckedChange={(val) => handleUpdate("notifications.commentAlerts", val)} disabled />
+          <SettingsRow title="Milestone Alerts" description="When you hit follower or view milestones" checked={!!prefs.notifications?.milestoneAlerts} onCheckedChange={(val) => handleUpdate("notifications.milestoneAlerts", val)} disabled />
+          <SettingsRow title="Product Updates" description="LinkedLoom new features and announcements" checked={!!prefs.notifications?.productUpdates} onCheckedChange={(val) => handleUpdate("notifications.productUpdates", val)} disabled />
         </CardContent>
       </Card>
 
       {/* AI Preferences */}
-      <Card className="bg-card border-border rounded-2xl">
+      <Card className="rounded-2xl border-border bg-card">
         <CardHeader className="p-6 pb-2">
           <CardTitle className="text-base font-semibold text-foreground">
-            AI Preferences
+            <h2>AI Preferences</h2>
           </CardTitle>
         </CardHeader>
-        <CardContent className="p-6 pt-2 space-y-4">
-          <div className="grid grid-cols-2 gap-6 w-full">
-            <div className="space-y-2">
-              <Label className="text-[13px] text-muted-foreground">Default Tone (Content Studio)</Label>
-              <Select
-                value={prefs.ai?.defaultTone || "professional"}
-                onValueChange={(val) => handleUpdate("ai.defaultTone", val)}
-              >
-                <SelectTrigger className="w-full bg-background border-border text-foreground focus:ring-primary shadow-none h-10 rounded-lg">
-                  <SelectValue placeholder="Tone" />
-                </SelectTrigger>
-                <SelectContent className="bg-card border-border text-foreground">
-                  <SelectItem value="professional">Professional</SelectItem>
-                  <SelectItem value="casual">Casual</SelectItem>
-                  <SelectItem value="viral">Viral</SelectItem>
-                  <SelectItem value="storytelling">Storytelling</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label className="text-[13px] text-muted-foreground">Content Language (Content Studio)</Label>
-              <Select
-                value={prefs.ai?.language || "english"}
-                onValueChange={(val) => handleUpdate("ai.language", val)}
-              >
-                <SelectTrigger className="w-full bg-background border-border text-foreground focus:ring-primary shadow-none h-10 rounded-lg">
-                  <SelectValue placeholder="Language" />
-                </SelectTrigger>
-                <SelectContent className="bg-card border-border text-foreground">
-                  <SelectItem value="english">English</SelectItem>
-                  <SelectItem value="spanish">Spanish</SelectItem>
-                  <SelectItem value="french">French</SelectItem>
-                  <SelectItem value="german">German</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+        <CardContent className="space-y-4 p-6 pt-2">
+          <div className="grid w-full grid-cols-1 gap-6 sm:grid-cols-2">
+            <SelectField
+              label="Default Tone (Content Studio)"
+              value={prefs.ai?.defaultTone || "professional"}
+              onValueChange={(val) => handleUpdate("ai.defaultTone", val)}
+              options={[{ value: "professional", label: "Professional" }, { value: "casual", label: "Casual" }, { value: "viral", label: "Viral" }, { value: "storytelling", label: "Storytelling" }]}
+            />
+            <SelectField
+              label="Content Language (Content Studio)"
+              value={prefs.ai?.language || "english"}
+              onValueChange={(val) => handleUpdate("ai.language", val)}
+              options={[{ value: "english", label: "English" }, { value: "spanish", label: "Spanish" }, { value: "french", label: "French" }, { value: "german", label: "German" }]}
+            />
           </div>
 
           <div className="pt-2">
             <SettingsRow
               title="Auto-add Hashtags"
               description="Let Content Studio's AI end posts with relevant hashtags"
-              control={
-                <CustomSwitch
-                  checked={!!prefs.ai?.autoHashtags}
-                  onCheckedChange={(val) => handleUpdate("ai.autoHashtags", val)}
-                />
-              }
+              checked={!!prefs.ai?.autoHashtags}
+              onCheckedChange={(val) => handleUpdate("ai.autoHashtags", val)}
             />
             <SettingsRow
               title="Smart Suggestions (coming soon)"
               description="Show AI-powered topic ideas in your dashboard"
-              control={
-                <CustomSwitch
-                  checked={!!prefs.ai?.smartSuggestions}
-                  onCheckedChange={(val) => handleUpdate("ai.smartSuggestions", val)}
-                  disabled
-                />
-              }
+              checked={!!prefs.ai?.smartSuggestions}
+              onCheckedChange={(val) => handleUpdate("ai.smartSuggestions", val)}
+              disabled
             />
           </div>
         </CardContent>
       </Card>
 
       {/* Privacy & Security */}
-      <Card className="bg-card border-border rounded-2xl opacity-50 cursor-not-allowed">
+      <Card className="rounded-2xl border-border bg-card">
         <CardHeader className="p-6 pb-2">
           <CardTitle className="text-base font-semibold text-foreground">
-            Privacy & Security <ComingSoon />
+            <h2>Privacy & Security <ComingSoon /></h2>
           </CardTitle>
         </CardHeader>
         <CardContent className="p-6 pt-0">
-          <div className="flex items-center justify-between py-4">
-            <div className="space-y-0.5">
-              <Label className="text-sm font-medium text-foreground">
-                Two-Factor Authentication
-              </Label>
-              <p className="text-[13px] text-muted-foreground">
-                Add an extra layer of security
-              </p>
-            </div>
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-secondary border border-border">
-                <span
-                  className="w-1.5 h-1.5 rounded-full bg-muted-foreground"
-                ></span>
-                <span
-                  className="text-[11px] font-medium text-muted-foreground"
-                >
-                  Not available yet
-                </span>
-              </div>
-              <CustomSwitch
-                checked={!!prefs.privacy?.twoFactorAuth}
-                onCheckedChange={(val) => handleUpdate("privacy.twoFactorAuth", val)}
-                disabled
-              />
-            </div>
-          </div>
+          <SettingsRow
+            title="Two-Factor Authentication"
+            description="Add an extra layer of security. Not available yet."
+            checked={!!prefs.privacy?.twoFactorAuth}
+            onCheckedChange={(val) => handleUpdate("privacy.twoFactorAuth", val)}
+            disabled
+          />
         </CardContent>
       </Card>
     </div>

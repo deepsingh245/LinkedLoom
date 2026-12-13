@@ -20,9 +20,9 @@ export default function NewPersonaPage() {
     return (
         <div className="mx-auto w-full max-w-[1120px] space-y-6 pb-6 text-[#20242b]">
             <div>
-                <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.15em] text-[#7d898f]">Autopilot / New persona</p>
+                <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">Autopilot / New persona</p>
                 <h1 className="text-[26px] font-semibold tracking-[-0.035em] text-[#20242b] md:text-[30px]">Create a persona</h1>
-                <p className="mt-1 text-sm leading-6 text-[#748087]">Tell us who it is and what it talks about. The technical setup is already filled in, and every draft waits for your approval by default. Its role, audience and tone become its writing voice, which you can preview in Writing voices once it&apos;s created.</p>
+                <p className="mt-1 text-sm leading-6 text-muted-foreground">Tell us who it is and what it talks about. The technical setup is already filled in, and every draft waits for your approval by default. Its role, audience and tone become its writing voice, which you can preview in Writing voices once it&apos;s created.</p>
             </div>
             <PersonaForm
                 defaultValues={emptyPersona()}

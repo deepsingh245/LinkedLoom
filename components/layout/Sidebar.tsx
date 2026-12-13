@@ -42,9 +42,10 @@ export function Sidebar({ className }: SidebarProps) {
             "flex h-full w-[240px] shrink-0 flex-col border-r border-border bg-card px-3 py-4 text-foreground",
             className,
         )}>
-            <Link href={Routes.DASHBOARD} className="mb-5 flex items-center gap-2.5 rounded-lg px-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="LinkedLoom, go to Overview">
+            {/* Name comes from the visible text ("LinkedLoom") plus a hidden hint, so voice and agent users can say/see the same word. */}
+            <Link href={Routes.DASHBOARD} className="mb-5 flex items-center gap-2.5 rounded-lg px-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-primary text-base font-bold text-primary-foreground" aria-hidden="true">L</span>
-                <span className="font-semibold tracking-[-0.03em]">LinkedLoom</span>
+                <span className="font-semibold tracking-[-0.03em]">LinkedLoom<span className="sr-only">, go to Overview</span></span>
             </Link>
 
             <nav aria-label="Main navigation" className="flex-1 space-y-1 overflow-y-auto">
@@ -70,7 +71,7 @@ export function Sidebar({ className }: SidebarProps) {
                 <Link href={Routes.SETTINGS_PROFILE} className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 transition hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                     <Avatar className="h-7 w-7 border border-border">
                         <AvatarImage src={profile?.photoURL || ""} alt="" className="object-cover" />
-                        <AvatarFallback className="bg-primary/10 text-[10px] font-semibold text-primary">{initials}</AvatarFallback>
+                        <AvatarFallback className="bg-primary/10 text-[10px] font-semibold text-foreground">{initials}</AvatarFallback>
                     </Avatar>
                     <span className="min-w-0 flex-1">
                         <span className="block truncate text-xs font-semibold">{profile?.displayName || "Your profile"}</span>
