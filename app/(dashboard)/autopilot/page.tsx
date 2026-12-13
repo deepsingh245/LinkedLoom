@@ -25,6 +25,7 @@ import { useScheduledPosts } from "@/lib/query/hooks/use-posts";
 import { isAutopilotPost, isQueued } from "@/lib/posts/status";
 import { nextStep, realPendingCount } from "@/lib/autopilot/review";
 import { Routes } from "@/lib/routes";
+import { requestAutopilotGuideReplay } from "@/lib/starter-helper";
 import { PERSONA_LIMITS } from "@/lib/schemas/persona";
 import type { Persona } from "@/types/autopilot";
 
@@ -86,12 +87,14 @@ export default function AutopilotPage() {
         <div className="mx-auto w-full max-w-[1440px] space-y-6 pb-5 text-foreground md:space-y-7">
             <section className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div>
-                    <h1 className="text-[26px] font-semibold tracking-[-0.035em] text-foreground md:text-[30px]">Autopilot</h1>
+                    <h1 data-autopilot-guide="intro" className="text-[26px] font-semibold tracking-[-0.035em] text-foreground md:text-[30px]">Autopilot</h1>
                     <p className="mt-1 max-w-[65ch] text-sm text-muted-foreground">Personas research your topics and write sourced LinkedIn drafts. You review them here and approve the ones to schedule.</p>
                 </div>
+                <div className="flex flex-wrap gap-2">
+                <Button type="button" variant="outline" className="h-9 rounded-lg px-3 text-xs" onClick={requestAutopilotGuideReplay}>Start guide</Button>
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                        <Button variant="outline" className="h-9 self-start rounded-lg px-3 text-xs sm:self-auto">
+                        <Button data-autopilot-guide="settings" variant="outline" className="h-9 self-start rounded-lg px-3 text-xs sm:self-auto">
                             <Settings2 className="mr-2 h-4 w-4" />Autopilot settings<ChevronDown className="ml-1.5 h-3.5 w-3.5" />
                         </Button>
                     </DropdownMenuTrigger>
@@ -103,6 +106,7 @@ export default function AutopilotPage() {
                         <DropdownMenuItem asChild><Link href={Routes.AUTOPILOT_CREDITS}><Coins className="mr-2 h-4 w-4" />Credits &amp; usage</Link></DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
+                </div>
             </section>
 
             {runAlerts > 0 && (
@@ -128,14 +132,14 @@ export default function AutopilotPage() {
             />
 
             {showInbox && (
-                <section id="approval" className="scroll-mt-4" aria-label="Drafts inbox">
+                <section id="approval" data-autopilot-guide="inbox" className="scroll-mt-4" aria-label="Drafts inbox">
                     <Suspense fallback={<Skeleton className="h-48 rounded-xl" />}>
                         <DraftsPanel />
                     </Suspense>
                 </section>
             )}
 
-            <section id="personas" className="scroll-mt-4 space-y-3 border-t border-border pt-6">
+            <section id="personas" data-autopilot-guide="personas" className="scroll-mt-4 space-y-3 border-t border-border pt-6">
                 <div className="flex flex-wrap items-end justify-between gap-3">
                     <div>
                         <h2 className="text-base font-semibold text-foreground">Personas</h2>
@@ -182,11 +186,11 @@ export default function AutopilotPage() {
                 </section>
             )}
 
-            <div className="border-t border-border pt-6">
+            <div data-autopilot-guide="context" className="border-t border-border pt-6">
                 <CompanyContextCard userId={user?.uid} personas={personas} />
             </div>
 
-            <section id="research" className="scroll-mt-4 space-y-3 border-t border-border pt-6">
+            <section id="research" data-autopilot-guide="runs" className="scroll-mt-4 space-y-3 border-t border-border pt-6">
                 <RunsPanel />
             </section>
 
@@ -220,7 +224,7 @@ function NextStepCard({ step, loading, activePersonas, atLimit, onResearch }: {
     if (loading && step.kind !== "setup") return <Skeleton className="h-20 rounded-xl" />;
 
     const shell = (icon: React.ReactNode, title: string, text: string, action: React.ReactNode) => (
-        <Card className="flex flex-col gap-4 rounded-xl border border-primary/25 bg-primary/5 p-4 shadow-none sm:flex-row sm:items-center sm:justify-between md:p-5">
+        <Card data-autopilot-guide="next" className="flex flex-col gap-4 rounded-xl border border-primary/25 bg-primary/5 p-4 shadow-none sm:flex-row sm:items-center sm:justify-between md:p-5">
             <div className="flex items-start gap-3">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">{icon}</span>
                 <div>

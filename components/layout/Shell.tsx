@@ -18,6 +18,7 @@ import { updateUserProfile } from "@/lib/firebase/user";
 import type { UserPreferences } from "@/types";
 import { applyDisplayPreferences, mergePreferences } from "@/lib/preferences";
 import { NAV_LABELS, SETTINGS_SECTIONS, breadcrumbFor } from "@/lib/navigation";
+import { StarterHelper } from "@/components/features/starter-helper/StarterHelper";
 
 const AUTOPILOT_ENABLED = process.env.NEXT_PUBLIC_AUTOPILOT_ENABLED === "true";
 
@@ -58,6 +59,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <div className="dashboard-theme fixed inset-0 flex h-dvh overflow-hidden bg-background font-sans antialiased text-foreground">
             <SkipLink />
             <RouteFocus />
+            <StarterHelper />
             <Sidebar className="hidden lg:flex" />
             <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
                 <header className="z-20 flex h-[58px] shrink-0 items-center justify-between border-b border-border bg-card/95 px-3 backdrop-blur md:px-6">
@@ -156,7 +158,7 @@ function MobileNavigation() {
             {items.map(({ label, href, icon: Icon }) => {
                 const active = pathname === href || (href !== Routes.DASHBOARD && pathname.startsWith(`${href}/`));
                 return (
-                    <Link key={href} href={href} aria-current={active ? "page" : undefined} className={cn("flex min-h-12 flex-col items-center justify-center gap-1 rounded-lg text-[10px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", active ? "text-primary" : "text-muted-foreground hover:text-primary")}>
+                    <Link key={href} href={href} data-starter-target={href === Routes.SCHEDULE ? "posts" : href === Routes.CALENDAR ? "calendar" : href === Routes.AUTOPILOT ? "autopilot" : undefined} aria-current={active ? "page" : undefined} className={cn("flex min-h-12 flex-col items-center justify-center gap-1 rounded-lg text-[10px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", active ? "text-primary" : "text-muted-foreground hover:text-primary")}>
                         <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
                         <span>{label}</span>
                     </Link>

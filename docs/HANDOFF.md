@@ -23,6 +23,7 @@ Where the project stands, what's missing before launch, what to build next, and 
 | A5 approve, next free slot, exactly-once LinkedIn publishing, opt-in auto-publish, reconciliation | done |
 | Launch hardening: instance caps, per-user rate limits, edge redirects, error pages, CSP and security headers, password reset, email verification, LinkedIn expiry notice, `/admin/ops` plus hourly alerts, security e2e suite, CI | done |
 | Public pages redesign with real product media | done |
+| Starter Helper (first-visit tour and Help replay) | done locally |
 | Multiple workspaces per user | **not started** (§5) |
 | A6 payments | **not started** |
 | Reddit | integration exists, **on hold** (§7) |
@@ -49,6 +50,8 @@ Where the project stands, what's missing before launch, what to build next, and 
 11. **Posting to a LinkedIn Company Page** needs LinkedIn's Community Management API (a review). Today the app posts only as the person (`w_member_social`, `urn:li:person`).
 12. **No LinkedIn token refresh:** standard apps get none, so the 60-day token needs a reconnect. The app warns 7 days ahead.
 13. Load tests, structured logging and a monitoring dashboard beyond `/admin/ops`.
+
+**Starter Helper.** On the first eligible authenticated dashboard visit, a three-step guide highlights Create post, Posts and Calendar, with Autopilot as a fourth step when enabled. Help & contact has Start guide for replay. State is stored in versioned localStorage per user ID and browser/device. Later saves the visible step; a third distinct sign-in shows one Continue setup guide prompt. Only explicit successful email/Google sign-in or registration actions increment the count, so refreshes, route changes, token updates and opening another tab stay quiet. Existing accounts with no local guide state get the tour on their first eligible visit in that browser. Autopilot has a separate eight-topic page guide (setup, personas, draft inbox when present, company context, research runs, Stop all, settings, plus an overview). It opens on the first three distinct visits while unfinished, saves the visible step after Later, and has its own Start guide button on the Autopilot page. Its versioned state is also local to the user and browser.
 
 **Small known issues**
 

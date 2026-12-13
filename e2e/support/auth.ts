@@ -8,5 +8,5 @@ export async function signIn(page: Page, user: TestUser) {
     await page.getByLabel("Password", { exact: true }).fill(user.password);
     await page.getByLabel("Password", { exact: true }).press("Enter");
     await expect(page).toHaveURL(/\/dashboard/);
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 }).or(page.getByRole("dialog", { name: "Create post" }))).toBeVisible();
 }

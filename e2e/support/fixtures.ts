@@ -23,6 +23,11 @@ export const test = base.extend<{ seeded: SeededWorkspace; signedIn: Page }>({
         await provide(await workspace);
     },
     signedIn: async ({ page, seeded }, provide) => {
+        // Existing journey specs exercise the app after onboarding; the Starter Helper has its own spec.
+        await page.addInitScript((uid) => {
+            localStorage.setItem(`linkedloom:starter:v1:${uid}`, JSON.stringify({ signIns: 1, lastSignInId: null, status: "done", step: 2, reminderShown: false }));
+            localStorage.setItem(`linkedloom:autopilot-guide:v1:${uid}`, JSON.stringify({ visits: 1, entryId: "fixture", shownEntryId: "fixture", status: "done", step: 7 }));
+        }, seeded.user.uid);
         await signIn(page, seeded.user);
         await provide(page);
     },

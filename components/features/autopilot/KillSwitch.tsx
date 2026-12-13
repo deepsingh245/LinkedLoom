@@ -36,6 +36,7 @@ export function KillSwitch({ enabled, pending, queuedPosts = 0, onChange }: Kill
 
     return (
         <div
+            data-autopilot-guide="stop"
             role="status"
             className={cn(
                 "flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between",

@@ -50,7 +50,7 @@ export function Sidebar({ className }: SidebarProps) {
 
             <nav aria-label="Main navigation" className="flex-1 space-y-1 overflow-y-auto">
                 {primaryItems.map((item) => (
-                    <NavItem key={item.href} href={item.href} active={isActive(pathname, item.href)} icon={<item.icon className="h-4 w-4" />}>
+                    <NavItem key={item.href} href={item.href} starterTarget={item.href === Routes.SCHEDULE ? "posts" : item.href === Routes.CALENDAR ? "calendar" : item.href === Routes.AUTOPILOT ? "autopilot" : undefined} active={isActive(pathname, item.href)} icon={<item.icon className="h-4 w-4" />}>
                         {item.label}
                     </NavItem>
                 ))}
@@ -87,10 +87,11 @@ function isActive(pathname: string, href: string) {
     return pathname === href || (href !== Routes.DASHBOARD && pathname.startsWith(`${href}/`));
 }
 
-function NavItem({ href, icon, children, active }: { href: string; icon: React.ReactNode; children: React.ReactNode; active?: boolean }) {
+function NavItem({ href, icon, children, active, starterTarget }: { href: string; icon: React.ReactNode; children: React.ReactNode; active?: boolean; starterTarget?: string }) {
     return (
         <Link
             href={href}
+            data-starter-target={starterTarget}
             aria-current={active ? "page" : undefined}
             className={cn(
                 "group relative flex min-h-10 items-center gap-2.5 rounded-lg px-2.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",

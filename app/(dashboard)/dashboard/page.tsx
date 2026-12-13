@@ -51,7 +51,7 @@ export default function DashboardPage() {
                     <p className="mt-1 text-sm text-muted-foreground">{isEmpty ? "Let's get your first LinkedIn post out." : "Here's what needs you today."}</p>
                 </div>
                 <Button asChild className="h-10 self-start rounded-lg px-4 text-sm font-semibold sm:self-auto">
-                    <Link href={Routes.CREATE_POST}><Plus className="mr-2 h-4 w-4" />Create post</Link>
+                    <Link href={Routes.CREATE_POST} data-starter-target="create"><Plus className="mr-2 h-4 w-4" />Create post</Link>
                 </Button>
             </section>
 

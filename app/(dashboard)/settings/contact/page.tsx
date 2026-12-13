@@ -1,6 +1,9 @@
 "use client";
 
 import { Suspense } from "react";
+import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { requestStarterReplay } from "@/lib/starter-helper";
 import { useSearchParams } from "next/navigation";
 import { ContactForm } from "@/components/contact/ContactForm";
 import { Card, CardContent } from "@/components/ui/card";
@@ -20,6 +23,7 @@ export default function HelpContactPage() {
 
 function HelpContactContent() {
     const { user, profile } = useAuth();
+    const router = useRouter();
     const requested = useSearchParams().get("topic");
     const topic = isContactTopic(requested) ? requested : undefined;
 
@@ -33,6 +37,13 @@ function HelpContactContent() {
                         : "Questions, problems or feedback: send the LinkedLoom team a message and we'll reply by email, usually within two working days."}
                 </p>
             </header>
+            <div className="flex items-center justify-between gap-4 rounded-2xl border border-border bg-card p-5">
+                <div>
+                    <h2 className="text-sm font-semibold">Starter guide</h2>
+                    <p className="mt-1 text-sm text-muted-foreground">A short tour of the controls for writing and managing posts.</p>
+                </div>
+                <Button type="button" variant="outline" onClick={() => { requestStarterReplay(); router.push(Routes.DASHBOARD); }}>Start guide</Button>
+            </div>
             <Card className="rounded-2xl border-border bg-card shadow-none">
                 <CardContent className="p-5 sm:p-6">
                     <ContactForm

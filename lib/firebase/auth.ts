@@ -4,6 +4,7 @@ import { doc, getDoc, setDoc } from "firebase/firestore";
 import { Collections } from "./collections";
 import { authErrorCode } from "./auth-errors";
 import { setSessionCookie } from "../auth/session-cookie";
+import { recordSuccessfulSignIn } from "../starter-helper";
 
 const googleProvider = new GoogleAuthProvider();
 
@@ -20,6 +21,7 @@ export const registerWithEmailAndPassword = async (email: string, password: stri
                 createdAt: new Date()
             });
             setSessionCookie();
+            recordSuccessfulSignIn(userCredential.user.uid);
             // Best effort: the user can resend it from the banner in the app.
             await sendVerificationEmail(userCredential.user).catch(() => undefined);
             return userCredential.user;
@@ -37,6 +39,7 @@ export const loginWithEmailAndPassword = async (email: string, password: string)
         const userCredential = await signInWithEmailAndPassword(auth, email, password);
         // Set the edge sign-in hint now, so the redirect to the app isn't bounced back to /login.
         setSessionCookie();
+        recordSuccessfulSignIn(userCredential.user.uid);
         return userCredential.user;
     } catch (error: unknown) {
         // Log the code only (e.g. auth/network-request-failed), never request data.
@@ -64,6 +67,7 @@ export const loginWithGoogle = async (): Promise<User | null> => {
             });
         }
 
+        recordSuccessfulSignIn(user.uid);
         return user;
     } catch (error: unknown) {
         // Log the code only (e.g. auth/network-request-failed), never request data.

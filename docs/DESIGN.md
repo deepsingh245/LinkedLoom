@@ -100,6 +100,8 @@ Each test signs up its own throwaway Auth-emulator user and seeds its own data t
 - Charts get a text summary and a data table (`components/shared/ChartDataTable.tsx`; `accessibilityLayer={false}` on Recharts). Per-row actions are named with `lib/posts/labels.ts` (`postLabel`).
 - No custom keyboard shortcuts: Tab, Shift+Tab, Enter, Space, Escape and the arrow keys inside menus, tabs and the calendar grid.
 
+**Starter Helper:** the Overview guide points to Create post, Posts, Calendar and, when enabled, Autopilot without activating those controls. Autopilot has a separate detailed page tour on early visits and a Start guide replay button. It uses a modal card with keyboard focus inside; Help & contact offers Start guide for replay. Onboarding progress stays in versioned, user-scoped browser storage.
+
 **Deep links** agents and people can use: `/schedule?tab=drafts|scheduled|published|attention`, `/calendar?date=YYYY-MM-DD`, `/create?date=YYYY-MM-DD`, `/autopilot?review=<draftId>`, `/autopilot?inbox=pending|samples|scheduled|published|rejected`, `/settings/contact?topic=account-deletion`.
 
 **Where it stands** (axe passes on every route in light and dark, last run 2026-12-13; screen-reader checks have not been run by a person yet)
