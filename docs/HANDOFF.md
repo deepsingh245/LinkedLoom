@@ -6,7 +6,7 @@ Where the project stands, what's missing before launch, what to build next, and 
 
 | | |
 |---|---|
-| Branches | Work happens on `feature/autopilot-a1`. **`prod-v2` is production** and is a fast-forward behind it. `main` is stale (only the old tanstack merge and its revert): never merge into it. |
+| Branches | Work happens on `feature/autopilot`. **`prod-v2` is production** and is a fast-forward behind it. `main` is stale (only the old tanstack merge and its revert): never merge into it. |
 | Deployed | **Nothing with Autopilot is deployed.** Rules, indexes, functions and frontend are all still local. |
 | Real-world runs | **None.** Every test uses the mock AI and fixture feeds in the emulators. Never tried: a real Gemini/OpenAI call, real RSS feeds, web-search grounding, a real LinkedIn post. |
 | Git | The owner does all git. No agent commits or pushes unless asked in that moment. |
