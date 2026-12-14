@@ -149,7 +149,7 @@ npm install
 cd functions && npm install && cd ..
 ```
 
-1. Copy `.env.example` to `.env.local` and fill in the Firebase web config; set `NEXT_PUBLIC_USE_FIREBASE_EMULATORS=true` to run against the local emulators (no real keys needed). Backend keys go in `functions/.env` (see `functions/.env.example`).
+1. Copy `.env.example` to `.env.local` and fill in the Firebase web config; set `NEXT_PUBLIC_USE_FIREBASE_EMULATORS=true` to run against the local emulators (no real keys needed). Backend keys go in `functions/.env.linkedloom` (see `functions/.env.example`; `functions/.env.local` only holds local overrides). Real env files are git-ignored.
 2. Start the emulators with demo data, then the app:
 
 ```bash

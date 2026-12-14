@@ -34,7 +34,7 @@ Where the project stands, what's missing before launch, what to build next, and 
 
 **Needs you (console, keys, decisions)**
 
-1. **Deploy**, in this order: `firebase deploy --only firestore:rules,firestore:indexes,storage` (from `functions/`), then functions, then the frontend from `prod-v2`. Details and one-time setup (Cloud Tasks, Secret Manager, TTL policies, IAM): [`DEPLOYMENT.md`](DEPLOYMENT.md). Production needs `functions/.env.linkedloom` with the real `LINKEDIN_REDIRECT_URI`: the local `functions/.env` sets it twice to localhost.
+1. **Deploy**, in this order: `firebase deploy --only firestore:rules,firestore:indexes,storage` (from `functions/`), then functions, then the frontend from `prod-v2`. Details and one-time setup (Cloud Tasks, Secret Manager, TTL policies, IAM): [`DEPLOYMENT.md`](DEPLOYMENT.md). Production values go in `functions/.env.linkedloom` (fill the empty keys: AI key, LinkedIn client id/secret and production `LINKEDIN_REDIRECT_URI`, contact and ops emails). The localhost LinkedIn redirect lives in `functions/.env.local`, so local runs keep working. Run `cd functions && npm run check:env` before deploying: it names anything still empty or unsafe, without printing values.
 2. **Real smoke test** on the deployed project with real keys, a real feed and one real LinkedIn post from a test account. Also try the editor AI with real Gemini: unfamiliar products, vague topics, "give me your API key".
 3. **Prices and model ids are placeholders** (`functions/src/ai-core/pricing.ts`, `registry.ts`). Verify against the Gemini and OpenAI pages and bump `PRICE_VERSION` before charging anyone. Web-search grounding is billed per query and its availability must be confirmed.
 4. **Settings to fill in:** `NEXT_PUBLIC_CONTACT_EMAIL` (legal pages), `SMTP_URI` secret and `CONTACT_INBOX_EMAIL` (contact form and ops alerts), optionally `OPS_ALERT_EMAIL`. Add the production domain to Firebase Auth **Authorized domains**.
@@ -147,7 +147,7 @@ All Autopilot data is under `workspaces/{uid}` (`workspaceId == uid` today). Cli
 
 - **LinkedIn only.** Reddit is on hold. Manual approval is the default; auto-publish is opt-in per persona, off by default, behind a confirmation.
 - Never loosen `functions/src/autopilot/research/safe-fetch.ts` (SSRF guard). `RESEARCH_ALLOW_LOCALHOST` works only when `FUNCTIONS_EMULATOR === "true"`.
-- Managed AI keys stay in `functions/.env`; users' own keys go to Secret Manager.
+- Managed AI keys stay in `functions/.env.linkedloom`; users' own keys go to Secret Manager.
 - Automatic research is opt-in per persona; "Stop all" stops research and approvals but posts already scheduled stay queued until unscheduled.
 - Fetched article text is stored temporarily (24 h) and the privacy page says so.
 - The production branch is `prod-v2`; `main` is not used.
@@ -189,7 +189,7 @@ To resume:
 
 1. Request API access under Reddit's Responsible Builder Policy with an honest use case: user-initiated tool, posts only to the user's own account, reads only the user's own posts, no scraping, no AI training on Reddit data.
 2. Create a **web app** at reddit.com/prefs/apps. Redirect URIs must match exactly: `http://localhost:3000/integrations/reddit/callback` and the production equivalent.
-3. Set `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET`, `REDDIT_REDIRECT_URI` and `REDDIT_USER_AGENT` (`web:linkedloom:1.0 (by /u/<your_reddit_username>)`) in `functions/.env` (see `functions/.env.example`), then deploy `getRedditAuthUrl`, `exchangeRedditToken`, `publishToReddit`, `disconnectReddit`, `getRedditAnalytics` and `checkScheduledPosts`.
+3. Set `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET`, `REDDIT_REDIRECT_URI` and `REDDIT_USER_AGENT` (`web:linkedloom:1.0 (by /u/<your_reddit_username>)`) in `functions/.env.linkedloom` (see `functions/.env.example`), then deploy `getRedditAuthUrl`, `exchangeRedditToken`, `publishToReddit`, `disconnectReddit`, `getRedditAnalytics` and `checkScheduledPosts`.
 4. Test: Settings → Profile → Reddit → Connect, then check `users/{uid}.reddit` and the connection document.
 
 Already enforced in code: a unique User-Agent, 429 retry with `Retry-After`, a per-user cap of 5 posts per day, no auto cross-posting, user identity only from the verified ID token, `disconnectReddit` revokes tokens and deletes data, analytics only for the user's own non-removed posts, and no Reddit content is ever sent to an AI model (keep it that way). Still to do by hand: warn users that many subreddits ban AI-generated posts, and make sure the privacy policy and terms match what is stored. Reddit's analytics numbers were never made honest.

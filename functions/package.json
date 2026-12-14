@@ -11,6 +11,7 @@
     "seed": "node scripts/seed-emulator.mjs",
     "seed:reset": "node scripts/seed-emulator.mjs --reset",
     "capture:landing": "node scripts/capture-landing-media.mjs",
+    "check:env": "node scripts/check-env.mjs",
     "shell": "npm run build && firebase functions:shell",
     "start": "npm run shell",
     "deploy": "firebase deploy --only functions",

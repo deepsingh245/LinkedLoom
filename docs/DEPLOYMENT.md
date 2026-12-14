@@ -34,13 +34,40 @@ npm install
 
 Check the project: `cd functions && firebase use` (should say `linkedloom`).
 
+### Per-project CLI profile (recommended when you use several Google accounts or Firebase projects)
+
+`gcloud` and the Firebase CLI keep **one global login and one default project**, so a command can run against the wrong account or project (a `403 Caller does not have required permission`, or `gcloud` defaulting to another product's project). A profile gives one terminal its own logins and default project, and changes nothing global:
+
+```powershell
+. .\scripts\use-project.ps1        # leading dot and space; the prompt now shows [linkedloom]
+gcloud auth login                    # first time in this profile only: sign in with the account that owns linkedloom
+gcloud auth application-default login
+firebase login
+```
+
+Logins are stored in `~\.cli-profiles\linkedloom\` (outside the repo, so tokens can't be committed). Run it in every terminal where you deploy or use `gcloud`; a second project gets its own terminal and profile: `. .\scripts\use-project.ps1 -Name other -Project other-project-id`. Leave a profile with `Exit-ProjectProfile` or by closing the terminal.
+
+Lighter built-in options: `firebase deploy --project linkedloom --account you@example.com`, `firebase login:add` plus `firebase login:use <email>` inside a project folder, and `gcloud config configurations create linkedloom` with `CLOUDSDK_ACTIVE_CONFIG_NAME=linkedloom` per shell.
+
 ---
 
 ## 3. Environment variables
 
 Templates with every key, its default and which values are secrets: `.env.example` (frontend) and `functions/.env.example`.
 
-### Frontend – `.env` / `.env.local` in the repo root (never commit)
+**Env files: three kinds**
+
+| Kind | Frontend (repo root) | Backend (`functions/`) | In git? |
+|---|---|---|---|
+| Example | `.env.example` | `functions/.env.example` | yes |
+| Test | none needed | `functions/.env.demo-linkedloom-test` (used by `npm run test:e2e`: mock AI, fake LinkedIn, low caps) | yes, no secrets |
+| Real | `.env.local` on your machine; **production values are set in the host's dashboard, not in a file** | `functions/.env.linkedloom` (uploaded by `firebase deploy`, and also read by the local emulators) | no |
+
+One small extra file: `functions/.env.local` holds only what must differ while running locally (the localhost LinkedIn redirect, a short retry backoff). The emulators read it; it is never deployed. There is no `.env`, `.env.production` or `functions/.env` any more. `.gitignore` ignores every `.env*` file except the examples and the test file, so a real file can't be committed by accident.
+
+### Frontend – `.env.local` in the repo root (never commit)
+
+It has two modes, kept side by side in the file: **A** local emulators (`NEXT_PUBLIC_USE_FIREBASE_EMULATORS=true`, `NEXT_PUBLIC_API_URL=http://127.0.0.1:5001/linkedloom/us-central1`) and **B** the real project (`…EMULATORS=false`, `NEXT_PUBLIC_API_URL=https://us-central1-linkedloom.cloudfunctions.net`). Use one, restart `npm run dev`.
 
 ```bash
 NEXT_PUBLIC_FIREBASE_API_KEY=
@@ -57,7 +84,28 @@ NEXT_PUBLIC_AUTOPILOT_ENABLED=false                                      # "true
 
 Where the frontend env goes in prod: set the same variables in your host's dashboard (Vercel etc.), then redeploy – `NEXT_PUBLIC_*` values are baked in at build time.
 
-### Backend – `functions/.env` (never commit)
+**Publish day: env checklist**
+
+1. Fill every empty key in `functions/.env.linkedloom` (AI key, LinkedIn client id and secret, the **production** `LINKEDIN_REDIRECT_URI`, contact and ops emails) and `NEXT_PUBLIC_CONTACT_EMAIL` in `.env.local`.
+2. Run the check. It prints key names and OK / WARN / BLOCKER only, never a value, and exits with an error while anything blocks a safe deploy (empty required keys, a localhost or non-https redirect, test-only keys such as `AI_PROVIDER_MOCK`, duplicates, placeholders, `SMTP_URI` in the file):
+   ```powershell
+   cd functions
+   npm run check:env
+   ```
+3. Create the email secret (not an env-file value): `firebase functions:secrets:set SMTP_URI`.
+4. Set these on the **host** (Production scope) and redeploy:
+
+   | Variable | Production value |
+   |---|---|
+   | `NEXT_PUBLIC_FIREBASE_API_KEY`, `_AUTH_DOMAIN`, `_PROJECT_ID`, `_STORAGE_BUCKET`, `_MESSAGING_SENDER_ID`, `_APP_ID`, `_MEASUREMENT_ID` (optional) | the same values as in your `.env.local` |
+   | `NEXT_PUBLIC_API_URL` | `https://us-central1-linkedloom.cloudfunctions.net` |
+   | `NEXT_PUBLIC_AUTOPILOT_ENABLED` | `true` to show Autopilot, `false` to hide it |
+   | `NEXT_PUBLIC_CONTACT_EMAIL` | your support address |
+
+   Do **not** set `NEXT_PUBLIC_USE_FIREBASE_EMULATORS` or `NEXT_PUBLIC_HIDE_DEV_TOOLS` on the host. To print the Firebase lines to copy (in your own terminal): `Get-Content .env.local | Select-String '^NEXT_PUBLIC_(FIREBASE_|AUTOPILOT|CONTACT)'`.
+5. After the first deploy, list the production domain in Firebase Auth → Authorized domains and the same `LINKEDIN_REDIRECT_URI` in the LinkedIn app.
+
+### Backend – `functions/.env.linkedloom` (never commit)
 
 ```bash
 GEMINI_API_KEY=
@@ -112,7 +160,7 @@ OPS_ALERT_REPEAT_HOURS=6                    # the same alert is sent at most thi
 
 Users' own keys (BYOK) are **not** in `.env`: they go to Google Cloud Secret Manager at runtime (see §7.1). Managed keys still come from `.env`; moving them to `firebase functions:secrets:set` is a later hardening step (remove them from `.env` at the same time, or deploy fails on the name clash).
 
-`firebase deploy --only functions` uploads `functions/.env` with the code. Using different values for prod vs dev: create `functions/.env.linkedloom` (loaded for project id `linkedloom`) – it overrides `.env`.
+`firebase deploy --only functions` uploads `functions/.env.linkedloom` with the code (Firebase loads `.env` and then `.env.<projectId>`; only the project-named file exists now). The local emulators read the same file and then `functions/.env.local`, which overrides it. That is why the production `LINKEDIN_REDIRECT_URI` value can sit in the real file while local runs keep the localhost value.
 
 Redirect URIs must match **exactly** what is registered in the LinkedIn app and the Reddit app (Reddit is on hold; see [`HANDOFF.md` §7](HANDOFF.md#7-reddit-on-hold)).
 
@@ -237,7 +285,7 @@ The contact form works without any setup: every message is saved in the `contact
    firebase functions:secrets:set SMTP_URI    # paste the string when asked
    ```
 
-3. **Set the addresses.** In `functions/.env`: `CONTACT_INBOX_EMAIL=you@yourdomain.com` (where messages go) and, optionally, `MAIL_FROM="LinkedLoom <you@gmail.com>"` (with Gmail this must be your own address; without it the SMTP login is the sender). In the root `.env`: `NEXT_PUBLIC_CONTACT_EMAIL=you@yourdomain.com` (shown on `/contact` and the legal pages; a placeholder until set).
+3. **Set the addresses.** In `functions/.env.linkedloom`: `CONTACT_INBOX_EMAIL=you@yourdomain.com` (where messages go) and, optionally, `MAIL_FROM="LinkedLoom <you@gmail.com>"` (with Gmail this must be your own address; without it the SMTP login is the sender). In the root `.env`: `NEXT_PUBLIC_CONTACT_EMAIL=you@yourdomain.com` (shown on `/contact` and the legal pages; a placeholder until set).
 
 4. **Deploy** (from `functions/`; accept if the CLI asks to grant the function access to the secret):
 
@@ -270,7 +318,7 @@ Monitoring: `/admin/ops` (accounts with the `admin` claim; not linked in the sid
 Deploy to your host (Vercel/other) from `prod-v2`. Set env vars there (§3). After first deploy:
 1. Add the domain to Firebase Auth → Settings → **Authorized domains**.
 2. Update LinkedIn/Reddit redirect URIs to the prod domain.
-3. Set `REDDIT_REDIRECT_URI`/`LINKEDIN_REDIRECT_URI` in `functions/.env` and redeploy functions.
+3. Set `REDDIT_REDIRECT_URI`/`LINKEDIN_REDIRECT_URI` in `functions/.env.linkedloom` (production URLs) and redeploy functions.
 
 ## 9. Local development / emulators
 
@@ -326,7 +374,8 @@ What is still missing before a first launch is listed in [`HANDOFF.md` §2](HAND
 [ ] root: npm run typecheck && npm test && npm run build
 [ ] functions: npm run build && npm run lint && npm test && npm run test:rules   (PowerShell)
 [ ] functions: npm run test:e2e (or the nightly E2E workflow is green)
-[ ] functions/.env.<projectId> has all production values (§3), redirect URIs = production URLs, secrets set (SMTP_URI)
+[ ] functions/.env.linkedloom has all production values (§3), redirect URIs = production URLs, secrets set (SMTP_URI)
+[ ] cd functions && npm run check:env     (must end with READY)
 [ ] firebase deploy --only firestore:rules,firestore:indexes,storage      (wait for the index builds)
 [ ] firebase deploy --only functions
 [ ] frontend deployed, NEXT_PUBLIC_* set on the host; production domain in Firebase Auth → Authorized domains
