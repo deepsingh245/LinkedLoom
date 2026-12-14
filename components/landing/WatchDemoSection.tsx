@@ -36,7 +36,7 @@ export function WatchDemoSection() {
               </h2>
               <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">
                 See the supporting quote opened, the “{SAMPLE_STORY.topic}” draft reviewed, and the post placed
-                into its scheduled LinkedIn slot.
+                into its scheduled posting slot.
               </p>
             </div>
 
@@ -80,7 +80,7 @@ export function WatchDemoSection() {
                       playsInline
                       preload="metadata"
                       poster="/assets/demo-product-poster.jpg"
-                      aria-label="Product demo: opens a supporting source quote, reviews the draft, and approves it into the scheduled LinkedIn slot."
+                      aria-label="Product demo: opens a supporting source quote, reviews the draft, and approves it into the scheduled posting slot."
                       className="block aspect-video w-full"
                     >
                       <source src="/assets/demo-product-video.webm" type="video/webm" />
@@ -94,7 +94,7 @@ export function WatchDemoSection() {
                     </video>
                   </div>
                   <p className="font-mono text-[12px] text-muted-foreground">
-                    Sample data shown in local app · Captions included via WebVTT track (toggle CC in player controls).
+                    Captured from the running workspace · Captions included via WebVTT track (toggle CC in player controls).
                   </p>
                 </div>
               </motion.div>

@@ -20,47 +20,31 @@ export function DeviceShowcaseSection() {
             </h2>
             <p className="mt-3 max-w-[62ch] text-[16px] leading-relaxed text-muted-foreground">
               Check the supporting quote, adjust the copy if needed, and approve into the next posting window from
-              desktop or mobile.
+              desktop, tablet, or mobile.
             </p>
           </div>
-          <span className="inline-flex w-fit items-center rounded-md border border-teal-ink/30 bg-teal-wash px-2 py-0.5 font-mono text-[11.5px] font-medium text-teal-ink">
-            Example data
-          </span>
         </Reveal>
 
-        <div className="mt-10 grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-6">
-          <Reveal delay={0} className="lg:col-span-8">
-            <figure className="group">
-              <Image
-                src="/assets/mockup-desktop-draft-review.png"
-                alt="Desktop MacBook mockup of LinkedLoom's Autopilot approval inbox with a draft open, showing the opening lines, next free posting slot (Mon, Dec 14, 09:00 AM GMT+5:30), and supporting source quote."
-                width={2880}
-                height={1800}
-                sizes="(min-width: 1024px) 760px, 100vw"
-                className="h-auto w-full transition-transform duration-300 ease-out group-hover:-translate-y-1"
-              />
-              <figcaption className="mt-2 text-center font-mono text-[12px] text-muted-foreground">
-                Desktop approval inbox &amp; review drawer
-              </figcaption>
-            </figure>
-          </Reveal>
-
-          <Reveal delay={110} className="mx-auto w-full max-w-[270px] lg:col-span-4 lg:max-w-[290px]">
-            <figure className="group">
-              <Image
-                src="/assets/mockup-mobile-draft-review.png"
-                alt="Mobile iPhone mockup of LinkedLoom's draft review screen showing the opening lines, Approve and schedule action for Mon, Dec 14, 09:00 AM GMT+5:30, and the supporting source quote."
-                width={1080}
-                height={1920}
-                sizes="(min-width: 1024px) 290px, 270px"
-                className="h-auto w-full transition-transform duration-300 ease-out group-hover:-translate-y-1"
-              />
-              <figcaption className="mt-2 text-center font-mono text-[12px] text-muted-foreground">
-                Mobile draft review
-              </figcaption>
-            </figure>
-          </Reveal>
-        </div>
+        <Reveal delay={60} className="mt-10">
+          <figure className="mx-auto max-w-[1060px]">
+            <Image
+              src="/assets/devices-bundle-light.png"
+              alt="LinkedLoom shown across MacBook Pro, iPad Pro, and iPhone in light mode: the Autopilot approval inbox and draft review drawer showing the opening lines, proposed posting slot, Approve and schedule action, and supporting source quote."
+              width={1631}
+              height={596}
+              sizes="(min-width: 1120px) 1060px, 100vw"
+              className="h-auto w-full dark:hidden"
+            />
+            <Image
+              src="/assets/devices-bundle-dark.png"
+              alt="LinkedLoom shown across MacBook Pro, iPad Pro, and iPhone in dark mode: the Autopilot approval inbox and draft review drawer showing the opening lines, proposed posting slot, Approve and schedule action, and supporting source quote."
+              width={1631}
+              height={596}
+              sizes="(min-width: 1120px) 1060px, 100vw"
+              className="hidden h-auto w-full dark:block"
+            />
+          </figure>
+        </Reveal>
       </div>
     </section>
   );

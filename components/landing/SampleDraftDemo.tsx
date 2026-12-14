@@ -1,184 +1,191 @@
 "use client";
 
-import { useRef, useState } from "react";
-import Link from "next/link";
-import { AnimatePresence, motion } from "framer-motion";
-import {
-  ArrowLeft,
-  ArrowRight,
-  CalendarClock,
-  Check,
-  ExternalLink,
-  FileText,
-  Link2,
-  RotateCcw,
-  Send,
-  ShieldCheck,
-} from "lucide-react";
+import { useState, type KeyboardEvent } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { CalendarCheck2, Check, CheckCircle2, Clock, ExternalLink, RotateCcw, Send, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Routes } from "@/lib/routes";
-import { cn } from "@/lib/utils";
 import { Reveal } from "./Reveal";
+import { SocialPostPreview, SOCIAL_PLATFORMS, type SocialPlatform } from "./SocialPostPreview";
+import { cn } from "@/lib/utils";
 import { SAMPLE_STORY } from "./sample-story";
 
 type StepId = "source" | "draft" | "scheduled";
 
-const EASE = [0.22, 1, 0.36, 1] as const;
-
-const STEPS: ReadonlyArray<{
-  id: StepId;
-  num: string;
-  label: string;
-  summary: string;
-}> = [
+const STEPS: readonly { id: StepId; number: string; label: string; summary: string }[] = [
   {
     id: "source",
-    num: "01",
+    number: "01",
     label: "See the source",
-    summary: "Check the fetched article and verbatim quote before anything is written.",
+    summary: "Inspect the source link, fetch timestamp, and exact quote Autopilot pulled.",
   },
   {
     id: "draft",
-    num: "02",
+    number: "02",
     label: "Review the draft",
-    summary: "Edit the LinkedIn draft, verify the fact-check score, and check the proposed slot.",
+    summary: "Edit the copy, preview it across LinkedIn, X, and Reddit, and approve together.",
   },
   {
     id: "scheduled",
-    num: "03",
+    number: "03",
     label: "See it scheduled",
-    summary: "Approve once and the post lands in your persona's next free posting window.",
+    summary: "Confirm the unified posting slot across every platform you selected.",
   },
-];
+] as const;
 
-/**
- * Priority 2: Interactive three-step sample demo using static example data.
- * Keyboard-accessible tablist (ArrowLeft/ArrowRight/Home/End) + sliding active indicator
- * and smooth panel cross-fade. Works completely without signup or a LinkedIn connection.
- */
+const PLATFORM_LABELS: Record<SocialPlatform, string> = {
+  linkedin: "LinkedIn",
+  x: "X",
+  reddit: "Reddit",
+};
+
+/** Interactive three-step workflow: Source -> Multi-platform Draft Review -> Scheduled Queue. */
 export function SampleDraftDemo() {
   const [activeStep, setActiveStep] = useState<StepId>("source");
   const [draftText, setDraftText] = useState<string>(SAMPLE_STORY.draftText);
-  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const [selectedPlatforms, setSelectedPlatforms] = useState<SocialPlatform[]>(["linkedin", "x", "reddit"]);
+  const [approved, setApproved] = useState(false);
+  const reduce = useReducedMotion();
 
-  const activeIndex = STEPS.findIndex((s) => s.id === activeStep);
   const edited = draftText.trim() !== SAMPLE_STORY.draftText;
+  const activeIndex = STEPS.findIndex((s) => s.id === activeStep);
 
-  const selectStep = (index: number, focusTab = false) => {
-    const wrapped = (index + STEPS.length) % STEPS.length;
-    setActiveStep(STEPS[wrapped].id);
-    if (focusTab) tabRefs.current[wrapped]?.focus();
+  const togglePlatform = (platform: SocialPlatform) => {
+    setSelectedPlatforms((current) => {
+      if (current.includes(platform)) {
+        return current.length > 1 ? current.filter((item) => item !== platform) : current;
+      }
+      return SOCIAL_PLATFORMS.map((item) => item.id).filter(
+        (id) => id === platform || current.includes(id)
+      );
+    });
   };
 
-  const onTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
+  const selectStep = (index: number) => {
+    const next = STEPS[index];
+    if (!next) return;
+    setActiveStep(next.id);
+    if (next.id === "scheduled") setApproved(true);
+  };
+
+  const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     if (event.key === "ArrowRight") {
       event.preventDefault();
-      selectStep(index + 1, true);
+      const nextIndex = (index + 1) % STEPS.length;
+      selectStep(nextIndex);
+      document.getElementById(`sample-tab-${STEPS[nextIndex].id}`)?.focus();
     } else if (event.key === "ArrowLeft") {
       event.preventDefault();
-      selectStep(index - 1, true);
+      const prevIndex = (index - 1 + STEPS.length) % STEPS.length;
+      selectStep(prevIndex);
+      document.getElementById(`sample-tab-${STEPS[prevIndex].id}`)?.focus();
     } else if (event.key === "Home") {
       event.preventDefault();
-      selectStep(0, true);
+      selectStep(0);
+      document.getElementById(`sample-tab-${STEPS[0].id}`)?.focus();
     } else if (event.key === "End") {
       event.preventDefault();
-      selectStep(STEPS.length - 1, true);
+      selectStep(STEPS.length - 1);
+      document.getElementById(`sample-tab-${STEPS[STEPS.length - 1].id}`)?.focus();
     }
   };
 
-  const restartSample = () => {
+  const approveAndSchedule = () => {
+    setApproved(true);
+    setActiveStep("scheduled");
+  };
+
+  const restartWalkthrough = () => {
     setDraftText(SAMPLE_STORY.draftText);
+    setSelectedPlatforms(["linkedin", "x", "reddit"]);
+    setApproved(false);
     setActiveStep("source");
   };
+
+  const selectedLabel = selectedPlatforms.map((id) => PLATFORM_LABELS[id]).join(" · ");
+  const transition = reduce ? { duration: 0.01 } : { duration: 0.24, ease: [0.22, 1, 0.36, 1] as const };
 
   return (
     <section
       id="sample-demo"
       aria-labelledby="sample-demo-heading"
-      className="scroll-mt-20 border-t border-border"
+      className="border-t border-border bg-card/40 py-20 sm:py-24"
     >
-      <div className="mx-auto w-full max-w-[1200px] px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
-        <Reveal className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-          <div className="max-w-2xl">
-            <p className="text-[13px] font-medium text-teal-ink">Interactive sample</p>
+      <div className="mx-auto max-w-[1160px] px-6 sm:px-8">
+        <Reveal className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <p className="text-[13px] font-medium text-teal-ink">Interactive draft</p>
             <h2 id="sample-demo-heading" className="mt-2 text-[28px] font-semibold leading-tight sm:text-[34px]">
-              Try a sample draft, step by step.
+              Try a draft workflow, step by step.
             </h2>
-            <p className="mt-3 max-w-[62ch] text-[16px] leading-relaxed text-muted-foreground">
-              Click through the same story from source quote to scheduled slot. Static example data—no signup
-              or LinkedIn connection needed.
+            <p className="mt-3 max-w-[60ch] text-[15.5px] leading-relaxed text-muted-foreground">
+              Follow the same topic from source quote to live multi-platform previews and a unified posting queue — no
+              signup required.
             </p>
           </div>
-
           <span className="inline-flex w-fit items-center rounded-lg border border-teal-ink/30 bg-teal-wash px-3 py-1.5 font-mono text-[12px] font-medium text-teal-ink">
-            Sample workflow · Read-only demo
+            Interactive workflow · All networks
           </span>
         </Reveal>
 
-        {/* Accessible tablist with shared-element sliding highlight */}
+        {/* Three-step tab controls */}
         <div
           role="tablist"
-          aria-label="Sample draft walkthrough steps"
-          className="mt-8 grid grid-cols-1 gap-2.5 sm:grid-cols-3"
+          aria-label="Draft workflow steps"
+          className="mt-8 grid gap-3 sm:grid-cols-3"
         >
-          {STEPS.map((step, idx) => {
-            const selected = step.id === activeStep;
+          {STEPS.map((step, index) => {
+            const isActive = step.id === activeStep;
             return (
               <button
                 key={step.id}
-                ref={(el) => {
-                  tabRefs.current[idx] = el;
-                }}
                 id={`sample-tab-${step.id}`}
                 type="button"
                 role="tab"
-                aria-selected={selected}
+                aria-selected={isActive}
                 aria-controls={`sample-panel-${step.id}`}
-                tabIndex={selected ? 0 : -1}
-                onClick={() => selectStep(idx)}
-                onKeyDown={(e) => onTabKeyDown(e, idx)}
+                tabIndex={isActive ? 0 : -1}
+                onClick={() => selectStep(index)}
+                onKeyDown={(e) => handleTabKeyDown(e, index)}
                 className={cn(
                   "relative flex min-h-14 flex-col items-start rounded-[14px] border px-4 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  selected
-                    ? "border-transparent text-foreground"
-                    : "border-border bg-card text-muted-foreground hover:border-teal-ink/40 hover:text-foreground"
+                  isActive
+                    ? "border-teal-ink/40 bg-card text-foreground"
+                    : "border-border bg-card/60 text-muted-foreground hover:border-teal-ink/30 hover:text-foreground"
                 )}
               >
-                {selected && (
+                {isActive && (
                   <motion.span
                     layoutId="sample-demo-active-tab"
-                    transition={{ type: "spring", stiffness: 380, damping: 34 }}
+                    transition={reduce ? { duration: 0.01 } : { type: "spring", stiffness: 360, damping: 30 }}
+                    className="pointer-events-none absolute inset-0 rounded-[14px] ring-1 ring-inset ring-teal-ink/30"
                     aria-hidden="true"
-                    className="absolute inset-0 rounded-[14px] border border-teal-ink bg-teal-wash"
                   />
                 )}
-                <span className="relative z-10 flex w-full items-center justify-between gap-2">
-                  <span className="text-[14px] font-semibold text-foreground">
-                    <span className="mr-2 font-mono text-[12px] text-teal-ink">{step.num}</span>
-                    {step.label}
-                  </span>
-                  {idx < activeIndex && (
-                    <Check className="size-4 shrink-0 text-teal-ink" aria-hidden="true" />
+                <span className="flex items-center gap-2 font-mono text-[11.5px] font-medium text-teal-ink">
+                  <span>STEP {step.number}</span>
+                  {step.id === "scheduled" && approved && (
+                    <span className="rounded bg-teal-wash px-1.5 py-0.5 text-[10.5px]">Queued</span>
                   )}
                 </span>
-                <span className="relative z-10 mt-1 text-[12.5px] leading-snug text-muted-foreground">{step.summary}</span>
+                <span className="mt-1 text-[15.5px] font-semibold text-foreground">{step.label}</span>
+                <span className="mt-0.5 text-[13px] leading-snug text-muted-foreground">{step.summary}</span>
               </button>
             );
           })}
         </div>
 
         {/* Active step panel */}
-        <div className="mt-5 overflow-hidden rounded-[18px] border border-border bg-card shadow-[0_1px_2px_rgba(32,36,43,0.04),0_12px_32px_-12px_rgba(32,36,43,0.12)] dark:shadow-none">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/40 px-4 py-2.5 sm:px-6">
-            <span className="text-[13px] font-medium">
+        <div className="mt-5 rounded-[18px] border border-border bg-card shadow-[0_1px_2px_rgba(32,36,43,0.04),0_10px_28px_-14px_rgba(32,36,43,0.1)] dark:shadow-none">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-5 py-3">
+            <span className="text-[13px] font-medium text-foreground">
               {SAMPLE_STORY.topic} · <span className="text-muted-foreground">{SAMPLE_STORY.persona}</span>
             </span>
-            <span className="rounded-md border border-teal-ink/30 bg-teal-wash px-2 py-0.5 font-mono text-[11px] font-medium text-teal-ink">
-              Sample data · Step {activeIndex + 1} of 3
+            <span className="font-mono text-[11.5px] text-muted-foreground">
+              Step {activeIndex + 1} of 3 · {selectedLabel}
             </span>
           </div>
 
-          <AnimatePresence mode="wait" initial={false}>
+          <AnimatePresence mode="wait">
             {activeStep === "source" && (
               <motion.div
                 key="source"
@@ -186,25 +193,25 @@ export function SampleDraftDemo() {
                 role="tabpanel"
                 aria-labelledby="sample-tab-source"
                 tabIndex={0}
-                initial={{ opacity: 0, y: 8 }}
+                initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.22, ease: EASE }}
-                className="space-y-5 p-5 sm:p-7"
+                exit={{ opacity: 0, y: -4 }}
+                transition={transition}
+                className="p-5 sm:p-7"
               >
-                <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="inline-flex items-center gap-2 rounded-lg bg-teal-wash px-2.5 py-1 text-[12.5px] font-medium text-teal-ink">
-                    <Link2 className="size-3.5" aria-hidden="true" />
-                    Source verified · Fresh within 48 hours
+                    <CheckCircle2 className="size-3.5" aria-hidden="true" />
+                    Source verified before drafting
                   </div>
                   <span className="font-mono text-[12px] text-muted-foreground">
                     Fetched {SAMPLE_STORY.source.fetchedAt}
                   </span>
                 </div>
 
-                <div className="grid gap-4 lg:grid-cols-12">
-                  <div className="rounded-xl border border-border bg-background/60 p-4 sm:p-5 lg:col-span-7">
-                    <p className="text-[12px] font-medium text-muted-foreground">Primary sample source</p>
+                <div className="mt-5 grid gap-5 lg:grid-cols-12">
+                  <div className="rounded-xl border border-border bg-background p-5 lg:col-span-7">
+                    <p className="text-[12px] font-medium text-muted-foreground">Primary source</p>
                     <p className="mt-1 inline-flex items-center gap-1.5 text-[16px] font-semibold text-foreground">
                       {SAMPLE_STORY.source.title}
                       <ExternalLink className="size-3.5 text-muted-foreground" aria-hidden="true" />
@@ -212,35 +219,35 @@ export function SampleDraftDemo() {
                     <p className="mt-0.5 font-mono text-[12px] text-muted-foreground">
                       {SAMPLE_STORY.source.domain}
                     </p>
-
-                    <blockquote className="mt-4 rounded-r-xl border-l-2 border-teal-ink bg-teal-wash/60 px-4 py-3 text-[14.5px] leading-relaxed text-foreground">
+                    <blockquote className="mt-4 border-l-2 border-teal-ink pl-4 text-[15px] leading-relaxed text-foreground">
                       “{SAMPLE_STORY.source.quote}”
                     </blockquote>
                   </div>
 
-                  <div className="flex flex-col justify-between rounded-xl border border-border bg-background/60 p-4 sm:p-5 lg:col-span-5">
+                  <div className="flex flex-col justify-between rounded-xl border border-border bg-background p-5 lg:col-span-5">
                     <div>
-                      <p className="text-[12px] font-medium text-muted-foreground">Why Autopilot picked it</p>
-                      <ul className="mt-3 space-y-2.5 text-[13.5px]">
+                      <p className="text-[12px] font-medium text-muted-foreground">Why this angle was picked</p>
+                      <ul className="mt-3 space-y-2.5 text-[13.5px] text-muted-foreground">
                         <li className="flex items-start gap-2">
                           <Check className="mt-0.5 size-4 shrink-0 text-teal-ink" aria-hidden="true" />
-                          <span>Matches persona topics: AI in products, SaaS</span>
+                          <span>Matches Founder voice topics: AI usability &amp; customer trust.</span>
                         </li>
                         <li className="flex items-start gap-2">
                           <Check className="mt-0.5 size-4 shrink-0 text-teal-ink" aria-hidden="true" />
-                          <span>Verbatim quote extracted and stored with URL</span>
+                          <span>
+                            Paired with a second source ({SAMPLE_STORY.secondarySource.domain}) to back the trust claim.
+                          </span>
                         </li>
                         <li className="flex items-start gap-2">
                           <Check className="mt-0.5 size-4 shrink-0 text-teal-ink" aria-hidden="true" />
-                          <span>Paired with a second source ({SAMPLE_STORY.secondarySource.domain})</span>
+                          <span>Passes duplicate check against the last 30 scheduled posts.</span>
                         </li>
                       </ul>
                     </div>
 
-                    <div className="mt-5 border-t border-border pt-4">
-                      <Button type="button" className="group h-11 w-full sm:w-auto" onClick={() => selectStep(1)}>
+                    <div className="mt-5 flex justify-end">
+                      <Button type="button" className="h-11" onClick={() => selectStep(1)}>
                         Review the draft
-                        <ArrowRight className="transition-transform duration-200 group-hover:translate-x-0.5" />
                       </Button>
                     </div>
                   </div>
@@ -255,85 +262,104 @@ export function SampleDraftDemo() {
                 role="tabpanel"
                 aria-labelledby="sample-tab-draft"
                 tabIndex={0}
-                initial={{ opacity: 0, y: 8 }}
+                initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.22, ease: EASE }}
-                className="space-y-5 p-5 sm:p-7"
+                exit={{ opacity: 0, y: -4 }}
+                transition={transition}
+                className="p-5 sm:p-7"
               >
-                <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="inline-flex items-center gap-1.5 rounded-lg bg-teal-wash px-2.5 py-1 text-[12.5px] font-medium text-teal-ink">
-                      <ShieldCheck className="size-3.5" aria-hidden="true" />
+                      <Sparkles className="size-3.5" aria-hidden="true" />
                       Fact-checked · {SAMPLE_STORY.qualityScore}/100
                     </span>
                     <span className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1 text-[12.5px] text-muted-foreground">
-                      <FileText className="size-3.5" aria-hidden="true" />
-                      Sample draft · Editable locally
+                      Live multi-platform preview
                     </span>
                   </div>
                   {edited && (
                     <button
                       type="button"
                       onClick={() => setDraftText(SAMPLE_STORY.draftText)}
-                      className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium text-teal-ink hover:underline"
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium text-teal-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <RotateCcw className="size-3.5" aria-hidden="true" />
-                      Reset sample text
+                      Reset copy
                     </button>
                   )}
                 </div>
 
-                <div className="grid gap-5 lg:grid-cols-12">
-                  <div className="space-y-2 lg:col-span-7">
-                    <label htmlFor="sample-draft-editor" className="block text-[13px] font-medium text-foreground">
-                      Sample LinkedIn post text
-                    </label>
-                    <textarea
-                      id="sample-draft-editor"
-                      rows={8}
-                      value={draftText}
-                      onChange={(e) => setDraftText(e.target.value)}
-                      className="w-full rounded-xl border border-border bg-background px-4 py-3 text-[14.5px] leading-relaxed text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    />
-                    <p className="font-mono text-[12px] text-muted-foreground">
-                      {SAMPLE_STORY.hashtags.join(" ")} · {draftText.length}/3000 chars
-                    </p>
+                <div className="mt-4 grid gap-5 lg:grid-cols-12">
+                  <div className="space-y-4 lg:col-span-6">
+                    <div>
+                      <label htmlFor="sample-draft-editor" className="block text-[13px] font-medium text-foreground">
+                        Post copy
+                      </label>
+                      <textarea
+                        id="sample-draft-editor"
+                        rows={7}
+                        value={draftText}
+                        onChange={(e) => setDraftText(e.target.value)}
+                        className="mt-2 w-full rounded-xl border border-border bg-background px-4 py-3 text-[14px] leading-relaxed text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      />
+                      <p className="mt-1.5 font-mono text-[12px] text-muted-foreground">
+                        {SAMPLE_STORY.hashtags.join(" ")} · {draftText.length}/3000 chars
+                      </p>
+                    </div>
+
+                    <div className="rounded-xl border border-border bg-background p-4">
+                      <p className="text-[12.5px] font-medium text-foreground">
+                        Approve &amp; schedule together for
+                      </p>
+                      <div className="mt-2.5 flex flex-wrap gap-2" role="group" aria-label="Target platforms">
+                        {SOCIAL_PLATFORMS.map((item) => {
+                          const checked = selectedPlatforms.includes(item.id);
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              aria-pressed={checked}
+                              onClick={() => togglePlatform(item.id)}
+                              className={cn(
+                                "inline-flex min-h-10 items-center gap-1.5 rounded-lg border px-3 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                                checked
+                                  ? "border-teal-ink/40 bg-teal-wash text-teal-ink"
+                                  : "border-border bg-card text-muted-foreground hover:text-foreground"
+                              )}
+                            >
+                              <Check
+                                className={cn("size-3.5 transition-opacity", checked ? "opacity-100" : "opacity-25")}
+                                aria-hidden="true"
+                              />
+                              {item.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <p className="mt-3 flex items-center gap-1.5 text-[12.5px] text-muted-foreground">
+                        <Clock className="size-3.5 text-teal-ink" aria-hidden="true" />
+                        Next slot: <strong className="font-medium text-foreground">{SAMPLE_STORY.proposedSlot}</strong>
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2.5">
+                      <Button type="button" variant="outline" className="h-11" onClick={() => selectStep(0)}>
+                        Back to source
+                      </Button>
+                      <Button type="button" className="h-11 flex-1" onClick={approveAndSchedule}>
+                        <Send className="mr-2 size-4" aria-hidden="true" />
+                        Approve &amp; schedule ({selectedPlatforms.length}{" "}
+                        {selectedPlatforms.length === 1 ? "platform" : "platforms"})
+                      </Button>
+                    </div>
                   </div>
 
-                  <div className="flex flex-col justify-between gap-4 rounded-xl border border-border bg-background/60 p-4 sm:p-5 lg:col-span-5">
-                    <div className="space-y-3">
-                      <div>
-                        <p className="text-[12px] font-medium text-muted-foreground">Proposed posting slot</p>
-                        <p className="mt-1 text-[15px] font-semibold text-foreground">
-                          {SAMPLE_STORY.proposedSlot}
-                        </p>
-                        <p className="mt-1 text-[12.5px] leading-relaxed text-muted-foreground">
-                          {SAMPLE_STORY.timezone}. Nothing publishes without your approval by default.
-                        </p>
-                      </div>
-
-                      <div className="rounded-lg border border-border bg-card p-3">
-                        <p className="text-[11.5px] font-medium text-muted-foreground">Supporting quote attached</p>
-                        <p className="mt-1 text-[12.5px] italic text-foreground">
-                          “{SAMPLE_STORY.source.quote}”
-                        </p>
-                        <p className="mt-1 font-mono text-[11px] text-muted-foreground">
-                          {SAMPLE_STORY.source.domain}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
-                      <Button type="button" variant="outline" className="h-11" onClick={() => selectStep(0)}>
-                        <ArrowLeft />
-                        See source
-                      </Button>
-                      <Button type="button" className="h-11 flex-1 transition-transform active:translate-y-px" onClick={() => selectStep(2)}>
-                        <Send />
-                        Approve &amp; schedule sample
-                      </Button>
-                    </div>
+                  <div className="lg:col-span-6">
+                    <p className="mb-2 text-[13px] font-medium text-foreground">
+                      See how this draft renders per platform
+                    </p>
+                    <SocialPostPreview content={draftText} />
                   </div>
                 </div>
               </motion.div>
@@ -346,82 +372,66 @@ export function SampleDraftDemo() {
                 role="tabpanel"
                 aria-labelledby="sample-tab-scheduled"
                 tabIndex={0}
-                initial={{ opacity: 0, y: 8 }}
+                initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.22, ease: EASE }}
-                className="space-y-5 p-5 sm:p-7"
+                exit={{ opacity: 0, y: -4 }}
+                transition={transition}
+                className="p-5 sm:p-7"
               >
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-teal-ink/30 bg-teal-wash px-4 py-3">
                   <div className="flex items-center gap-2.5 text-[14px] font-medium text-foreground">
-                    <CalendarClock className="size-4 shrink-0 text-teal-ink" aria-hidden="true" />
+                    <CalendarCheck2 className="size-4 shrink-0 text-teal-ink" aria-hidden="true" />
                     <span>
-                      Sample scheduled on LinkedIn for{" "}
+                      Approved for {selectedLabel} at{" "}
                       <strong className="font-semibold">{SAMPLE_STORY.proposedSlot}</strong>
                     </span>
                   </div>
-                  <span className="font-mono text-[11.5px] text-teal-ink">Sample state · Not published</span>
+                  <span className="font-mono text-[11.5px] text-teal-ink">Local walkthrough</span>
                 </div>
 
-                <div className="overflow-hidden rounded-xl border border-border bg-background/60">
-                  <div className="flex items-center justify-between border-b border-border px-4 py-2.5 text-[12px] text-muted-foreground">
+                <div className="mt-5 rounded-xl border border-border bg-background p-4">
+                  <div className="flex items-center justify-between text-[12px] text-muted-foreground">
+                    <span>{SAMPLE_STORY.persona} · Multi-platform schedule</span>
                     <span className="font-mono">Queue · {SAMPLE_STORY.timezone}</span>
-                    <span>Published once at slot time</span>
                   </div>
-                  <ol className="divide-y divide-border">
-                    <li className="grid grid-cols-[84px_1fr_auto] items-center gap-3 px-4 py-3 text-[13.5px]">
-                      <span className="font-mono text-[12px] text-muted-foreground">Dec 10 · 09:30</span>
-                      <span className="truncate text-muted-foreground">
-                        Shipping small and often beat our quarterly big-bang releases.
-                      </span>
-                      <span className="rounded-lg border border-border px-2 py-0.5 text-[11.5px] text-muted-foreground">
-                        Published
-                      </span>
+
+                  <ul className="mt-3 divide-y divide-border text-[13.5px]">
+                    {selectedPlatforms.map((platform) => (
+                      <li key={platform} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                        <div className="min-w-0 flex-1">
+                          <p className="font-medium text-foreground">
+                            {PLATFORM_LABELS[platform]} ·{" "}
+                            <span className="font-normal text-muted-foreground">
+                              {draftText.split("\n")[0] || SAMPLE_STORY.topic}
+                            </span>
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-[12px] text-muted-foreground">
+                            {SAMPLE_STORY.proposedSlotShort}
+                          </span>
+                          <span className="inline-flex items-center gap-1 rounded-lg bg-teal-wash px-2 py-0.5 text-[11.5px] font-medium text-teal-ink">
+                            Scheduled
+                          </span>
+                        </div>
+                      </li>
+                    ))}
+
+                    <li className="flex flex-wrap items-center justify-between gap-2 py-3 text-muted-foreground">
+                      <span>Next slot · Wed 09:00 · Open window</span>
+                      <span className="rounded-lg border border-border px-2 py-0.5 text-[11.5px]">Open</span>
                     </li>
-                    <motion.li
-                      initial={{ opacity: 0, x: -6 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ duration: 0.28, delay: 0.08, ease: EASE }}
-                      className="grid grid-cols-[84px_1fr_auto] items-center gap-3 bg-teal-wash/40 px-4 py-3.5 text-[13.5px]"
-                    >
-                      <span className="font-mono text-[12px] font-medium text-teal-ink">Dec 14 · 09:00</span>
-                      <span className="truncate font-medium text-foreground">
-                        {draftText.split("\n")[0] || SAMPLE_STORY.topic}
-                      </span>
-                      <span className="inline-flex items-center gap-1 rounded-lg bg-teal-wash px-2 py-0.5 text-[11.5px] font-medium text-teal-ink">
-                        <CalendarClock className="size-3" aria-hidden="true" />
-                        Scheduled (sample)
-                      </span>
-                    </motion.li>
-                    <li className="grid grid-cols-[84px_1fr_auto] items-center gap-3 px-4 py-3 text-[13.5px]">
-                      <span className="font-mono text-[12px] text-muted-foreground">Dec 15 · 09:30</span>
-                      <span className="truncate text-muted-foreground">
-                        We moved our standups to async. Here&apos;s what happened after a month.
-                      </span>
-                      <span className="rounded-lg border border-border px-2 py-0.5 text-[11.5px] text-muted-foreground">
-                        Scheduled
-                      </span>
-                    </li>
-                  </ol>
+                  </ul>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                  <Button type="button" variant="outline" className="h-11" onClick={restartSample}>
-                    <RotateCcw />
-                    Restart sample
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+                  <Button type="button" variant="outline" className="h-11" onClick={restartWalkthrough}>
+                    <RotateCcw className="mr-2 size-4" aria-hidden="true" />
+                    Restart walkthrough
                   </Button>
-                  <div className="flex flex-wrap items-center gap-3">
-                    <Button type="button" variant="ghost" className="h-11" onClick={() => selectStep(1)}>
-                      <ArrowLeft />
-                      Back to draft
-                    </Button>
-                    <Button asChild className="group h-11 px-5">
-                      <Link href={Routes.REGISTER}>
-                        Try with your own sources
-                        <ArrowRight className="transition-transform duration-200 group-hover:translate-x-0.5" />
-                      </Link>
-                    </Button>
-                  </div>
+                  <Button type="button" variant="outline" className="h-11" onClick={() => selectStep(1)}>
+                    Edit draft or platforms
+                  </Button>
                 </div>
               </motion.div>
             )}

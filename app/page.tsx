@@ -14,10 +14,10 @@ import { FinalCta } from "@/components/landing/FinalCta";
 import { SiteFooter } from "@/components/landing/SiteFooter";
 
 const description =
-  "LinkedLoom researches the sources you choose, drafts sourced LinkedIn posts in your voice and schedules the ones you approve. Approval is on by default.";
+  "LinkedLoom researches the sources you choose, drafts sourced posts in your voice for LinkedIn, X, and Reddit, and schedules the ones you approve. Approval is on by default.";
 
 export const metadata: Metadata = {
-  title: { absolute: "LinkedLoom – Researched LinkedIn posts, scheduled when you approve" },
+  title: { absolute: "LinkedLoom – Researched social posts, scheduled when you approve" },
   description,
   openGraph: {
     title: "LinkedLoom",

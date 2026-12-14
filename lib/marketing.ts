@@ -11,8 +11,8 @@ export const AUTOPILOT_AVAILABLE = process.env.NEXT_PUBLIC_AUTOPILOT_ENABLED ===
 
 /** What "Start free" gives you today. */
 export const START_FREE_PROMISE = AUTOPILOT_AVAILABLE
-    ? "Free to start, no payment details. Write, schedule and publish LinkedIn posts today, with Autopilot in early access."
-    : "Free to start, no payment details. Write, schedule and publish LinkedIn posts today. Autopilot is in early access and not open to new accounts yet.";
+    ? "Free to start, no payment details. Write, preview, and schedule posts for LinkedIn, X, and Reddit with Autopilot in early access."
+    : "Free to start, no payment details. Write, preview, and schedule posts for LinkedIn, X, and Reddit. Autopilot is in early access and not open to new accounts yet.";
 
 /** Short label for badges, e.g. "Early access". */
 export const AUTOPILOT_ACCESS_LABEL = AUTOPILOT_AVAILABLE ? "Early access, included" : "Early access, coming soon";

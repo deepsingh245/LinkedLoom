@@ -14,7 +14,7 @@ export function ModeToggle({ onThemeChange }: { onThemeChange?: (theme: Selectab
   return (
     <Button
       type="button"
-      variant="outline"
+      variant="ghost"
       size="icon"
       onClick={() => (onThemeChange ? onThemeChange(nextTheme) : setTheme(nextTheme))}
       aria-label={`Switch to ${nextTheme} theme`}

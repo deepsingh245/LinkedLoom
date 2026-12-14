@@ -39,7 +39,7 @@ export function Hero() {
             transition={tx(0.05)}
             className="hero-motion mt-6 text-[40px] font-semibold leading-[1.05] sm:text-[52px] lg:text-[58px]"
           >
-            LinkedIn posts that start with research, not a blank page.
+            Social posts that start with research, not a blank page.
           </motion.h1>
 
           <motion.p
@@ -69,7 +69,7 @@ export function Hero() {
               variant="outline"
               className="h-12 px-6 text-[15px] transition-transform active:translate-y-px"
             >
-              <a href="#sample-demo">Try a sample draft</a>
+              <a href="#sample-demo">Try an interactive draft</a>
             </Button>
           </motion.div>
 
@@ -82,7 +82,7 @@ export function Hero() {
             <p className="mt-3 max-w-[34rem] text-[13.5px] leading-relaxed text-muted-foreground">{START_FREE_PROMISE}</p>
 
             <ul className="mt-6 flex flex-wrap gap-x-3 gap-y-1 font-mono text-[12.5px] text-muted-foreground">
-              <li>LinkedIn only</li>
+              <li>LinkedIn · X · Reddit</li>
               <li aria-hidden="true">·</li>
               <li>Approval on by default</li>
               <li aria-hidden="true">·</li>
@@ -97,19 +97,25 @@ export function Hero() {
           transition={tx(0.12, 0.38)}
           className="hero-motion lg:col-span-6 lg:pl-4"
         >
-          <figure className="mx-auto max-w-[540px]">
+          <figure className="mx-auto max-w-[600px] lg:max-w-none">
             <Image
-              src="/assets/hero-browser-mockup.png"
-              alt="LinkedLoom draft review screen framed in a Chrome browser window on a warm off-white background showing the opening lines of a LinkedIn draft ('We shipped three AI features last quarter. Only one stuck.'), the proposed posting slot (Mon, Dec 14, 09:00 AM GMT+5:30) with an Approve and schedule button, and the supporting source quote ('Features tied to an existing daily task kept 3x more weekly users than open-ended assistants.')."
-              width={1080}
-              height={1350}
+              src="/assets/hero-straight-light.png"
+              alt="LinkedLoom desktop approval inbox in a Safari browser frame in light mode, showing the draft text ('We shipped three AI features last quarter. Only one stuck.'), proposed posting slot (Wed, Dec 16, 09:00 AM GMT+5:30), Approve and schedule action, and supporting source quote."
+              width={866}
+              height={576}
               priority
-              sizes="(min-width: 1024px) 540px, (min-width: 640px) 540px, 100vw"
-              className="h-auto w-full rounded-[16px]"
+              sizes="(min-width: 1024px) 580px, (min-width: 640px) 580px, 100vw"
+              className="h-auto w-full dark:hidden"
             />
-            <figcaption className="mt-2.5 text-center font-mono text-[12px] text-muted-foreground">
-              Real draft review screen · Seeded example data
-            </figcaption>
+            <Image
+              src="/assets/hero-straight-dark.png"
+              alt="LinkedLoom desktop approval inbox in a Safari browser frame in dark mode, showing the draft text ('We shipped three AI features last quarter. Only one stuck.'), proposed posting slot (Wed, Dec 16, 09:00 AM GMT+5:30), Approve and schedule action, and supporting source quote."
+              width={866}
+              height={576}
+              priority
+              sizes="(min-width: 1024px) 580px, (min-width: 640px) 580px, 100vw"
+              className="hidden h-auto w-full dark:block"
+            />
           </figure>
         </motion.div>
       </div>

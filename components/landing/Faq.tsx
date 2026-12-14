@@ -18,7 +18,7 @@ const FAQS: { q: string; a: React.ReactNode }[] = [
   },
   {
     q: "Which platforms does it support?",
-    a: "LinkedIn. Other networks aren't supported today, and LinkedLoom never shows an account as connected until you've authorised it.",
+    a: "LinkedIn, X, and Reddit. LinkedLoom shapes each draft for the channels you select and never shows an account as connected until you authorise it.",
   },
   {
     q: "Where does Autopilot get its ideas?",
@@ -31,14 +31,14 @@ const FAQS: { q: string; a: React.ReactNode }[] = [
   {
     q: "What does “early access” mean?",
     a: AUTOPILOT_AVAILABLE
-      ? "Autopilot is new and still being refined, and every new account can use it. The AI writer, LinkedIn previews, calendar and analytics are available as soon as you create an account."
-      : "Autopilot is new and still being rolled out, and it isn't open to new accounts yet. The AI writer, LinkedIn previews, calendar and analytics are available as soon as you create an account.",
+      ? "Autopilot is new and still being refined, and every new account can use it. The AI writer, multi-platform previews, calendar and analytics are available as soon as you create an account."
+      : "Autopilot is new and still being rolled out, and it isn't open to new accounts yet. The AI writer, multi-platform previews, calendar and analytics are available as soon as you create an account.",
   },
   {
     q: "What happens to my data?",
     a: (
       <>
-        We store what&apos;s needed to run your workspace: drafts, sources, schedules and your LinkedIn connection.
+        We store what&apos;s needed to run your workspace: drafts, sources, schedules and your connected accounts.
         The details are in our{" "}
         <Link href="/privacy" className="font-medium text-teal-ink underline underline-offset-4">
           privacy policy

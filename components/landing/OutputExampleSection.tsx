@@ -15,13 +15,13 @@ export function OutputExampleSection() {
       <div className="mx-auto w-full max-w-[1200px] px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
         <Reveal className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="text-[13px] font-medium text-teal-ink">Sample output</p>
+            <p className="text-[13px] font-medium text-teal-ink">Verified output</p>
             <h2 id="output-example-heading" className="mt-1.5 text-[24px] font-semibold leading-tight sm:text-[28px]">
-              From a verified source quote to a LinkedIn draft.
+              From a verified source quote to a social draft.
             </h2>
           </div>
           <span className="inline-flex w-fit items-center rounded-md border border-teal-ink/30 bg-teal-wash px-2 py-0.5 font-mono text-[11.5px] font-medium text-teal-ink">
-            Sample · Source → Draft
+            Source → Draft
           </span>
         </Reveal>
 
@@ -78,7 +78,7 @@ export function OutputExampleSection() {
                     <div className="leading-tight">
                       <p className="text-[13.5px] font-semibold">{SAMPLE_STORY.authorName}</p>
                       <p className="text-[11.5px] text-muted-foreground">
-                        {SAMPLE_STORY.persona} · LinkedIn draft
+                        {SAMPLE_STORY.persona} · LinkedIn · X · Reddit
                       </p>
                     </div>
                   </div>

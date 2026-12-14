@@ -1,4 +1,4 @@
-import { CircleStop, Linkedin, ListChecks, ShieldCheck, ToggleLeft, Wallet } from "lucide-react";
+import { CircleStop, Globe, ListChecks, ShieldCheck, ToggleLeft, Wallet } from "lucide-react";
 import { Reveal } from "./Reveal";
 
 const CONTROLS = [
@@ -7,7 +7,7 @@ const CONTROLS = [
   { icon: CircleStop, title: "One switch stops Autopilot", text: "Pause a single persona, or use Stop all to halt research and approvals at once. Posts already scheduled stay queued until you unschedule them." },
   { icon: ListChecks, title: "Every run is logged", text: "See what was researched, drafted, skipped and published, and when." },
   { icon: Wallet, title: "Limits you set", text: "Each persona has a monthly credit limit, so research can't run past your budget." },
-  { icon: Linkedin, title: "LinkedIn only, for now", text: "Posts go only to the LinkedIn account you've connected and authorised." },
+  { icon: Globe, title: "Multi-platform ready", text: "Tailored for LinkedIn, X, and Reddit from one workflow — you authorize every connected account." },
 ] as const;
 
 export function ControlSection() {

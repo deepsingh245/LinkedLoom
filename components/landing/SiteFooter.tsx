@@ -32,7 +32,7 @@ export function SiteFooter() {
         <div className="md:col-span-5">
           <Wordmark />
           <p className="mt-3 max-w-xs text-[14px] leading-relaxed text-muted-foreground">
-            Researched, sourced LinkedIn posts. You approve each Autopilot draft by default.
+            Researched, sourced social posts across LinkedIn, X, and Reddit. You approve each Autopilot draft by default.
           </p>
         </div>
         <nav aria-label="Footer" className="grid grid-cols-2 gap-8 sm:grid-cols-4 md:col-span-7">

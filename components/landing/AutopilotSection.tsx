@@ -36,21 +36,20 @@ const STEPS = [
     mock: (
       <ProductShot
         title="Approval inbox"
-        alt="An open draft in the approval inbox: the post text, a fact-check score of 92, the next free posting slot with an Approve and schedule button, and the sources with their supporting quotes."
-        narrow
-        {...shot("approval", 1152, 1800)}
+        alt="An open draft in the approval inbox on desktop: the post text, a fact-check score of 92, the next free posting slot with an Approve and schedule button, and the sources with their supporting quotes."
+        {...shot("approval", 2880, 1800)}
       />
     ),
   },
   {
     step: "Schedule approved posts",
     title: "Approve a draft and it takes the next free slot.",
-    text: "Approved drafts go into the persona's posting windows on your calendar and are published to LinkedIn exactly once. You approve every draft by default; auto-publish is an opt-in you turn on per persona. Pause a persona, or use Stop all to halt research and approvals. Posts already scheduled stay queued until you unschedule them.",
+    text: "Approved drafts go into the persona's posting windows on your calendar and are scheduled for the platforms you choose. You approve every draft by default; auto-publish is an opt-in you turn on per persona. Pause a persona, or use Stop all to halt research and approvals. Posts already scheduled stay queued until you unschedule them.",
     points: ["Your posting windows and time zone", "Published once, with a run log", "Pause one persona, or stop all Autopilot"],
     mock: (
       <ProductShot
         title="Approve & schedule"
-        alt="Short clip: a draft is opened, Approve and schedule is clicked, and a confirmation says it is scheduled on LinkedIn for the next free slot."
+        alt="Short clip: a draft is opened, Approve and schedule is clicked, and a confirmation says it is scheduled for the next free slot."
         light={clip("light")}
         dark={clip("dark")}
       />
