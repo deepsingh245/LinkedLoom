@@ -46,7 +46,7 @@ export function TestGenerateDialog({ persona, userId, open, onOpenChange }: Test
                     }}
                 >
                     <div className="flex-1 space-y-2">
-                        <Label htmlFor="test-topic">Topic <span className="text-muted-foreground/60">(optional)</span></Label>
+                        <Label htmlFor="test-topic">Topic <span className="text-muted-foreground">(optional)</span></Label>
                         <Input
                             id="test-topic"
                             maxLength={200}

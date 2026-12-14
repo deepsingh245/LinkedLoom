@@ -5,6 +5,8 @@ import * as crypto from "crypto";
 import { authenticate, ApiError, sendError } from "./shared/http-auth";
 import { isExpired } from "./publishing/errors";
 import { decideLinkedInAccount, profileFieldsForLinkedIn, type LinkedInFacts, type LinkedInMode } from "./linkedin-identity";
+import { enforceRateLimit } from "./shared/rate-limit";
+import { IMAGE_MAX_BYTES, safeFetchImage } from "./autopilot/research/safe-fetch";
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -286,12 +288,12 @@ export async function uploadMediaToLinkedIn(accessToken: string, personUrn: stri
         let imageData: Buffer;
         if (imageUrl.startsWith('data:')) {
             // Handle base64
-            const base64Data = imageUrl.split(',')[1];
+            const base64Data = imageUrl.split(',')[1] ?? '';
             imageData = Buffer.from(base64Data, 'base64');
+            if (imageData.length > IMAGE_MAX_BYTES) throw new Error('Image is too large.');
         } else {
-            // Handle URL
-            const fetchResponse = await axios.get(imageUrl, { responseType: 'arraybuffer' });
-            imageData = Buffer.from(fetchResponse.data);
+            // Same SSRF protection as research fetching: public hosts only, image types only, size-capped.
+            imageData = (await safeFetchImage(imageUrl)).bytes;
         }
 
         console.log("Uploading image to LinkedIn...");
@@ -389,6 +391,7 @@ export const publishToLinkedIn = onRequest({ cors: true }, async (req, res) => {
   try {
     // The user comes from the verified ID token – never from the request body.
     const userId = await authenticate(req);
+    await enforceRateLimit(userId, "publish");
     const { content, articleUrl, imageUrl } = req.body ?? {};
     if (!content || typeof content !== "string") throw new ApiError(400, "Missing content.");
 
@@ -416,6 +419,7 @@ export const getLinkedInAnalytics = onRequest({ cors: true }, async (req, res) =
 
   try {
     const userId = await authenticate(req);
+    await enforceRateLimit(userId, "read");
     // 1. Fetch the user's LinkedIn connection
     const connectionDoc = await db
       .collection("users")
@@ -444,9 +448,9 @@ export const getLinkedInAnalytics = onRequest({ cors: true }, async (req, res) =
     // Note: LinkedIn's basic profile API has limited analytics access without special partner programs.
     // We will attempt to fetch UGC posts authored by the user.
     let totalPosts = 0;
-    let totalLikes = 0;
-    let totalComments = 0;
-    let totalShares = 0;
+    const totalLikes = 0;
+    const totalComments = 0;
+    const totalShares = 0;
     
     try {
         const postsResponse = await axios.get(

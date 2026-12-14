@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation'
 import { Routes } from "@/lib/routes"
 import { UserProfile } from '@/types'
 import { subscribeToUserProfile } from '@/lib/firebase/user'
+import { clearSessionCookie } from '@/lib/auth/session-cookie'
 
 interface AuthContextType {
     user: User | null;
@@ -46,6 +47,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             } else {
                 setProfile(null)
                 setLoading(false)
+                // Clear the edge hint first, or proxy.ts would bounce /login straight back here.
+                clearSessionCookie()
                 router.push(Routes.LOGIN)
             }
         })

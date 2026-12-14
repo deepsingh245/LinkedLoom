@@ -64,9 +64,9 @@ function AddKeyDialog({ open, onOpenChange, userId }: { open: boolean; onOpenCha
                     }}
                 >
                     <div className="space-y-2">
-                        <Label>Provider</Label>
+                        <Label htmlFor="key-provider">Provider</Label>
                         <Select value={provider} onValueChange={(v) => setProvider(v as AIProviderId)}>
-                            <SelectTrigger><SelectValue /></SelectTrigger>
+                            <SelectTrigger id="key-provider"><SelectValue /></SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="gemini">Google Gemini</SelectItem>
                                 <SelectItem value="openai">OpenAI</SelectItem>
@@ -87,9 +87,11 @@ function AddKeyDialog({ open, onOpenChange, userId }: { open: boolean; onOpenCha
                             required
                             minLength={10}
                             maxLength={300}
+                            aria-describedby="api-key-help"
                             value={apiKey}
                             onChange={(e) => setApiKey(e.target.value)}
                         />
+                        <p id="api-key-help" className="text-xs text-muted-foreground">Stored encrypted and never shown again; only the last 4 characters are kept for display. At least 10 characters.</p>
                     </div>
                     <DialogFooter>
                         <Button type="button" variant="outline" onClick={() => close(false)} disabled={add.isPending}>Cancel</Button>
@@ -121,7 +123,7 @@ function ConnectionRow({ connection, userId }: { connection: AIConnection; userI
                         </Badge>
                     </div>
                     <p className="text-xs text-muted-foreground">
-                        {providerName(connection.provider)} · {connection.keyHint}
+                        {providerName(connection.provider)} · <span aria-hidden="true">{connection.keyHint}</span><span className="sr-only">key ending in {connection.keyHint.replace(/[^\w]/g, "")}</span>
                         {connection.lastValidatedAt ? ` · checked ${connection.lastValidatedAt.toLocaleString()}` : ""}
                     </p>
                     {connection.lastError && <p className="text-xs text-destructive">{connection.lastError}</p>}
@@ -169,7 +171,7 @@ export default function AIKeysPage() {
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e2e6ea] bg-white p-4">
                 <div>
                     <h2 className="text-sm font-semibold text-[#283139]">Your provider keys</h2>
-                    <p className="mt-1 text-[11px] text-[#89939a]">Keys are encrypted and shown only as a masked hint.</p>
+                    <p className="mt-1 text-[11px] text-muted-foreground">Keys are encrypted and shown only as a masked hint.</p>
                 </div>
                 <Button onClick={() => setOpen(true)} disabled={connections.length >= 5} className="h-9 rounded-lg bg-[#357d72] px-3 text-xs text-white hover:bg-[#286c63]">
                     <Plus className="mr-2 h-4 w-4" /> Add key

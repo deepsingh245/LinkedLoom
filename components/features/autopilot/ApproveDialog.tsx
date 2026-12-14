@@ -57,7 +57,7 @@ export function ApproveDialog({ item, personaName, open, busy, onOpenChange, onC
                 </DialogHeader>
 
                 {isLoading ? (
-                    <div className="flex items-center gap-2 py-6 text-sm text-[#6e7b81]"><Loader2 className="h-4 w-4 animate-spin" />Finding the next free slot…</div>
+                    <div className="flex items-center gap-2 py-6 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Finding the next free slot…</div>
                 ) : error || !preview ? (
                     <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">Couldn&apos;t load the schedule. Close this and try again.</p>
                 ) : preview.blocker ? (
@@ -77,13 +77,13 @@ export function ApproveDialog({ item, personaName, open, busy, onOpenChange, onC
                                 {preview.suggestedAt ? (
                                     <>
                                         <p className="mt-1 text-base font-semibold text-[#20242b]">{formatIn(preview.suggestedAt, preview.timezone)}</p>
-                                        <p className="mt-0.5 text-[11px] text-[#6e7b81]">
+                                        <p className="mt-0.5 text-[11px] text-muted-foreground">
                                             {preview.timezone}{preview.window ? ` · posting window ${preview.window.start}–${preview.window.end}` : ""}
                                             {browserZone !== preview.timezone ? ` · ${formatIn(preview.suggestedAt)} your time` : ""}
                                         </p>
                                     </>
                                 ) : (
-                                    <p className="mt-1 text-sm text-[#6e7b81]">No free slot in the next 14 days. Pick a time instead.</p>
+                                    <p className="mt-1 text-sm text-muted-foreground">No free slot in the next 14 days. Pick a time instead.</p>
                                 )}
                                 <button type="button" className="mt-3 text-xs font-semibold text-[#357d72] hover:underline" onClick={() => setCustom(toLocalInput(preview.suggestedAt ?? new Date(Date.now() + 3_600_000).toISOString()))}>
                                     Pick another time
@@ -93,12 +93,12 @@ export function ApproveDialog({ item, personaName, open, busy, onOpenChange, onC
                             <div className="space-y-2">
                                 <label htmlFor="approve-time" className="text-xs font-medium text-[#46515a]">Publish at (your time, {browserZone})</label>
                                 <Input id="approve-time" type="datetime-local" value={custom} min={toLocalInput(new Date(Date.now() + 5 * 60_000).toISOString())} onChange={(event) => setCustom(event.target.value)} className="h-10 rounded-lg" />
-                                {customIso && <p className="text-[11px] text-[#6e7b81]">{formatIn(customIso, preview.timezone)} in {preview.timezone}</p>}
+                                {customIso && <p className="text-[11px] text-muted-foreground">{formatIn(customIso, preview.timezone)} in {preview.timezone}</p>}
                                 {customTooSoon && <p className="text-[11px] text-red-600">Pick a time at least a few minutes from now.</p>}
                                 <button type="button" className="text-xs font-semibold text-[#357d72] hover:underline" onClick={() => setCustom(null)}>Use the next free slot</button>
                             </div>
                         )}
-                        <p className="text-[11px] leading-relaxed text-[#7c878e]">Only LinkedIn. If LinkedIn doesn&apos;t answer clearly we won&apos;t retry on our own – we&apos;ll ask you to check, so nothing is posted twice.</p>
+                        <p className="text-[11px] leading-relaxed text-muted-foreground">Only LinkedIn. If LinkedIn doesn&apos;t answer clearly we won&apos;t retry on our own – we&apos;ll ask you to check, so nothing is posted twice.</p>
                     </div>
                 )}
 

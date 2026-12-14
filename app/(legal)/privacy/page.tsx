@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { LegalPage, CONTACT_EMAIL } from "@/components/legal/LegalPage";
 
 export const metadata: Metadata = {
-    title: "Privacy Policy | LinkedLoom",
+    title: "Privacy Policy",
     description: "How LinkedLoom collects, uses and deletes your data, including data from LinkedIn and Reddit.",
 };
 
@@ -25,6 +25,7 @@ export default function PrivacyPage() {
                         <strong>AI Autopilot (research):</strong> persona settings you create (topics, feed URLs, schedule), research runs, and the drafts they
                         produce, including titles, links, dates and short quoted excerpts of the public web pages used as sources. During a run, fetched article text may also be held in server-only temporary run artifacts. These are deleted when the run ends and marked to expire after 24 hours if the run does not finish.
                     </li>
+                    <li><strong>Messages you send us:</strong> when you use the <a href="/contact">contact form</a>, your name, email address, topic and message (and your account ID if you&apos;re signed in). We keep them to answer you and email them to our team; we don&apos;t use them for anything else.</li>
                     <li><strong>LinkedIn connection:</strong> when you connect LinkedIn, an access token and basic profile identifiers needed to publish on your behalf.</li>
                     <li>
                         <strong>Reddit connection:</strong> when you connect Reddit, your Reddit username and user ID, profile icon URL,

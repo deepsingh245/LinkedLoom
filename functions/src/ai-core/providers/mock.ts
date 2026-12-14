@@ -37,6 +37,19 @@ async function failIfAsked(request: AIRequest) {
     if (text.includes("[mock:fail-once]")) await failOnce(text);
     // [mock:slow] makes the call take a while so tests can act on a run that is still in progress.
     if (text.includes("[mock:slow]")) await new Promise((resolve) => setTimeout(resolve, 7000));
+    // [mock:hold] blocks until the test creates _mockFlags/release-hold (max 60 s), so a test can act on a
+    // run mid-step without racing the clock.
+    if (text.includes("[mock:hold]")) await holdUntilReleased();
+}
+
+async function holdUntilReleased() {
+    const { getFirestore } = await import("firebase-admin/firestore");
+    const ref = getFirestore().collection("_mockFlags").doc("release-hold");
+    const deadline = Date.now() + 60_000;
+    while (Date.now() < deadline) {
+        if ((await ref.get()).exists) return;
+        await new Promise((resolve) => setTimeout(resolve, 300));
+    }
 }
 
 function usageFor(request: AIRequest, output: string) {
@@ -80,6 +93,15 @@ const firstSentence = (text: string) => {
 
 function researchResponse(name: string, request: AIRequest): unknown {
     const full = `${request.system ?? ""}\n${request.prompt}`;
+
+    // Editor "Write with AI" (editor/post-prompt.ts).
+    if (name === "editor_post") {
+        const input = request.prompt.match(/<<<USER_INPUT>>>\n([\s\S]*?)\n<<<END USER_INPUT>>>/)?.[1] ?? "";
+        if (input.includes("[mock:not-a-post]")) return { kind: "not_a_post", post: "", reason: "mock refusal" };
+        if (input.includes("[mock:empty-post]")) return { kind: "post", post: "", reason: "" };
+        const rephrase = (request.system ?? "").includes("TASK: REPHRASE");
+        return { kind: "post", post: rephrase ? `Rephrased: ${input}` : `Mock post about: ${input.slice(0, 80)}`, reason: "" };
+    }
 
     if (name === "research_extract") {
         return {

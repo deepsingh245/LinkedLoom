@@ -1,5 +1,6 @@
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { workspaceRef } from "../workspace";
+import { escapeBlockText } from "../../ai-core/fence";
 
 /**
  * Company context files (.md / .txt the user uploads: company info, brand guidelines, products…).
@@ -70,17 +71,10 @@ export function buildContextText(pieces: ContextPiece[], maxChars: number = CONT
     return { text: parts.join("\n\n"), truncated, used };
 }
 
-/** Make sure the text can't forge our block delimiters or role markers (same rules as web sources). */
-function escapeContextText(text: string): string {
-    return text
-        .replace(/<<<|>>>/g, "‹‹‹")
-        .replace(/\[(SYSTEM|INSTRUCTIONS?|ARTICLE|ASSISTANT|COMPANY_CONTEXT)[^\]]*\]/gi, "(removed marker)");
-}
-
-/** The block as it appears in a prompt: delimited, with delimiters/role markers in the text neutralised. */
+/** The block as it appears in a prompt: delimited, with delimiters/role markers in the text neutralised (same rules as web sources). */
 export function contextBlock(text: string): string {
     if (!text) return "";
-    return `<<<COMPANY_CONTEXT>>>\n${escapeContextText(text)}\n<<<END COMPANY_CONTEXT>>>`;
+    return `<<<COMPANY_CONTEXT>>>\n${escapeBlockText(text)}\n<<<END COMPANY_CONTEXT>>>`;
 }
 
 /** Rules that go in the system prompt whenever a context block is present. */

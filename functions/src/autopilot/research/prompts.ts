@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { CONTEXT_RULE, contextBlock } from "../context/store";
+import { escapeBlockText } from "../../ai-core/fence";
 
 // ---------- Shapes the model must return ----------
 
@@ -42,11 +43,7 @@ export interface SourceDoc {
 }
 
 /** Make sure source text can't forge our block delimiters or role markers. */
-export function escapeSourceText(text: string): string {
-    return text
-        .replace(/<<<|>>>/g, "‹‹‹")
-        .replace(/\[(SYSTEM|INSTRUCTIONS?|ARTICLE|ASSISTANT)[^\]]*\]/gi, "(removed marker)");
-}
+export const escapeSourceText = escapeBlockText;
 
 export function sourceBlock(doc: SourceDoc): string {
     return `<<<SOURCE id=${doc.id} url=${doc.url}>>>\nTitle: ${escapeSourceText(doc.title)}\n${escapeSourceText(doc.text)}\n<<<END SOURCE ${doc.id}>>>`;

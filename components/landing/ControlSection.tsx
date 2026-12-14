@@ -1,13 +1,13 @@
-import { CircleStop, Linkedin, ListChecks, ShieldCheck, ToggleLeft, Wallet } from "lucide-react";
+import { CircleStop, Globe, ListChecks, ShieldCheck, ToggleLeft, Wallet } from "lucide-react";
 import { Reveal } from "./Reveal";
 
 const CONTROLS = [
-  { icon: ShieldCheck, title: "Approval is the default", text: "Nothing Autopilot writes is published until you approve it." },
+  { icon: ShieldCheck, title: "Approval is the default", text: "You approve every Autopilot draft before it's scheduled, unless you turn on auto-publish for that persona." },
   { icon: ToggleLeft, title: "Auto-publish is opt-in", text: "Set per persona, off by default, and it asks you to confirm before it's switched on." },
-  { icon: CircleStop, title: "One switch stops everything", text: "Pause a single persona, or stop all research and publishing at once." },
+  { icon: CircleStop, title: "One switch stops Autopilot", text: "Pause a single persona, or use Stop all to halt research and approvals at once. Posts already scheduled stay queued until you unschedule them." },
   { icon: ListChecks, title: "Every run is logged", text: "See what was researched, drafted, skipped and published, and when." },
   { icon: Wallet, title: "Limits you set", text: "Each persona has a monthly credit limit, so research can't run past your budget." },
-  { icon: Linkedin, title: "LinkedIn only, for now", text: "Posts go only to the LinkedIn account you've connected and authorised." },
+  { icon: Globe, title: "Multi-platform ready", text: "Tailored for LinkedIn, X, and Reddit from one workflow — you authorize every connected account." },
 ] as const;
 
 export function ControlSection() {
@@ -24,21 +24,23 @@ export function ControlSection() {
           </p>
         </Reveal>
 
-        <Reveal className="lg:col-span-8">
+        <div className="lg:col-span-8">
           <ul className="divide-y divide-border rounded-[18px] border border-border bg-card">
-            {CONTROLS.map(({ icon: Icon, title, text }) => (
-              <li key={title} className="flex gap-4 p-5 sm:items-center sm:px-6">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-teal-wash text-teal-ink">
-                  <Icon className="size-[18px]" aria-hidden="true" />
-                </span>
-                <div className="grid gap-0.5 sm:grid-cols-[200px_1fr] sm:items-center sm:gap-6">
-                  <h3 className="text-[15px] font-semibold">{title}</h3>
-                  <p className="text-[14.5px] leading-relaxed text-muted-foreground">{text}</p>
-                </div>
+            {CONTROLS.map(({ icon: Icon, title, text }, i) => (
+              <li key={title}>
+                <Reveal delay={i * 30} className="group flex gap-4 p-5 sm:items-center sm:px-6">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-teal-wash text-teal-ink transition-transform duration-200 group-hover:scale-105">
+                    <Icon className="size-[18px]" aria-hidden="true" />
+                  </span>
+                  <div className="grid gap-0.5 sm:grid-cols-[200px_1fr] sm:items-center sm:gap-6">
+                    <h3 className="text-[15px] font-semibold">{title}</h3>
+                    <p className="text-[14.5px] leading-relaxed text-muted-foreground">{text}</p>
+                  </div>
+                </Reveal>
               </li>
             ))}
           </ul>
-        </Reveal>
+        </div>
       </div>
     </section>
   );

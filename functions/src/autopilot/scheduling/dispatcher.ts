@@ -10,6 +10,7 @@ import { personasRef, settingsRef, workspaceRef } from "../workspace";
 import { createSkippedRun, startRun } from "../research/start";
 import { DAILY_RUNS, MAX_PENDING_DRAFTS, MAX_SCHEDULE_LATENESS_MS, MIN_CREDITS_TO_RUN } from "../research/types";
 import { isSchedulable, nextRunFor, reconcileSchedule, scheduleCol } from "./schedule-index";
+import { SCHEDULED_JOB } from "../../global-options";
 
 export type DispatchOutcome =
     | "started"
@@ -140,13 +141,13 @@ export async function dispatchDueResearch(now = new Date()): Promise<DispatchSum
     return summary;
 }
 
-export const dispatchResearch = onSchedule("every 10 minutes", async () => {
+export const dispatchResearch = onSchedule({ schedule: "every 10 minutes", ...SCHEDULED_JOB }, async () => {
     const summary = await dispatchDueResearch();
     if (summary.due) logger.info("Research dispatch", { due: summary.due, outcomes: summary.outcomes });
 });
 
 /** Daily repair of the schedule index. */
-export const reconcileResearchSchedule = onSchedule("every 24 hours", async () => {
+export const reconcileResearchSchedule = onSchedule({ schedule: "every 24 hours", ...SCHEDULED_JOB }, async () => {
     const summary = await reconcileSchedule();
     logger.info("Research schedule reconciled", summary);
 });

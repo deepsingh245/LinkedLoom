@@ -8,6 +8,7 @@ import { getProvider } from "./providers";
 import { errorMessage, keyHint } from "./redact";
 import { getSecretStore } from "./secret-store";
 import { PROVIDERS, ProviderError } from "./types";
+import { enforceRateLimit } from "../shared/rate-limit";
 
 const MAX_CONNECTIONS = 5;
 const VALIDATE_TIMEOUT_MS = 15_000;
@@ -35,6 +36,7 @@ function validationMessage(error: unknown, apiKey: string): string {
  */
 export const addAIConnection = onCall(async (request) => {
     const uid = requireUid(request);
+    await enforceRateLimit(uid, "write");
     const { provider, label, apiKey } = parse(addSchema, request.data);
     const workspaceId = await ensureWorkspace(uid);
 
@@ -75,6 +77,7 @@ export const addAIConnection = onCall(async (request) => {
 /** Re-check a stored key and update its status. */
 export const testAIConnection = onCall(async (request) => {
     const uid = requireUid(request);
+    await enforceRateLimit(uid, "write");
     const { connectionId } = parse(idSchema, request.data);
     const workspaceId = await ensureWorkspace(uid);
     const ref = connectionsRef(workspaceId).doc(connectionId);
@@ -109,6 +112,7 @@ export const testAIConnection = onCall(async (request) => {
 /** Delete the stored key and detach the connection from any persona using it. */
 export const revokeAIConnection = onCall(async (request) => {
     const uid = requireUid(request);
+    await enforceRateLimit(uid, "write");
     const { connectionId } = parse(idSchema, request.data);
     const workspaceId = await ensureWorkspace(uid);
     const ref = connectionsRef(workspaceId).doc(connectionId);

@@ -1,5 +1,5 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
-import { FieldValue, getFirestore, Timestamp, type DocumentData } from "firebase-admin/firestore";
+import { FieldValue, getFirestore, Timestamp, type DocumentData, type QuerySnapshot } from "firebase-admin/firestore";
 import { z } from "zod";
 import { parse, requireUid } from "../../shared/callable";
 import { isExpired } from "../../publishing/errors";
@@ -7,6 +7,7 @@ import { normalizeStatus } from "../../publishing/publish-post";
 import { POST_STATUS } from "../../publishing/types";
 import { ensureWorkspace, personasRef, settingsRef, workspaceRef, writeAudit } from "../workspace";
 import { nextFreeSlot, type FreeSlot, type OccupiedSlot } from "./slots";
+import { enforceRateLimit } from "../../shared/rate-limit";
 
 const idSchema = z.string().trim().min(1).max(128).regex(/^[A-Za-z0-9_-]+$/);
 const contentSchema = z.object({ contentId: idSchema }).strict();
@@ -36,13 +37,19 @@ export async function linkedinStatus(uid: string): Promise<{ connected: boolean;
     return { connected: true, expired: isExpired(data.expiresAt) };
 }
 
-async function occupiedSlots(uid: string, now: Date, excludePostId: string): Promise<OccupiedSlot[]> {
-    // Uses the existing (user_id, scheduledFor) index; status is filtered here.
-    const snap = await getFirestore().collection("posts")
+function occupiedQuery(uid: string, now: Date) {
+    // Uses the existing (user_id, scheduledFor) index; status is filtered in toOccupied.
+    return getFirestore().collection("posts")
         .where("user_id", "==", uid)
         .where("scheduledFor", ">=", Timestamp.fromMillis(now.getTime() - 86_400_000))
-        .limit(500)
-        .get();
+        .limit(500);
+}
+
+async function occupiedSlots(uid: string, now: Date, excludePostId: string): Promise<OccupiedSlot[]> {
+    return toOccupied(await occupiedQuery(uid, now).get(), excludePostId);
+}
+
+function toOccupied(snap: QuerySnapshot, excludePostId: string): OccupiedSlot[] {
     return snap.docs
         .filter((d) => d.id !== excludePostId && SLOT_HOLDING.includes(normalizeStatus(d.data().status)))
         .map((d) => {
@@ -115,21 +122,28 @@ export async function approveContentInternal(params: {
         throw new HttpsError("failed-precondition", "Auto-publish is off for this persona.");
     }
 
-    let at: Date;
     if (params.scheduledFor) {
-        at = params.scheduledFor;
-        if (at.getTime() < now.getTime() + MIN_LEAD_MS) throw new HttpsError("invalid-argument", "Pick a time at least 2 minutes from now.");
-        if (at.getTime() > now.getTime() + MAX_AHEAD_MS) throw new HttpsError("invalid-argument", "You can schedule up to 60 days ahead.");
-    } else {
-        const slot = nextFreeSlot(scheduleInput(persona), await occupiedSlots(uid, now, autopilotPostId(contentId)), { now, personaId: String(ctx.item.personaId) });
-        if (!slot) throw new HttpsError("failed-precondition", "No free posting slot in the next 14 days. Pick a time instead.");
-        at = slot.at;
+        const picked = params.scheduledFor;
+        if (picked.getTime() < now.getTime() + MIN_LEAD_MS) throw new HttpsError("invalid-argument", "Pick a time at least 2 minutes from now.");
+        if (picked.getTime() > now.getTime() + MAX_AHEAD_MS) throw new HttpsError("invalid-argument", "You can schedule up to 60 days ahead.");
     }
 
     const cRef = contentRef(workspaceId, contentId);
     const pRef = postRef(contentId);
+    let at = params.scheduledFor ?? now;
     const rescheduled = await getFirestore().runTransaction(async (tx) => {
-        const [cSnap, pSnap] = await Promise.all([tx.get(cRef), tx.get(pRef)]);
+        // The free slot is chosen inside the transaction (the occupied-slots query is part of it), so two
+        // approvals at the same moment are serialised and can't both take the same slot.
+        const [cSnap, pSnap, occupiedSnap] = await Promise.all([
+            tx.get(cRef),
+            tx.get(pRef),
+            params.scheduledFor ? Promise.resolve(null) : tx.get(occupiedQuery(uid, now)),
+        ]);
+        if (occupiedSnap) {
+            const slot = nextFreeSlot(scheduleInput(persona), toOccupied(occupiedSnap, pRef.id), { now, personaId: String(ctx.item.personaId) });
+            if (!slot) throw new HttpsError("failed-precondition", "No free posting slot in the next 14 days. Pick a time instead.");
+            at = slot.at;
+        }
         if (!cSnap.exists) throw new HttpsError("not-found", "Draft not found.");
         const item = cSnap.data()!;
         if (item.approvalStatus === "rejected" || item.demo) throw new HttpsError("failed-precondition", "This draft can't be scheduled.");
@@ -186,6 +200,7 @@ export async function approveContentInternal(params: {
 /** Suggested slot + readiness for the "Approve & schedule" dialog. Read-only. */
 export const previewApproval = onCall(async (request) => {
     const uid = requireUid(request);
+    await enforceRateLimit(uid, "read");
     const { contentId } = parse(contentSchema, request.data);
     const workspaceId = await ensureWorkspace(uid);
     const ctx = await loadForApproval(workspaceId, uid, contentId);
@@ -217,6 +232,7 @@ export const previewApproval = onCall(async (request) => {
 /** Approve a draft and schedule it (next free slot, or `scheduledFor`). Calling it again reschedules. */
 export const approveContent = onCall(async (request) => {
     const uid = requireUid(request);
+    await enforceRateLimit(uid, "action");
     const { contentId, scheduledFor } = parse(approveSchema, request.data);
     const workspaceId = await ensureWorkspace(uid);
     const result = await approveContentInternal({ workspaceId, uid, contentId, scheduledFor: scheduledFor ? new Date(scheduledFor) : undefined });
@@ -226,6 +242,7 @@ export const approveContent = onCall(async (request) => {
 /** Take an approved draft off the schedule: the post becomes a normal draft again and the item goes back to review. */
 export const unscheduleContent = onCall(async (request) => {
     const uid = requireUid(request);
+    await enforceRateLimit(uid, "action");
     const { contentId } = parse(contentSchema, request.data);
     const workspaceId = await ensureWorkspace(uid);
     const cRef = contentRef(workspaceId, contentId);

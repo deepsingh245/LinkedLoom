@@ -46,9 +46,9 @@ export default function EditPersonaPage({ params }: { params: Promise<{ personaI
     return (
         <div className="mx-auto w-full max-w-[1120px] space-y-6 pb-6 text-[#20242b]">
             <div>
-                <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.15em] text-[#7d898f]">Persona Studio / Edit profile</p>
+                <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">Autopilot / Edit persona</p>
                 <h1 className="text-[26px] font-semibold tracking-[-0.035em] text-[#20242b] md:text-[30px]">{persona.name}</h1>
-                <p className="mt-1 text-sm text-[#748087]">Version {persona.version} · {persona.status === "paused" ? "Paused" : "Active"}</p>
+                <p className="mt-1 text-sm text-muted-foreground">Version {persona.version} · {persona.status === "paused" ? "Paused" : "Active"}</p>
             </div>
             <PersonaForm
                 key={persona.version}

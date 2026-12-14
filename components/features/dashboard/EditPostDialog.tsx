@@ -67,6 +67,7 @@ export function EditPostDialog({
                 </DialogHeader>
                 <div className="grid gap-4 py-4">
                     <Textarea
+                        aria-label="Post text"
                         value={content}
                         onChange={(e) => setContent(e.target.value)}
                         className="min-h-50"

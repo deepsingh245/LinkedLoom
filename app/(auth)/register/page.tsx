@@ -9,10 +9,13 @@ import { z } from "zod";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { AuthDivider, AuthHeader, SocialButtons } from "@/components/auth/AuthParts";
+import { PasswordInput } from "@/components/ui/password-input";
+import { AuthDivider, AuthHeader, FormAlert, SocialButtons } from "@/components/auth/AuthParts";
 import { api } from "@/lib/api";
 import { Routes } from "@/lib/routes";
-import { dangerToast, successToast } from "@/lib/toast";
+import { successToast } from "@/lib/toast";
+import { authErrorCode, authErrorMessage, isDismissal } from "@/lib/firebase/auth-errors";
+import { START_FREE_PROMISE } from "@/lib/marketing";
 import { registerSchema } from "@/lib/schemas/auth";
 import {
   Form,
@@ -49,42 +52,43 @@ export default function RegisterPage() {
         data.password,
         null
       );
-      successToast("Registration successful! Please login.");
-      router.push(Routes.LOGIN);
+      // Creating the account also signs you in (Firebase), so go straight into the workspace.
+      successToast("Account created. Welcome to LinkedLoom.");
+      router.push(Routes.DASHBOARD);
     } catch (err: unknown) {
-      const errorMessage = (err as Error).message || "Registration failed";
-      setError(errorMessage);
-      dangerToast(errorMessage);
+      // One message next to the form, announced by screen readers (role="alert" below).
+      setError(authErrorMessage(err, "We couldn't create your account. Try again in a moment."));
     }
   };
 
   const loginWithGoogle = async () => {
+    setError("");
     try {
       await api.firebaseService.loginWithGoogle();
       router.push(Routes.DASHBOARD);
-    } catch (error) {
-      console.error(error);
-      dangerToast("Google Login failed");
+    } catch (err) {
+      if (!isDismissal(err)) setError(authErrorMessage(err, "We couldn't sign you up with Google. Try again in a moment."));
     }
   };
 
   const loginWithLinkedin = async () => {
+    setError("");
     try {
       const data = await api.firebaseService.getLinkedInAuthUrl();
       if (data.url) {
         window.location.href = data.url;
       } else {
-        dangerToast("Failed to initialize LinkedIn login.");
+        setError("We couldn't start LinkedIn sign-up. Try again in a moment.");
       }
-    } catch (error) {
-      console.error(error);
-      dangerToast("LinkedIn Login failed");
+    } catch (err) {
+      console.error("LinkedIn sign-up error:", authErrorCode(err) ?? "unknown");
+      setError(authErrorMessage(err, "We couldn't start LinkedIn sign-up. Try again in a moment."));
     }
   };
 
   return (
     <>
-      <AuthHeader title="Create your account" description="Start with the AI writer and scheduler today." />
+      <AuthHeader title="Create your account" description={START_FREE_PROMISE} />
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
           <FormField
@@ -107,7 +111,7 @@ export default function RegisterPage() {
               <FormItem>
                 <FormLabel>Password</FormLabel>
                 <FormControl>
-                  <Input type="password" autoComplete="new-password" className="h-11" {...field} />
+                  <PasswordInput autoComplete="new-password" className="h-11" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -120,13 +124,13 @@ export default function RegisterPage() {
               <FormItem>
                 <FormLabel>Confirm password</FormLabel>
                 <FormControl>
-                  <Input type="password" autoComplete="new-password" className="h-11" {...field} />
+                  <PasswordInput autoComplete="new-password" className="h-11" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
           />
-          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          <FormAlert message={error} />
           <Button type="submit" className="h-11 w-full" disabled={isSubmitting}>
             {isSubmitting ? "Creating account..." : "Create account"}
           </Button>

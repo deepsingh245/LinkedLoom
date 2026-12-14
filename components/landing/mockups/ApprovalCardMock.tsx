@@ -78,12 +78,13 @@ export function ApprovalCardMock({ compact = false, className }: { compact?: boo
   );
 }
 
+/** Looks like the real control but is plain text inside the example (not focusable, not clickable). */
 export function FakeButton({ children, primary = false }: { children: React.ReactNode; primary?: boolean }) {
   return (
     <span
       className={cn(
-        "inline-flex h-8 items-center rounded-[10px] px-3 text-[13px] font-medium",
-        primary ? "bg-[#357d72] text-white" : "border border-border bg-card"
+        "pointer-events-none inline-flex h-8 cursor-default select-none items-center rounded-[10px] px-3 text-[13px] font-medium",
+        primary ? "border border-dashed border-teal-ink/50 bg-teal-wash text-teal-ink" : "border border-dashed border-border bg-card text-muted-foreground"
       )}
     >
       {children}

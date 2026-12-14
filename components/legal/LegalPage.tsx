@@ -1,7 +1,7 @@
 import { SiteHeader } from "@/components/landing/SiteHeader";
 import { SiteFooter } from "@/components/landing/SiteFooter";
 
-export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL || "support@your-domain.com";
+export { CONTACT_EMAIL } from "@/lib/contact";
 export const LEGAL_UPDATED = "October 12, 2026";
 
 export function LegalPage({

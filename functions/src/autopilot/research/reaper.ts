@@ -5,6 +5,7 @@ import { logger } from "firebase-functions/v2";
 import { requireUid } from "../../shared/callable";
 import { enqueueStep, finalizeRun, type EnqueueFn } from "./steps";
 import { MAX_REAPER_RETRIES, STEP_ORDER, STUCK_AFTER_MS, type StepName } from "./types";
+import { SCHEDULED_JOB } from "../../global-options";
 
 export interface ReapSummary {
     checked: number;
@@ -64,7 +65,7 @@ export async function reapStuckRuns(now = Date.now(), stuckAfterMs = STUCK_AFTER
     return summary;
 }
 
-export const reapResearchRuns = onSchedule("every 15 minutes", async () => {
+export const reapResearchRuns = onSchedule({ schedule: "every 15 minutes", ...SCHEDULED_JOB }, async () => {
     const summary = await reapStuckRuns();
     if (summary.requeued || summary.failed) logger.info("Reaped stuck research runs", summary);
 });

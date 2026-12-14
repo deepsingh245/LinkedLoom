@@ -8,6 +8,7 @@ import { ensureWorkspace, personasRef, settingsRef, workspaceRef, writeAudit } f
 import { startRun } from "./start";
 import { finalizeRun, runRefOf } from "./steps";
 import { DAILY_RUNS, TERMINAL_STATUSES } from "./types";
+import { enforceRateLimit } from "../../shared/rate-limit";
 
 const contentRef = (workspaceId: string) => workspaceRef(workspaceId).collection("contentItems");
 
@@ -45,6 +46,7 @@ async function assertCanRun(workspaceId: string, personaId: string) {
  */
 export const runResearch = onCall(async (request) => {
     const uid = requireUid(request);
+    await enforceRateLimit(uid, "action");
     const { personaId } = parse(runSchema, request.data);
     const workspaceId = await ensureWorkspace(uid);
     const persona = await assertCanRun(workspaceId, personaId);
@@ -56,6 +58,7 @@ export const runResearch = onCall(async (request) => {
 /** Run again after a failed, partial, skipped or cancelled run. */
 export const retryRun = onCall(async (request) => {
     const uid = requireUid(request);
+    await enforceRateLimit(uid, "action");
     const { runId } = parse(runIdSchema, request.data);
     const workspaceId = await ensureWorkspace(uid);
 
@@ -75,6 +78,7 @@ export const retryRun = onCall(async (request) => {
 /** Stop a queued or running research run. The worker stops at its next step; a queued run stops immediately. */
 export const cancelRun = onCall(async (request) => {
     const uid = requireUid(request);
+    await enforceRateLimit(uid, "action");
     const { runId } = parse(runIdSchema, request.data);
     const workspaceId = await ensureWorkspace(uid);
     const ref = runRefOf(workspaceId, runId);
@@ -98,6 +102,7 @@ export const cancelRun = onCall(async (request) => {
 /** Edit the LinkedIn text of a draft. */
 export const updateContentItem = onCall(async (request) => {
     const uid = requireUid(request);
+    await enforceRateLimit(uid, "write");
     const { contentId, text } = parse(updateSchema, request.data);
     const workspaceId = await ensureWorkspace(uid);
     const ref = contentRef(workspaceId).doc(contentId);
@@ -134,6 +139,7 @@ export const updateContentItem = onCall(async (request) => {
 /** Reject a draft or put it back in the pending list. */
 export const setContentStatus = onCall(async (request) => {
     const uid = requireUid(request);
+    await enforceRateLimit(uid, "write");
     const { contentId, status } = parse(statusSchema, request.data);
     const workspaceId = await ensureWorkspace(uid);
     const ref = contentRef(workspaceId).doc(contentId);
@@ -156,6 +162,7 @@ export const setContentStatus = onCall(async (request) => {
  */
 export const exportContentToDraft = onCall(async (request) => {
     const uid = requireUid(request);
+    await enforceRateLimit(uid, "write");
     const { contentId } = parse(exportSchema, request.data);
     const workspaceId = await ensureWorkspace(uid);
     const ref = contentRef(workspaceId).doc(contentId);

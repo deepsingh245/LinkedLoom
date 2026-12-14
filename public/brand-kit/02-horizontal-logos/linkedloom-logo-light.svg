@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" fill="none">
+  <g transform="translate(64, 22) scale(0.55)">
+    <path d="M 133 114 H 171 A 11 11 0 0 1 182 125 V 261 A 14 14 0 0 0 196 275 H 281 A 11 11 0 0 1 292 286 V 324 A 11 11 0 0 1 281 335 H 168 A 46 46 0 0 1 122 289 V 125 A 11 11 0 0 1 133 114 Z" fill="#20242B"/>
+    <path d="M 133 114 H 171 A 11 11 0 0 1 182 125 V 261 A 14 14 0 0 0 196 275 H 281 A 11 11 0 0 1 292 286 V 324 A 11 11 0 0 1 281 335 H 168 A 46 46 0 0 1 122 289 V 125 A 11 11 0 0 1 133 114 Z" fill="#357D72" transform="rotate(180 256 256)"/>
+  </g>
+  <text x="320" y="206" fill="#20242B" font-family="'Geist', 'Inter', 'Noto Sans', -apple-system, BlinkMacSystemFont, sans-serif" font-size="132" font-weight="600" letter-spacing="-3.3">LinkedLoom</text>
+</svg>

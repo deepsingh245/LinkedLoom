@@ -8,12 +8,15 @@ let server: http.Server;
 let base: string;
 let safeFetch: typeof import("../src/autopilot/research/safe-fetch").safeFetch;
 let FetchBlockedError: typeof import("../src/autopilot/research/safe-fetch").FetchBlockedError;
+let safeFetchImage: typeof import("../src/autopilot/research/safe-fetch").safeFetchImage;
+// A tiny PNG header + bytes that are not valid UTF-8, to prove binary bodies survive untouched.
+const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0xff, 0xfe, 0x00, 0x80, 0xc3]);
 const seenHeaders: http.IncomingHttpHeaders[] = [];
 
 beforeAll(async () => {
     process.env.RESEARCH_ALLOW_LOCALHOST = "true";
     process.env.FUNCTIONS_EMULATOR = "true";
-    ({ safeFetch, FetchBlockedError } = await import("../src/autopilot/research/safe-fetch"));
+    ({ safeFetch, FetchBlockedError, safeFetchImage } = await import("../src/autopilot/research/safe-fetch"));
 
     server = http.createServer((req, res) => {
         seenHeaders.push(req.headers);
@@ -34,6 +37,18 @@ beforeAll(async () => {
             res.on("close", () => clearInterval(timer));
             return;
         }
+        case "/image.png":
+            res.writeHead(200, { "content-type": "image/png", "content-length": String(PNG.length) });
+            return res.end(PNG);
+        case "/image-big":
+            res.writeHead(200, { "content-type": "image/jpeg" });
+            return res.end(Buffer.alloc(2 * 1024 * 1024, 1));
+        case "/svg":
+            res.writeHead(200, { "content-type": "image/svg+xml" });
+            return res.end("<svg/>");
+        case "/redirect-image-meta":
+            res.writeHead(302, { location: "http://169.254.169.254/latest/meta-data/" });
+            return res.end();
         case "/redirect-ok":
             res.writeHead(302, { location: "/ok" });
             return res.end();
@@ -118,6 +133,29 @@ describe("safeFetch against a local server (test mode)", () => {
 
     it("returns non-2xx responses to the caller to handle", async () => {
         expect((await safeFetch(`${base}/missing`)).status).toBe(404);
+    });
+});
+
+describe("safeFetchImage (LinkedIn image attachments)", () => {
+    it("returns the exact bytes of an image", async () => {
+        const img = await safeFetchImage(`${base}/image.png`);
+        expect(img.contentType).toBe("image/png");
+        expect(Buffer.compare(img.bytes, PNG)).toBe(0);
+    });
+
+    it("accepts only raster image types (no HTML, no SVG)", async () => {
+        await expect(safeFetchImage(`${base}/ok`)).rejects.toBeInstanceOf(FetchBlockedError);
+        await expect(safeFetchImage(`${base}/svg`)).rejects.toBeInstanceOf(FetchBlockedError);
+    });
+
+    it("keeps the same SSRF protection and size cap", async () => {
+        await expect(safeFetchImage(`${base}/redirect-image-meta`)).rejects.toBeInstanceOf(FetchBlockedError);
+        await expect(safeFetchImage("http://169.254.169.254/latest/meta-data/")).rejects.toBeInstanceOf(FetchBlockedError);
+        await expect(safeFetchImage(`${base}/image-big`, { maxBytes: 1024 * 1024 })).rejects.toBeInstanceOf(FetchBlockedError);
+    });
+
+    it("throws on a non-2xx response", async () => {
+        await expect(safeFetchImage(`${base}/missing`)).rejects.toThrow();
     });
 });
 

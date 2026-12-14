@@ -156,14 +156,19 @@ describe("durable runs through the real task queue", () => {
     });
 
     it("a run in progress can be cancelled: it stops at the next step and leaves nothing behind", async () => {
-        const { c, personaId } = await setup("cancel", { customInstructions: "[mock:slow]" }); // each AI call takes ~7 s (the emulator is slow to answer cancelRun)
+        // [mock:hold] parks the generate step's AI call until we release it, so the cancel always lands mid-step
+        // (with a fixed delay the run sometimes finished before the emulator answered cancelRun).
+        const release = adminDb().doc("_mockFlags/release-hold");
+        await release.delete();
+        const { c, personaId } = await setup("cancel", { customInstructions: "[mock:hold]" });
         const { runId } = await c.call<{ runId: string }>("runResearch", { personaId });
         // Wait until the run is writing drafts, then cancel.
         const ref = doc(c.db, "workspaces", c.uid, "workflowRuns", runId);
-        for (let i = 0; i < 100 && (await getDoc(ref)).data()?.currentStep !== "generate"; i++) await new Promise((r) => setTimeout(r, 200));
+        for (let i = 0; i < 150 && (await getDoc(ref)).data()?.currentStep !== "generate"; i++) await new Promise((r) => setTimeout(r, 200));
         expect((await getDoc(ref)).data()?.currentStep).toBe("generate");
 
         expect((await c.call<{ status: string }>("cancelRun", { runId })).status).toBe("cancelling");
+        await release.set({ at: Date.now() });
         const run = await waitForRun(c, runId);
         expect(run.status).toBe("cancelled");
         expect(run.reason).toMatch(/Cancelled/);

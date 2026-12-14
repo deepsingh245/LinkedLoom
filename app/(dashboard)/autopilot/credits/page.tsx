@@ -17,6 +17,7 @@ const FEATURE_LABELS: Record<string, string> = {
     "autopilot.research.generate": "Research · write drafts",
     "autopilot.research.verify": "Research · fact-check",
     "editor.generatePost": "Create Post · text",
+    "editor.rephrasePost": "Create Post · rephrase",
     "editor.enhanceImagePrompt": "Create Post · prompt",
     "editor.generateImage": "Create Post · image",
 }
@@ -32,9 +33,9 @@ function ledgerLabel(e: LedgerEntry): string {
 function Stat({ label, value, hint }: { label: string; value: string | number; hint?: string }) {
     return (
         <Card className="rounded-xl border border-[#e2e6ea] bg-white p-5 shadow-none">
-            <p className="text-xs font-medium text-[#6c777f]">{label}</p>
+            <p className="text-xs font-medium text-muted-foreground">{label}</p>
             <p className="mt-1 text-3xl font-bold text-foreground">{value}</p>
-            {hint && <p className="mt-1 text-xs text-[#89939a]">{hint}</p>}
+            {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
         </Card>
     )
 }

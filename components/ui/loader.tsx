@@ -1,21 +1,21 @@
 import { cn } from "@/lib/utils";
-import { Loader2 } from "lucide-react";
+import { LinkedLoomLoader } from "@/components/shared/LinkedLoomLoader";
 
 interface LoaderProps extends React.HTMLAttributes<HTMLDivElement> {
     size?: "sm" | "default" | "lg" | "xl";
 }
 
 export function Loader({ className, size = "default", ...props }: LoaderProps) {
-    const sizeClasses = {
-        sm: "h-4 w-4",
-        default: "h-8 w-8",
-        lg: "h-12 w-12",
-        xl: "h-16 w-16",
+    const sizes = {
+        sm: 16,
+        default: 32,
+        lg: 48,
+        xl: 64,
     };
 
     return (
         <div className={cn("flex justify-center items-center", className)} {...props}>
-            <Loader2 className={cn("animate-spin text-primary", sizeClasses[size])} />
+            <LinkedLoomLoader size={sizes[size]} label={props["aria-label"] ?? "Loading…"} />
         </div>
     );
 }

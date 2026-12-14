@@ -8,26 +8,90 @@ import {
     setPersonaApprovalModeSchema,
     setPersonaStatusSchema,
     updatePersonaSchema,
+    type PersonaInput,
 } from "./schema";
-import { ensureWorkspace, personasRef, settingsRef, writeAudit } from "./workspace";
+import type { PersonaStatus } from "./types";
+import { ensureWorkspace, personasRef, settingsRef, workspaceRef, writeAudit } from "./workspace";
 import { parse, requireUid } from "../shared/callable";
 import { assertConnectionUsable } from "../ai-core/connections-store";
 import { syncScheduleFor } from "./scheduling/schedule-index";
 import { linkedinStatus } from "./approval/approve";
+import { enforceRateLimit } from "../shared/rate-limit";
+
+const RECEIPT_ID_RE = /^[A-Za-z0-9_-]{8,128}$/;
+
+export async function assertWorkspaceAccess(uid: string, workspaceId: string): Promise<string> {
+    if (workspaceId === uid) {
+        return ensureWorkspace(uid);
+    }
+    const member = await workspaceRef(workspaceId).collection("members").doc(uid).get();
+    if (!member.exists) {
+        throw new HttpsError("permission-denied", "You do not have access to this workspace.");
+    }
+    return workspaceId;
+}
+
+export interface CreatePersonaInWorkspaceParams {
+    uid: string;
+    workspaceId: string;
+    input: PersonaInput;
+    status?: Extract<PersonaStatus, "active" | "paused">;
+    idempotencyKey?: string;
+    source?: "editor" | "ask_linkedloom";
+}
+
+export interface CreatePersonaInWorkspaceResult {
+    id: string;
+    version: number;
+    status: Extract<PersonaStatus, "active" | "paused">;
+    deduplicated: boolean;
+}
 
 /**
- * Create a persona in the caller's personal workspace (workspaces/{uid}).
- * The workspace is always derived from the auth token, never from client input.
+ * Shared persona persistence path used by both the standard editor (`createPersona`)
+ * and Ask LinkedLoom (`status: "paused"`, inactive draft with optional idempotency).
  */
-export const createPersona = onCall(async (request) => {
-    const uid = requireUid(request);
-    const input = parse(personaInputSchema, request.data);
-    const workspaceId = await ensureWorkspace(uid);
-    if (input.ai.connectionId) await assertConnectionUsable(workspaceId, input.ai.connectionId);
+export async function createPersonaInWorkspace({
+    uid,
+    workspaceId,
+    input,
+    status = "active",
+    idempotencyKey,
+    source = "editor",
+}: CreatePersonaInWorkspaceParams): Promise<CreatePersonaInWorkspaceResult> {
+    await assertWorkspaceAccess(uid, workspaceId);
+    if (idempotencyKey && !RECEIPT_ID_RE.test(idempotencyKey)) {
+        throw new HttpsError("invalid-argument", "Invalid idempotencyKey.");
+    }
+    if (input.ai.connectionId) {
+        await assertConnectionUsable(workspaceId, input.ai.connectionId);
+    }
+
     const collection = personasRef(workspaceId);
+    const receipts = workspaceRef(workspaceId).collection("personaCreateReceipts");
+    const receiptRef = idempotencyKey ? receipts.doc(idempotencyKey) : null;
     const ref = collection.doc();
 
-    await getFirestore().runTransaction(async (tx) => {
+    const outcome = await getFirestore().runTransaction(async (tx) => {
+        if (receiptRef) {
+            const receiptSnap = await tx.get(receiptRef);
+            if (receiptSnap.exists) {
+                const receipt = receiptSnap.data() as { personaId?: string; version?: number; status?: Extract<PersonaStatus, "active" | "paused"> };
+                if (receipt.personaId) {
+                    const existingSnap = await tx.get(collection.doc(receipt.personaId));
+                    if (existingSnap.exists) {
+                        const existing = existingSnap.data()!;
+                        return {
+                            id: receipt.personaId,
+                            version: (existing.version as number) ?? receipt.version ?? 1,
+                            status: ((existing.status as Extract<PersonaStatus, "active" | "paused">) ?? receipt.status ?? status),
+                            deduplicated: true,
+                        };
+                    }
+                }
+            }
+        }
+
         const active = await tx.get(collection.where("status", "in", ["active", "paused"]));
         if (active.size >= PERSONA_LIMITS.personasPerWorkspace) {
             throw new HttpsError(
@@ -35,25 +99,69 @@ export const createPersona = onCall(async (request) => {
                 `You can have up to ${PERSONA_LIMITS.personasPerWorkspace} personas. Archive one first.`
             );
         }
+
         const now = FieldValue.serverTimestamp();
+        const isPaused = status === "paused";
         tx.set(ref, {
             ...input,
-            research: { ...input.research, sourceIds: [] },
+            research: {
+                ...input.research,
+                // Inactive chat drafts never start automatic research.
+                autoRun: isPaused ? false : input.research.autoRun,
+                sourceIds: [],
+            },
             // New personas always start with manual approval; auto-publish is a separate, confirmed opt-in.
             publishing: { ...input.publishing, approvalMode: "manual" },
             id: ref.id,
             workspaceId,
-            status: "active",
+            status,
             version: 1,
             createdBy: uid,
             createdAt: now,
             updatedAt: now,
         });
+
+        if (receiptRef) {
+            tx.set(receiptRef, {
+                personaId: ref.id,
+                version: 1,
+                status,
+                createdBy: uid,
+                createdAt: now,
+            });
+        }
+
+        return { id: ref.id, version: 1, status, deduplicated: false };
     });
 
-    await writeAudit(workspaceId, uid, "persona.create", ref.id, { name: input.name });
-    await syncScheduleFor(workspaceId, ref.id);
-    return { id: ref.id, version: 1 };
+    if (!outcome.deduplicated) {
+        await writeAudit(workspaceId, uid, "persona.create", outcome.id, {
+            name: input.name,
+            status: outcome.status,
+            source,
+        });
+        await syncScheduleFor(workspaceId, outcome.id);
+    }
+
+    return outcome;
+}
+
+/**
+ * Create a persona in the caller's personal workspace (workspaces/{uid}).
+ * The workspace is always derived from the auth token, never from client input.
+ */
+export const createPersona = onCall(async (request) => {
+    const uid = requireUid(request);
+    await enforceRateLimit(uid, "write");
+    const input = parse(personaInputSchema, request.data);
+    const result = await createPersonaInWorkspace({
+        uid,
+        workspaceId: uid,
+        input,
+        status: "active",
+        source: "editor",
+    });
+    return { id: result.id, version: result.version };
 });
 
 /**
@@ -61,6 +169,7 @@ export const createPersona = onCall(async (request) => {
  */
 export const updatePersona = onCall(async (request) => {
     const uid = requireUid(request);
+    await enforceRateLimit(uid, "write");
     const { personaId, expectedVersion, persona } = parse(updatePersonaSchema, request.data);
     const workspaceId = await ensureWorkspace(uid);
     if (persona.ai.connectionId) await assertConnectionUsable(workspaceId, persona.ai.connectionId);
@@ -100,6 +209,7 @@ export const updatePersona = onCall(async (request) => {
  */
 export const setPersonaStatus = onCall(async (request) => {
     const uid = requireUid(request);
+    await enforceRateLimit(uid, "write");
     const { personaId, status } = parse(setPersonaStatusSchema, request.data);
     const workspaceId = await ensureWorkspace(uid);
     const collection = personasRef(workspaceId);
@@ -134,6 +244,7 @@ export const setPersonaStatus = onCall(async (request) => {
  */
 export const deletePersona = onCall(async (request) => {
     const uid = requireUid(request);
+    await enforceRateLimit(uid, "write");
     const { personaId } = parse(deletePersonaSchema, request.data);
     const workspaceId = await ensureWorkspace(uid);
     const ref = personasRef(workspaceId).doc(personaId);
@@ -160,6 +271,7 @@ export const deletePersona = onCall(async (request) => {
  */
 export const setPersonaApprovalMode = onCall(async (request) => {
     const uid = requireUid(request);
+    await enforceRateLimit(uid, "write");
     const { personaId, mode } = parse(setPersonaApprovalModeSchema, request.data);
     const workspaceId = await ensureWorkspace(uid);
     const ref = personasRef(workspaceId).doc(personaId);
@@ -190,6 +302,7 @@ export const setPersonaApprovalMode = onCall(async (request) => {
  */
 export const setAutopilotEnabled = onCall(async (request) => {
     const uid = requireUid(request);
+    await enforceRateLimit(uid, "write");
     const { enabled } = parse(setAutopilotEnabledSchema, request.data);
     const workspaceId = await ensureWorkspace(uid);
 

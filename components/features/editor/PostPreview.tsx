@@ -2,7 +2,6 @@
 
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
 import { 
     MoreHorizontal, 
     ThumbsUp, 
@@ -59,21 +58,19 @@ function LinkedInPreview({ content, image, user }: Omit<PostPreviewProps, 'platf
                             <p className="text-[12px] text-slate-500 dark:text-white/60 truncate leading-tight">
                                 AI Enthusiast | Growing Brands with AutoPost
                             </p>
-                            <div className="text-[11px] text-slate-400 dark:text-white/50 flex items-center gap-1 mt-0.5">
+                            <div className="text-[11px] text-slate-500 dark:text-white/70 flex items-center gap-1 mt-0.5">
                                 <span>Now</span>
                                 <span className="opacity-50">•</span>
                                 <span className="text-[10px]">🌐</span>
                             </div>
                         </div>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 rounded-full text-slate-400 dark:text-white/60 hover:bg-slate-100 dark:hover:bg-white/5">
-                            <MoreHorizontal className="h-5 w-5" />
-                        </Button>
+                        <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-500 dark:text-white/60"><MoreHorizontal className="h-5 w-5" /></span>
                     </div>
                 </div>
             </div>
 
             <div className="flex-1 px-4 pb-3 pt-1 text-[14px] leading-relaxed whitespace-pre-wrap wrap-break-word text-slate-800 dark:text-white/90 font-sans">
-                {content || <span className="text-slate-400 dark:text-white/40 italic">Draft your thoughts...</span>}
+                {content || <span className="text-slate-500 dark:text-white/70 italic">Draft your thoughts...</span>}
             </div>
 
             {image && (
@@ -96,10 +93,10 @@ function LinkedInPreview({ content, image, user }: Omit<PostPreviewProps, 'platf
 
 function LinkedInAction({ icon, label }: { icon: React.ReactNode, label: string }) {
     return (
-        <button className="flex-1 flex items-center justify-center gap-2 h-9 rounded hover:bg-slate-100 dark:hover:bg-white/5 text-slate-600 dark:text-white/60 hover:text-slate-900 dark:hover:text-white/90 transition-all font-medium text-[12px]">
+        <span aria-hidden="true" className="flex-1 flex items-center justify-center gap-2 h-9 rounded hover:bg-slate-100 dark:hover:bg-white/5 text-slate-600 dark:text-white/60 hover:text-slate-900 dark:hover:text-white/90 transition-all font-medium text-[12px]">
             {icon}
             <span>{label}</span>
-        </button>
+        </span>
     );
 }
 
@@ -121,11 +118,11 @@ function XPreview({ content, image, user }: Omit<PostPreviewProps, 'platform'>) 
                             <span className="text-slate-500 dark:text-zinc-500">·</span>
                             <span className="text-slate-500 dark:text-zinc-500">Now</span>
                         </div>
-                        <MoreHorizontal className="h-5 w-5 text-slate-400 dark:text-zinc-500 shrink-0" />
+                        <MoreHorizontal className="h-5 w-5 text-slate-500 dark:text-zinc-500 shrink-0" />
                     </div>
                     
                     <div className="mt-1 text-[15px] leading-normal text-slate-800 dark:text-[#e7e9ea] whitespace-pre-wrap wrap-break-word flex-1">
-                        {content || <span className="text-slate-400 dark:text-zinc-500 italic">Something interesting...</span>}
+                        {content || <span className="text-slate-500 dark:text-zinc-500 italic">Something interesting...</span>}
                     </div>
 
                     {image && (
@@ -135,30 +132,30 @@ function XPreview({ content, image, user }: Omit<PostPreviewProps, 'platform'>) 
                     )}
 
                     <div className="mt-auto pt-4 flex items-center justify-between max-w-106.25 text-slate-500 dark:text-zinc-500">
-                        <button className="group flex items-center gap-2 transition-colors hover:text-[#1d9bf0]">
+                        <span aria-hidden="true" className="group flex items-center gap-2 transition-colors hover:text-[#1d9bf0]">
                             <div className="p-2 rounded-full group-hover:bg-[#1d9bf0]/10">
                                 <MessageCircle className="h-4.5 w-4.5" />
                             </div>
                             <span className="text-[13px]">2</span>
-                        </button>
-                        <button className="group flex items-center gap-2 transition-colors hover:text-[#00ba7c]">
+                        </span>
+                        <span aria-hidden="true" className="group flex items-center gap-2 transition-colors hover:text-[#00ba7c]">
                             <div className="p-2 rounded-full group-hover:bg-[#00ba7c]/10">
                                 <Repeat2 className="h-4.5 w-4.5" />
                             </div>
                             <span className="text-[13px]">12</span>
-                        </button>
-                        <button className="group flex items-center gap-2 transition-colors hover:text-[#f91880]">
+                        </span>
+                        <span aria-hidden="true" className="group flex items-center gap-2 transition-colors hover:text-[#f91880]">
                             <div className="p-2 rounded-full group-hover:bg-[#f91880]/10">
                                 <Heart className="h-4.5 w-4.5" />
                             </div>
                             <span className="text-[13px]">45</span>
-                        </button>
-                        <button className="group flex items-center gap-2 transition-colors hover:text-[#1d9bf0]">
+                        </span>
+                        <span aria-hidden="true" className="group flex items-center gap-2 transition-colors hover:text-[#1d9bf0]">
                             <div className="p-2 rounded-full group-hover:bg-[#1d9bf0]/10">
                                 <BarChart3 className="h-4.5 w-4.5" />
                             </div>
                             <span className="text-[13px]">1.2K</span>
-                        </button>
+                        </span>
                         <div className="flex items-center">
                             <div className="p-2 rounded-full hover:bg-[#1d9bf0]/10 hover:text-[#1d9bf0] transition-colors cursor-pointer">
                                 <Share className="h-4.5 w-4.5" />
@@ -177,9 +174,9 @@ function RedditPreview({ content, image, user }: Omit<PostPreviewProps, 'platfor
             <div className="flex flex-row items-stretch flex-1">
                 {/* Voting Column */}
                 <div className="w-10 bg-slate-50 dark:bg-[#161617] flex flex-col items-center py-2 gap-1 border-r border-slate-200 dark:border-[#343536]/50">
-                    <ArrowBigUp className="h-6 w-6 text-slate-400 dark:text-[#d7dadc] hover:text-[#ff4500] cursor-pointer" />
+                    <ArrowBigUp className="h-6 w-6 text-slate-500 dark:text-[#d7dadc] hover:text-[#ff4500] cursor-pointer" />
                     <span className="text-xs font-bold text-slate-800 dark:text-[#d7dadc]">1</span>
-                    <ArrowBigDown className="h-6 w-6 text-slate-400 dark:text-[#d7dadc] hover:text-[#7193ff] cursor-pointer" />
+                    <ArrowBigDown className="h-6 w-6 text-slate-500 dark:text-[#d7dadc] hover:text-[#7193ff] cursor-pointer" />
                 </div>
 
                 {/* Content Area */}
@@ -196,7 +193,7 @@ function RedditPreview({ content, image, user }: Omit<PostPreviewProps, 'platfor
                     </h2>
 
                     <div className="text-[14px] text-slate-700 dark:text-[#d7dadc] leading-snug whitespace-pre-wrap flex-1">
-                        {content?.substring(content?.split('\n')[0]?.length || 0) || <span className="text-slate-400 dark:text-[#818384] italic">What&apos;s on your mind?</span>}
+                        {content?.substring(content?.split('\n')[0]?.length || 0) || <span className="text-slate-500 dark:text-[#818384] italic">What&apos;s on your mind?</span>}
                     </div>
 
                     {image && (
@@ -206,18 +203,18 @@ function RedditPreview({ content, image, user }: Omit<PostPreviewProps, 'platfor
                     )}
 
                     <div className="mt-auto pt-4 flex items-center gap-1 text-[12px] text-slate-500 dark:text-[#818384] font-bold border-t border-slate-100 dark:border-[#343536]/50">
-                        <button className="flex items-center gap-1.5 p-2 rounded hover:bg-slate-100 dark:hover:bg-[#2d2d2e] transition-colors">
+                        <span aria-hidden="true" className="flex items-center gap-1.5 p-2 rounded hover:bg-slate-100 dark:hover:bg-[#2d2d2e] transition-colors">
                             <MessageCircle className="h-4 w-4" />
                             <span>0 Comments</span>
-                        </button>
-                        <button className="flex items-center gap-1.5 p-2 rounded hover:bg-slate-100 dark:hover:bg-[#2d2d2e] transition-colors">
+                        </span>
+                        <span aria-hidden="true" className="flex items-center gap-1.5 p-2 rounded hover:bg-slate-100 dark:hover:bg-[#2d2d2e] transition-colors">
                             <Share className="h-4 w-4" />
                             <span>Share</span>
-                        </button>
-                        <button className="flex items-center gap-1.5 p-2 rounded hover:bg-slate-100 dark:hover:bg-[#2d2d2e] transition-colors">
+                        </span>
+                        <span aria-hidden="true" className="flex items-center gap-1.5 p-2 rounded hover:bg-slate-100 dark:hover:bg-[#2d2d2e] transition-colors">
                             <Award className="h-4 w-4" />
                             <span>Award</span>
-                        </button>
+                        </span>
                     </div>
                 </div>
             </div>

@@ -9,10 +9,12 @@ import { z } from "zod";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { AuthDivider, AuthHeader, SocialButtons } from "@/components/auth/AuthParts";
+import { PasswordInput } from "@/components/ui/password-input";
+import { AuthDivider, AuthHeader, FormAlert, SocialButtons } from "@/components/auth/AuthParts";
+import { safeNext } from "@/lib/auth/route-guard";
 import { api } from "@/lib/api";
 import { Routes } from "@/lib/routes";
-import { dangerToast } from "@/lib/toast";
+import { authErrorCode, authErrorMessage, isDismissal } from "@/lib/firebase/auth-errors";
 import { loginSchema } from "@/lib/schemas/auth";
 import {
   Form,
@@ -24,6 +26,10 @@ import {
 } from "@/components/ui/form";
 
 type LoginFormValues = z.infer<typeof loginSchema>;
+
+/** After signing in, go back to the page that sent the user here (?next=), if it's a safe in-app path. */
+const destination = () =>
+  (typeof window === "undefined" ? null : safeNext(new URLSearchParams(window.location.search).get("next"))) ?? Routes.DASHBOARD;
 
 export default function LoginPage() {
   const router = useRouter();
@@ -39,6 +45,7 @@ export default function LoginPage() {
 
   const { formState: { isSubmitting } } = form;
 
+  // One message, shown next to the form and announced by screen readers (role="alert" below). No duplicate toast.
   const onSubmit = async (data: LoginFormValues) => {
     setError("");
 
@@ -48,37 +55,37 @@ export default function LoginPage() {
         data.password
       );
       if (user) {
-        router.push(Routes.DASHBOARD);
+        router.push(destination());
       } else {
-        setError("Login failed: No user returned.");
+        setError("We couldn't sign you in. Try again in a moment.");
       }
     } catch (err: unknown) {
-        dangerToast((err as Error).message || "Login failed");
-        setError((err as Error).message || "Login failed");
+      setError(authErrorMessage(err));
     }
   };
 
   const loginWithGoogle = async () => {
+    setError("");
     try {
-        await api.firebaseService.loginWithGoogle();
-        router.push(Routes.DASHBOARD);
-    } catch (error) {
-        console.error(error)
-        dangerToast("Google Login failed")
+      await api.firebaseService.loginWithGoogle();
+      router.push(destination());
+    } catch (err) {
+      if (!isDismissal(err)) setError(authErrorMessage(err, "We couldn't sign you in with Google. Try again in a moment."));
     }
   }
 
   const loginWithLinkedin = async () => {
+    setError("");
     try {
-        const data = await api.firebaseService.getLinkedInAuthUrl()
-        if (data.url) {
-            window.location.href = data.url
-        } else {
-            dangerToast("Failed to initialize LinkedIn login.")
-        }
-    } catch (error) {
-        console.error(error)
-        dangerToast("LinkedIn Login failed")
+      const data = await api.firebaseService.getLinkedInAuthUrl()
+      if (data.url) {
+        window.location.href = data.url
+      } else {
+        setError("We couldn't start LinkedIn sign-in. Try again in a moment.");
+      }
+    } catch (err) {
+      console.error("LinkedIn sign-in error:", authErrorCode(err) ?? "unknown");
+      setError(authErrorMessage(err, "We couldn't start LinkedIn sign-in. Try again in a moment."));
     }
   }
 
@@ -105,15 +112,20 @@ export default function LoginPage() {
             name="password"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Password</FormLabel>
+                <div className="flex items-center justify-between gap-3">
+                  <FormLabel>Password</FormLabel>
+                  <Link href={Routes.FORGOT_PASSWORD} className="text-[13px] font-medium text-teal-ink underline-offset-4 hover:underline">
+                    Forgot password?
+                  </Link>
+                </div>
                 <FormControl>
-                  <Input type="password" autoComplete="current-password" className="h-11" {...field} />
+                  <PasswordInput autoComplete="current-password" className="h-11" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
           />
-          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          <FormAlert message={error} />
           <Button type="submit" className="h-11 w-full" disabled={isSubmitting}>
             {isSubmitting ? "Signing in..." : "Sign in"}
           </Button>

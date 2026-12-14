@@ -68,7 +68,7 @@ export function CompanyContextCard({ userId, personas }: CompanyContextCardProps
             <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
                     <h2 className="text-sm font-semibold text-[#283139]">Company context</h2>
-                    <p className="mt-1 max-w-2xl text-[11px] text-[#89939a]">
+                    <p className="mt-1 max-w-2xl text-[11px] text-muted-foreground">
                         Upload .md or .txt files about your company, brand voice, products or audience. Autopilot reads them when it writes, so posts are specific to you without
                         retyping it for every persona.
                     </p>
@@ -92,9 +92,9 @@ export function CompanyContextCard({ userId, personas }: CompanyContextCardProps
                 <QueryError what="your context files" error={error} onRetry={() => refetch()} />
             ) : isLoading ? null : docs.length === 0 ? (
                 <Card className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-[#dfe5e7] bg-white p-6 text-center shadow-none">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#e8f3f0] text-[#357d72]"><FileText className="h-4 w-4" /></span>
+                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#e8f3f0] text-[#2b6a60]"><FileText className="h-4 w-4" /></span>
                     <p className="text-xs font-semibold text-[#38434a]">No company files yet</p>
-                    <p className="max-w-md text-[11px] leading-relaxed text-[#7c878e]">
+                    <p className="max-w-md text-[11px] leading-relaxed text-muted-foreground">
                         Try a short about-us page, a brand guidelines doc or a product list (up to {fmt(CONTEXT_LIMITS.maxCharsPerFile)} characters each, {CONTEXT_LIMITS.maxFiles} files).
                     </p>
                 </Card>
@@ -109,9 +109,9 @@ export function CompanyContextCard({ userId, personas }: CompanyContextCardProps
                             <div className="min-w-0 flex-1">
                                 <p className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#303a40]">
                                     <FileText className="h-3.5 w-3.5 text-[#357d72]" />{doc.name}
-                                    <span className="text-[10px] font-normal text-[#89939a]">{fmt(doc.size)} characters</span>
+                                    <span className="text-[10px] font-normal text-muted-foreground">{fmt(doc.size)} characters</span>
                                 </p>
-                                <p className="mt-1 line-clamp-2 text-[11px] text-[#7c878e]">{doc.preview}</p>
+                                <p className="mt-1 line-clamp-2 text-[11px] text-muted-foreground">{doc.preview}</p>
                             </div>
                             <div className="flex shrink-0 items-center gap-2">
                                 <Select value={doc.personaId ?? "all"} onValueChange={(value) => update.mutate({ docId: doc.id, personaId: value === "all" ? null : value })}>
@@ -127,13 +127,13 @@ export function CompanyContextCard({ userId, personas }: CompanyContextCardProps
                             </div>
                         </Card>
                     ))}
-                    <p className={`text-[11px] ${overBudget ? "text-[#a67b37]" : "text-[#89939a]"}`}>
+                    <p className={`text-[11px] ${overBudget ? "text-[#a67b37]" : "text-muted-foreground"}`}>
                         {fmt(totalChars)} / {fmt(CONTEXT_LIMITS.maxTotalChars)} characters stored · {fmt(Math.min(enabledChars, CONTEXT_LIMITS.promptChars))} of {fmt(CONTEXT_LIMITS.promptChars)} used per post
                         {overBudget ? ` — files beyond the first ${fmt(CONTEXT_LIMITS.promptChars)} characters are cut for each post, so turn off files you don't need.` : "."}
                     </p>
                 </div>
             )}
-            <p className="text-[10px] leading-relaxed text-[#9aa4aa]">
+            <p className="text-[10px] leading-relaxed text-muted-foreground">
                 Files are stored privately in your workspace and parts of them are sent to the AI provider that writes your drafts. Don&apos;t upload secrets or confidential data you can&apos;t share with an AI provider.
                 Fact-checking still requires every claim about the outside world to be supported by its sources; your files count as support only for statements about your own company.
             </p>
