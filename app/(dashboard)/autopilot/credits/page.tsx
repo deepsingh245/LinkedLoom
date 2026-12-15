@@ -4,11 +4,14 @@ import { useMemo } from "react"
 import { Card } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Pagination, usePagination } from "@/components/ui/pagination"
 import { useAuth } from "@/components/providers/auth-provider"
 import { AutopilotSubpage } from "@/components/features/autopilot/AutopilotSubpage"
 import { useCreditLedger, useCreditWallet, useUsageRecords } from "@/lib/query/hooks/use-ai-billing"
 import { usePersonas } from "@/lib/query/hooks/use-autopilot"
 import type { LedgerEntry } from "@/types/ai"
+
+const REQUESTS_PAGE_SIZE = 10
 
 const FEATURE_LABELS: Record<string, string> = {
     "autopilot.testGenerate": "Persona test",
@@ -20,6 +23,7 @@ const FEATURE_LABELS: Record<string, string> = {
     "editor.rephrasePost": "Create Post · rephrase",
     "editor.enhanceImagePrompt": "Create Post · prompt",
     "editor.generateImage": "Create Post · image",
+    "ask.turn": "Ask LinkedLoom · message",
 }
 
 function ledgerLabel(e: LedgerEntry): string {
@@ -68,13 +72,14 @@ export default function CreditsPage() {
         }
     }, [usage])
 
+    const { pageItems: requestPage, paginationProps } = usePagination(usage, REQUESTS_PAGE_SIZE)
     const personaName = (id?: string) => personas.find((p) => p.id === id)?.name
 
     return (
         <AutopilotSubpage
             eyebrow="Autopilot / Credits & usage"
             title="Credits & usage"
-            description="Credits pay for AI that runs on LinkedLoom's keys. Your own keys and Create Post don't use credits."
+            description="Credits pay for AI that runs on LinkedLoom's keys. Your own keys and Create Post don't use credits. Each Ask LinkedLoom message uses at least 1 credit."
         >
 
             {walletLoading ? (
@@ -134,7 +139,7 @@ export default function CreditsPage() {
                     <p className="text-sm text-muted-foreground">Nothing yet.</p>
                 ) : (
                     <div className="space-y-2">
-                        {usage.slice(0, 25).map((u) => (
+                        {requestPage.map((u) => (
                             <div key={u.id} className="flex flex-col gap-1 border-b border-border pb-2 text-sm last:border-0 sm:flex-row sm:items-center sm:justify-between">
                                 <div className="min-w-0">
                                     <p className="text-foreground">
@@ -155,6 +160,7 @@ export default function CreditsPage() {
                         ))}
                     </div>
                 )}
+                <Pagination {...paginationProps} label="Recent AI requests" itemName="requests" />
             </Card>
         </AutopilotSubpage>
     )
