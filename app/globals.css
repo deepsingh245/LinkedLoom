@@ -222,22 +222,43 @@
 }
 
 /* LinkedLoom Symmetric Pivot loader */
-@keyframes ll-symmetric-pivot {
-  0%, 16% { transform: rotate(0deg) scale(1); }
-  33% { transform: rotate(90deg) scale(0.92); }
-  50%, 66% { transform: rotate(180deg) scale(1); }
-  83% { transform: rotate(270deg) scale(0.92); }
-  100% { transform: rotate(360deg) scale(1); }
+/*
+ * The mark is drawn around the origin (0,0) = the centre of the logo (see LinkedLoomLoader.tsx), so rotating
+ * needs no transform-origin. Two half-turns with a pause between; while each turn is under way the two L shapes
+ * pull apart, each toward its own outer corner (they never cross), and close again at the end of it.
+ * Distances are in the SVG's own units (the logo is 400 wide).
+ */
+@keyframes ll-pivot-spin {
+  0%, 12% { transform: rotate(0deg); }
+  50%, 62% { transform: rotate(180deg); }
+  100% { transform: rotate(360deg); }
 }
 
-.ll-pivot-motion {
-  transform-box: view-box;
-  transform-origin: center;
-  animation: ll-symmetric-pivot 2.6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+@keyframes ll-pivot-apart-a {
+  0%, 12%, 50%, 62%, 100% { transform: translate(0, 0); }
+  31%, 81% { transform: translate(-29px, 14px); }
 }
+
+@keyframes ll-pivot-apart-b {
+  0%, 12%, 50%, 62%, 100% { transform: translate(0, 0); }
+  31%, 81% { transform: translate(29px, -14px); }
+}
+
+.ll-pivot-spin,
+.ll-pivot-apart-a,
+.ll-pivot-apart-b {
+  animation-duration: 1.8s;
+  animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+  animation-iteration-count: infinite;
+}
+.ll-pivot-spin { animation-name: ll-pivot-spin; }
+.ll-pivot-apart-a { animation-name: ll-pivot-apart-a; }
+.ll-pivot-apart-b { animation-name: ll-pivot-apart-b; }
 
 @media (prefers-reduced-motion: reduce) {
-  .ll-pivot-motion {
+  .ll-pivot-spin,
+  .ll-pivot-apart-a,
+  .ll-pivot-apart-b {
     animation: none;
   }
 }

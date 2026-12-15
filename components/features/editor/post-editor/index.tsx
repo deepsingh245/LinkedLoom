@@ -2,7 +2,8 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { useRouter, useSearchParams } from "next/navigation"
+import { useSearchParams } from "next/navigation"
+import { useRouter } from "@/lib/use-router"
 import { Routes } from "@/lib/routes"
 import { mergePreferences } from "@/lib/preferences"
 import { Bot, CalendarClock, Loader2, Save, Send } from "lucide-react"

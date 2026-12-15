@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/use-router";
 import { Button } from "@/components/ui/button";
 import { requestStarterReplay } from "@/lib/starter-helper";
 import { requestOpenAskLinkedLoom } from "@/components/features/ask-linkedloom/AskLinkedLoomPanel";
