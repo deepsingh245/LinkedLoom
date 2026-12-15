@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { AIProvider, AIRequest, AIResult, GroundedResult, ProviderError, ProviderId, StructuredAIResult, StructuredSpec } from "../types";
+import { AIProvider, AIRequest, AIResult, AIToolCall, AIToolsRequest, AIToolsResult, GroundedResult, ProviderError, ProviderId, StructuredAIResult, StructuredSpec } from "../types";
 import { GROUNDING_COST_MICRO_USD_PER_QUERY } from "../pricing";
 import { parseStructured } from "./structured";
 
@@ -152,6 +152,64 @@ function researchResponse(name: string, request: AIRequest): unknown {
     return undefined;
 }
 
+/**
+ * Scripted tool calls for tests: every `[mock:tool name {json}]` marker in the text becomes one tool call
+ * (JSON is optional; braces are matched, so nested objects and strings with brackets are fine).
+ */
+export function parseMockToolCalls(text: string): AIToolCall[] {
+    const calls: AIToolCall[] = [];
+    const re = /\[mock:tool ([A-Za-z0-9_]+)/g;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(text))) {
+        let i = re.lastIndex;
+        while (text[i] === " ") i++;
+        let args: Record<string, unknown> = {};
+        if (text[i] === "{") {
+            let depth = 0;
+            let inString = false;
+            let j = i;
+            for (; j < text.length; j++) {
+                const c = text[j];
+                if (inString) {
+                    if (c === "\\") j++;
+                    else if (c === '"') inString = false;
+                } else if (c === '"') inString = true;
+                else if (c === "{") depth++;
+                else if (c === "}" && --depth === 0) break;
+            }
+            try {
+                args = JSON.parse(text.slice(i, j + 1)) as Record<string, unknown>;
+            } catch {
+                args = {};
+            }
+        }
+        calls.push({ id: `mock-${calls.length + 1}`, name: m[1], args });
+    }
+    return calls;
+}
+
+async function mockGenerateWithTools(request: AIToolsRequest, id: ProviderId): Promise<AIToolsResult> {
+    const lastTurn = request.turns[request.turns.length - 1];
+    const lastUser = [...request.turns].reverse().find((t) => t.role === "user");
+    const userText = lastUser && lastUser.role === "user" ? lastUser.text : "";
+    await failIfAsked({ model: request.model, system: request.system, prompt: userText, maxOutputTokens: request.maxOutputTokens });
+    let calls: AIToolCall[] = [];
+    let text: string;
+    if (lastTurn?.role === "tool") {
+        text = `Mock reply after ${lastTurn.results.length} tool result(s).`;
+    } else {
+        calls = request.toolChoice === "none" ? [] : parseMockToolCalls(userText);
+        text = calls.length ? "" : `Mock ${id} reply to: ${userText.replace(/\[mock:[^\]]*\]/g, "").trim().slice(0, 80)}`;
+    }
+    return {
+        text,
+        toolCalls: calls,
+        usage: { inputTokens: Math.ceil(userText.length / 4), outputTokens: Math.min(request.maxOutputTokens, Math.ceil(text.length / 4)) },
+        model: request.model,
+        provider: id,
+    };
+}
+
 export function mockProvider(id: ProviderId): AIProvider {
     return {
         id,
@@ -160,6 +218,7 @@ export function mockProvider(id: ProviderId): AIProvider {
             const text = `Mock ${id} response for: ${request.prompt.slice(0, 80)}`;
             return { text, usage: usageFor(request, text), model: request.model, provider: id };
         },
+        generateWithTools: (request) => mockGenerateWithTools(request, id),
         async generateStructured<T>(request: AIRequest, spec: StructuredSpec<T>): Promise<StructuredAIResult<T>> {
             await failIfAsked(request);
             const text = JSON.stringify(researchResponse(spec.name, request) ?? sampleFor(spec.schema));

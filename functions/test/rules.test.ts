@@ -135,6 +135,32 @@ describe("AI + billing collections", () => {
     });
 });
 
+describe("Ask LinkedLoom sessions", () => {
+    beforeEach(async () => {
+        await env.withSecurityRulesDisabled(async (ctx) => {
+            const db = ctx.firestore();
+            await setDoc(doc(db, "workspaces/alice/askSessions/s1"), { uid: ALICE, messages: [], pendingAction: { id: "x", status: "pending", args: {} } });
+            await setDoc(doc(db, "workspaces/alice/askSessions/s2"), { uid: BOB, messages: [] });
+        });
+    });
+
+    it("the owner reads their own session but never writes, confirms or deletes one", async () => {
+        await assertSucceeds(getDoc(doc(asAlice(), "workspaces/alice/askSessions/s1")));
+        await assertFails(setDoc(doc(asAlice(), "workspaces/alice/askSessions/s1"), { uid: ALICE, messages: [] }));
+        await assertFails(updateDoc(doc(asAlice(), "workspaces/alice/askSessions/s1"), { "pendingAction.status": "executing" }));
+        await assertFails(setDoc(doc(asAlice(), "workspaces/alice/askSessions/new"), { uid: ALICE, messages: [] }));
+        await assertFails(deleteDoc(doc(asAlice(), "workspaces/alice/askSessions/s1")));
+    });
+
+    it("nobody reads someone else's session, not other users, not another person in the workspace, not anonymous", async () => {
+        await assertFails(getDoc(doc(asBob(), "workspaces/alice/askSessions/s1")));
+        await assertFails(getDoc(doc(asAnon(), "workspaces/alice/askSessions/s1")));
+        // A session whose uid is not the caller's stays hidden even inside the caller's own workspace.
+        await assertFails(getDoc(doc(asAlice(), "workspaces/alice/askSessions/s2")));
+        await assertFails(getDocs(collection(asAlice(), "workspaces/alice/askSessions")));
+    });
+});
+
 describe("existing rules still behave", () => {
     it("users: owner only, connections backend-only", async () => {
         await assertSucceeds(getDoc(doc(asAlice(), "users/alice")));

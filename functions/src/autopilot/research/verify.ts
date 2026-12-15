@@ -78,13 +78,21 @@ export interface ScoreInput {
     claimsSupported: number;
     newestSourceAgeHours?: number;
     freshnessHours: number;
+    /** 0–1 from the optional Discovery Engine grounding check. Absent = the score is exactly as before. */
+    groundingScore?: number;
 }
 
-/** 0–100 quality score shown in the UI: source diversity, verified-claim ratio, recency. */
+/** Share of the quality score that comes from the grounding check when one ran. */
+export const GROUNDING_WEIGHT = 0.2;
+
+/** 0–100 quality score shown in the UI: source diversity, verified-claim ratio, recency (and grounding, when checked). */
 export function qualityScore(input: ScoreInput): number {
     const diversity = Math.min(1, input.distinctDomains / Math.max(1, input.minSourceCount + 1));
     const verified = input.claimsChecked ? input.claimsSupported / input.claimsChecked : 0.5;
     const recency =
         input.newestSourceAgeHours === undefined ? 0.5 : Math.max(0, 1 - input.newestSourceAgeHours / Math.max(1, input.freshnessHours));
-    return Math.round((diversity * 0.35 + verified * 0.45 + recency * 0.2) * 100);
+    const base = (diversity * 0.35 + verified * 0.45 + recency * 0.2) * 100;
+    if (input.groundingScore === undefined || !Number.isFinite(input.groundingScore)) return Math.round(base);
+    const grounding = Math.max(0, Math.min(1, input.groundingScore)) * 100;
+    return Math.round(base * (1 - GROUNDING_WEIGHT) + grounding * GROUNDING_WEIGHT);
 }

@@ -8,7 +8,7 @@ import {
     Settings,
     LogOut,
 } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/use-router";
 
 
 interface SettingsSidebarProps extends React.HTMLAttributes<HTMLDivElement> { }

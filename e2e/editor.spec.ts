@@ -81,12 +81,54 @@ test.describe("Content Studio", () => {
         await page.keyboard.press("ArrowRight");
         await page.keyboard.press("ArrowRight");
         await page.keyboard.press("Enter");
-        await panel.getByLabel("Time").fill("10:30");
+        for (const [name, value] of [["Hour", "10"], ["Minute", "30"], ["AM or PM", "AM"]]) {
+            await panel.getByRole("combobox", { name }).press("Enter");
+            await page.getByRole("option", { name: value, exact: true }).press("Enter");
+        }
         const confirm = panel.getByRole("button", { name: /^Schedule for / });
         await expect(confirm).toBeEnabled();
         await confirm.press("Enter");
         await expect(page).toHaveURL(/\/schedule\?tab=scheduled/);
         await expect(page.getByText(text, { exact: true })).toBeVisible();
+    });
+
+    test("leaving with unsaved text asks to save or discard; an empty editor never asks", async ({ signedIn: page }) => {
+        await page.goto("/create");
+        const post = page.getByRole("textbox", { name: "Post text" });
+        const nav = page.getByRole("navigation").getByRole("link", { name: "Posts" }).first();
+
+        // Nothing typed: no prompt.
+        await nav.click();
+        await expect(page).toHaveURL(/\/schedule/);
+        await expect(page.getByRole("alertdialog")).toHaveCount(0);
+
+        // Typed text: the link is held back and the dialog offers three ways out.
+        await page.goto("/create");
+        const text = `Unsaved guard ${Date.now()}`;
+        await post.fill(text);
+        await page.getByRole("navigation").getByRole("link", { name: "Posts" }).first().click();
+        const dialog = page.getByRole("alertdialog", { name: "You have unsaved changes" });
+        await expect(dialog).toBeVisible();
+        await expect(page).toHaveURL(/\/create/);
+        await expect(dialog.getByRole("button", { name: "Keep editing" })).toBeFocused();
+
+        // Keep editing: stays on the page with the text intact.
+        await dialog.getByRole("button", { name: "Keep editing" }).press("Enter");
+        await expect(dialog).toHaveCount(0);
+        await expect(post).toHaveValue(text);
+
+        // Save draft: saves, then carries on to the page that was clicked.
+        await page.getByRole("navigation").getByRole("link", { name: "Posts" }).first().click();
+        await page.getByRole("alertdialog").getByRole("button", { name: "Save draft" }).click();
+        await expect(page).toHaveURL(/\/schedule/);
+    });
+
+    test("Discard leaves without saving", async ({ signedIn: page }) => {
+        await page.goto("/create");
+        await page.getByRole("textbox", { name: "Post text" }).fill(`Throwaway ${Date.now()}`);
+        await page.getByRole("navigation").getByRole("link", { name: "Posts" }).first().click();
+        await page.getByRole("alertdialog").getByRole("button", { name: "Discard changes" }).click();
+        await expect(page).toHaveURL(/\/schedule/);
     });
 
     test("Publish now asks for confirmation (cancelled here) and explains a missing connection", async ({ signedIn: page, seeded }) => {

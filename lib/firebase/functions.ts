@@ -12,6 +12,7 @@ export enum FirebaseFunctions {
     ADD_AI_CONNECTION = "addAIConnection",
     TEST_AI_CONNECTION = "testAIConnection",
     REVOKE_AI_CONNECTION = "revokeAIConnection",
+    SET_DEFAULT_AI_CONNECTION = "setDefaultAIConnection",
     TEST_PERSONA_GENERATION = "testPersonaGeneration",
     RUN_RESEARCH = "runResearch",
     CANCEL_RUN = "cancelRun",
@@ -34,5 +35,6 @@ export enum FirebaseFunctions {
     GET_LINKEDIN_CONNECTION_STATUS = "getLinkedInConnectionStatus",
     GET_OPS_SUMMARY = "getOpsSummary",
     ASK_LINKEDLOOM = "askLinkedLoom",
+    CONFIRM_ASK_LINKEDLOOM_ACTION = "confirmAskLinkedLoomAction",
 }
 

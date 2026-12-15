@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { useRouter } from "next/navigation"
+import { useRouter } from "@/lib/use-router"
 import { useAuth } from "@/components/providers/auth-provider"
 import { Routes } from "@/lib/routes"
 import { useCreatePersona } from "@/lib/query/hooks/use-autopilot"

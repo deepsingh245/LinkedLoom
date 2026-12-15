@@ -21,6 +21,7 @@ export * from "./autopilot/scheduling/dispatcher";
 export * from "./ai-core/connections";
 export * from "./billing/grants";
 export * from "./billing/sweeper";
+export * from "./billing/refill";
 export * from "./autopilot/approval/approve";
 export * from "./publishing/callables";
 export * from "./autopilot/context/callables";

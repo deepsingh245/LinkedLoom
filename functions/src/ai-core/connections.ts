@@ -3,7 +3,7 @@ import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { z } from "zod";
 import { ensureWorkspace, personasRef, writeAudit } from "../autopilot/workspace";
 import { parse, requireUid } from "../shared/callable";
-import { connectionSecretsRef, connectionsRef } from "./connections-store";
+import { connectionSecretsRef, connectionsRef, isByokProviderEnabled, type AIConnectionDoc } from "./connections-store";
 import { getProvider } from "./providers";
 import { errorMessage, keyHint } from "./redact";
 import { getSecretStore } from "./secret-store";
@@ -38,6 +38,7 @@ export const addAIConnection = onCall(async (request) => {
     const uid = requireUid(request);
     await enforceRateLimit(uid, "write");
     const { provider, label, apiKey } = parse(addSchema, request.data);
+    if (!isByokProviderEnabled(provider)) throw new HttpsError("failed-precondition", "OpenAI keys are coming soon. Add a Google Gemini key for now.");
     const workspaceId = await ensureWorkspace(uid);
 
     const active = await connectionsRef(workspaceId).where("status", "in", ["active", "invalid"]).get();
@@ -51,10 +52,17 @@ export const addAIConnection = onCall(async (request) => {
         throw new HttpsError("invalid-argument", validationMessage(error, apiKey));
     }
 
+    // The first Gemini key becomes the default. A new key also takes over when the current default is no longer working.
+    const currentDefault = active.docs.map((d) => d.data() as AIConnectionDoc).find((c) => c.isDefault);
+    const becomesDefault = provider === "gemini" && (!currentDefault || currentDefault.status !== "active");
+
     const ref = connectionsRef(workspaceId).doc();
     const secretRef = await getSecretStore().create(`byok-${workspaceId}-${ref.id}`, apiKey);
     const now = FieldValue.serverTimestamp();
     const batch = getFirestore().batch();
+    if (becomesDefault && currentDefault) {
+        for (const doc of active.docs) if ((doc.data() as AIConnectionDoc).isDefault) batch.update(doc.ref, { isDefault: false, updatedAt: now });
+    }
     batch.set(ref, {
         id: ref.id,
         provider,
@@ -62,6 +70,7 @@ export const addAIConnection = onCall(async (request) => {
         keyHint: keyHint(apiKey),
         billingMode: "byok",
         status: "active",
+        isDefault: becomesDefault,
         lastValidatedAt: now,
         createdBy: uid,
         createdAt: now,
@@ -70,8 +79,8 @@ export const addAIConnection = onCall(async (request) => {
     batch.set(connectionSecretsRef(workspaceId).doc(ref.id), { secretRef, createdAt: now });
     await batch.commit();
 
-    await writeAudit(workspaceId, uid, "ai.connection.add", ref.id, { provider });
-    return { id: ref.id, provider, label, keyHint: keyHint(apiKey), status: "active" };
+    await writeAudit(workspaceId, uid, "ai.connection.add", ref.id, { provider, isDefault: becomesDefault });
+    return { id: ref.id, provider, label, keyHint: keyHint(apiKey), status: "active", isDefault: becomesDefault };
 });
 
 /** Re-check a stored key and update its status. */
@@ -125,8 +134,21 @@ export const revokeAIConnection = onCall(async (request) => {
 
     const usingPersonas = await personasRef(workspaceId).where("ai.connectionId", "==", connectionId).get();
     const batch = getFirestore().batch();
-    batch.update(ref, { status: "revoked", updatedAt: FieldValue.serverTimestamp(), lastError: FieldValue.delete() });
+    const wasDefault = (snap.data() as AIConnectionDoc).isDefault === true;
+    batch.update(ref, { status: "revoked", isDefault: false, updatedAt: FieldValue.serverTimestamp(), lastError: FieldValue.delete() });
     batch.delete(secretDoc);
+    // Removing the default hands the role to the oldest other working Gemini key (or leaves none).
+    let promoted: string | undefined;
+    if (wasDefault) {
+        const others = await connectionsRef(workspaceId).where("status", "==", "active").get();
+        const next = others.docs
+            .filter((d) => d.id !== connectionId && d.data().provider === "gemini")
+            .sort((a, b) => (a.data().createdAt?.toMillis?.() ?? 0) - (b.data().createdAt?.toMillis?.() ?? 0))[0];
+        if (next) {
+            promoted = next.id;
+            batch.update(next.ref, { isDefault: true, updatedAt: FieldValue.serverTimestamp() });
+        }
+    }
     for (const persona of usingPersonas.docs) {
         // Fall back to managed credits; bump version so stale editors can't overwrite this.
         batch.update(persona.ref, {
@@ -137,6 +159,29 @@ export const revokeAIConnection = onCall(async (request) => {
     }
     await batch.commit();
 
-    await writeAudit(workspaceId, uid, "ai.connection.revoke", connectionId, { detachedPersonas: usingPersonas.size });
-    return { id: connectionId, status: "revoked", detachedPersonas: usingPersonas.size };
+    await writeAudit(workspaceId, uid, "ai.connection.revoke", connectionId, { detachedPersonas: usingPersonas.size, ...(promoted ? { promotedDefault: promoted } : {}) });
+    return { id: connectionId, status: "revoked", detachedPersonas: usingPersonas.size, ...(promoted ? { newDefaultId: promoted } : {}) };
+});
+
+/** Choose which saved key pays for AI once free credits are used up (and for Create Post and Ask). */
+export const setDefaultAIConnection = onCall(async (request) => {
+    const uid = requireUid(request);
+    await enforceRateLimit(uid, "write");
+    const { connectionId } = parse(idSchema, request.data);
+    const workspaceId = await ensureWorkspace(uid);
+    const target = connectionsRef(workspaceId).doc(connectionId);
+    await getFirestore().runTransaction(async (tx) => {
+        const all = await tx.get(connectionsRef(workspaceId).where("status", "in", ["active", "invalid"]));
+        const chosen = all.docs.find((d) => d.id === connectionId);
+        if (!chosen) throw new HttpsError("not-found", "AI connection not found.");
+        const data = chosen.data() as AIConnectionDoc;
+        if (data.status !== "active") throw new HttpsError("failed-precondition", "That key isn't working. Test or replace it before making it the default.");
+        if (data.provider !== "gemini") throw new HttpsError("failed-precondition", "Only Google Gemini keys can be the default for now. OpenAI is coming soon.");
+        for (const doc of all.docs) {
+            if (doc.id !== connectionId && (doc.data() as AIConnectionDoc).isDefault) tx.update(doc.ref, { isDefault: false, updatedAt: FieldValue.serverTimestamp() });
+        }
+        tx.update(target, { isDefault: true, updatedAt: FieldValue.serverTimestamp() });
+    });
+    await writeAudit(workspaceId, uid, "ai.connection.default", connectionId);
+    return { id: connectionId, isDefault: true };
 });

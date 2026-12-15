@@ -10,9 +10,9 @@ export interface ModelSpec {
 // Model capability registry. VERIFY model ids against each provider's current model list before launch.
 const MODELS: Record<ProviderId, Record<ModelProfile, ModelSpec>> = {
     gemini: {
-        // "economy" now uses Flash too (Google advised moving off Flash-Lite after a key change); it costs the same as balanced.
-        economy: { id: "gemini-2.5-flash", provider: "gemini", contextTokens: 1_000_000, structuredOutput: true },
-        balanced: { id: "gemini-2.5-flash", provider: "gemini", contextTokens: 1_000_000, structuredOutput: true },
+        // Google retired gemini-2.5-flash for new API keys (404 "no longer available to new users") and points to 3.5 Flash-Lite.
+        economy: { id: "gemini-3.5-flash-lite", provider: "gemini", contextTokens: 1_000_000, structuredOutput: true },
+        balanced: { id: "gemini-3.5-flash-lite", provider: "gemini", contextTokens: 1_000_000, structuredOutput: true },
         quality: { id: "gemini-2.5-pro", provider: "gemini", contextTokens: 1_000_000, structuredOutput: true },
     },
     openai: {

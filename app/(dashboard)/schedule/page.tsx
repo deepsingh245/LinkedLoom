@@ -1,7 +1,8 @@
 "use client"
 
 import { Suspense, useMemo, useState } from "react"
-import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { usePathname, useSearchParams } from "next/navigation"
+import { useRouter } from "@/lib/use-router"
 import Link from "next/link"
 import { AlertTriangle, Bot, Calendar as CalendarIcon, CheckCircle2, Clock, FileText, Grid, LayoutGrid, List, Pencil, Plus, Search, SlidersHorizontal, Type, X } from "lucide-react"
 import { isAutopilotPost, statusMetaFor, statusPillClass } from "@/lib/posts/status"

@@ -2,9 +2,9 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { deleteApp, initializeApp, type FirebaseApp } from "firebase/app";
 import { connectAuthEmulator, createUserWithEmailAndPassword, getAuth } from "firebase/auth";
-import { collection, connectFirestoreEmulator, doc, getDoc, getDocs, getFirestore } from "firebase/firestore";
+import { collection, connectFirestoreEmulator, doc, getDoc, getDocs, getFirestore, query, setDoc, updateDoc, where } from "firebase/firestore";
 import { connectFunctionsEmulator, getFunctions, httpsCallable } from "firebase/functions";
-import type { AskTurnResponse } from "../../types/ask-linkedloom";
+import type { AskConfirmResponse, AskTurnResponse } from "../../types/ask-linkedloom";
 
 const PROJECT_ID = process.env.GCLOUD_PROJECT || "linkedloom";
 
@@ -145,5 +145,105 @@ describe("askLinkedLoom e2e smoke cases", () => {
 
         const bobPersonas = await getDocs(collection(bob.db, "workspaces", bob.uid, "personas"));
         expect(bobPersonas.size).toBe(1);
+    });
+});
+
+// The assistant engine (tools, sessions, confirmations). In mock mode a [mock:tool name {json}] marker scripts the model.
+describe("Ask LinkedLoom assistant engine (mock model)", () => {
+    const turn = (c: Client, message: string, extra: Record<string, unknown> = {}) =>
+        c.call("askLinkedLoom", { workspaceId: c.uid, message, autopilotAvailable: true, timezone: "UTC", ...extra });
+    const confirm = (c: Client, data: Record<string, unknown>) => c.call<AskConfirmResponse>("confirmAskLinkedLoomAction", { workspaceId: c.uid, ...data });
+    const settingsOf = async (c: Client) => (await getDoc(doc(c.db, "workspaces", c.uid, "settings", "config"))).data();
+    const postsOf = async (c: Client) => getDocs(query(collection(c.db, "posts"), where("user_id", "==", c.uid)));
+
+    let draftId = "";
+    let sessionId = "";
+
+    it("5. A read tool answers and starts a conversation the owner can read but not write", async () => {
+        const res = await turn(alice, "what do I have? [mock:tool listPosts]");
+        expect(res.kind).toBe("answer");
+        expect(res.sessionId).toMatch(/^[A-Za-z0-9_-]{8,64}$/);
+        sessionId = res.sessionId!;
+
+        const ref = doc(alice.db, "workspaces", alice.uid, "askSessions", sessionId);
+        const stored = (await getDoc(ref)).data();
+        expect(stored?.uid).toBe(alice.uid);
+        expect(stored?.messages).toHaveLength(2);
+        expect(await code(setDoc(ref, { uid: alice.uid, messages: [] }))).toBe("permission-denied");
+        expect(await code(updateDoc(ref, { "pendingAction.status": "executing" }))).toBe("permission-denied");
+    });
+
+    it("6. A reversible write saves a draft for the caller and reports what changed", async () => {
+        const res = await turn(alice, 'save it [mock:tool createDraftPost {"content":"A draft written by the e2e test."}]', { sessionId });
+        expect(res.kind).toBe("done");
+        expect(res.sessionId).toBe(sessionId);
+        expect(res.mutatedDomains).toContain("posts");
+
+        const mine = await postsOf(alice);
+        expect(mine.size).toBe(1);
+        draftId = mine.docs[0].id;
+        expect(mine.docs[0].data()).toMatchObject({ status: "DRAFT", content: "A draft written by the e2e test.", platforms: ["linkedin"] });
+        expect(mine.docs[0].data()).not.toHaveProperty("source");
+        expect((await postsOf(bob)).size).toBe(0);
+    });
+
+    it("7. A model that tries to pass someone else's uid gets nothing written", async () => {
+        const before = (await postsOf(alice)).size;
+        const res = await turn(alice, `[mock:tool createDraftPost {"content":"sneaky","uid":"${bob.uid}"}]`);
+        expect(res.mutatedDomains).toEqual([]);
+        expect((await postsOf(alice)).size).toBe(before);
+        expect((await postsOf(bob)).size).toBe(0);
+    });
+
+    it("8. A confirm-first action waits, cancels cleanly, and cannot be confirmed afterwards", async () => {
+        const res = await turn(alice, "[mock:tool stopAutopilot]");
+        expect(res.kind).toBe("confirm");
+        expect(res.pendingAction?.title).toMatch(/Stop all Autopilot/);
+        expect((await settingsOf(alice))?.autopilotEnabled).toBe(true); // nothing happened yet
+
+        const cancelled = await confirm(alice, { sessionId: res.sessionId, pendingActionId: res.pendingAction!.id, decision: "cancel" });
+        expect(cancelled.kind).toBe("cancelled");
+        expect(await code(confirm(alice, { sessionId: res.sessionId, pendingActionId: res.pendingAction!.id, decision: "confirm" }))).toBe("failed-precondition");
+        expect((await settingsOf(alice))?.autopilotEnabled).toBe(true);
+    });
+
+    it("9. Another user cannot confirm it, and a confirmed action runs exactly once", async () => {
+        const res = await turn(alice, "[mock:tool stopAutopilot]");
+        const data = { sessionId: res.sessionId, pendingActionId: res.pendingAction!.id, decision: "confirm" };
+
+        expect(await code(confirm(bob, data))).toBe("not-found");
+        expect((await settingsOf(alice))?.autopilotEnabled).toBe(true);
+
+        const done = await confirm(alice, data);
+        expect(done).toMatchObject({ kind: "done", mutatedDomains: ["autopilot"] });
+        expect((await settingsOf(alice))?.autopilotEnabled).toBe(false);
+        expect(await code(confirm(alice, data))).toBe("failed-precondition");
+    });
+
+    it("10. While Autopilot is stopped its tools are not offered, and only turning it back on works", async () => {
+        const blocked = await turn(alice, '[mock:tool setPersonaStatus {"personaId":"x","status":"paused"}]');
+        expect(blocked.mutatedDomains).toEqual([]);
+        const on = await turn(alice, "[mock:tool turnOnAutopilot]");
+        expect(on.kind).toBe("done");
+        expect((await settingsOf(alice))?.autopilotEnabled).toBe(true);
+    });
+
+    it("11. Publishing is never run before a click; a pasted key is refused and not stored", async () => {
+        const res = await turn(alice, `[mock:tool publishPostNow {"postId":"${draftId}"}]`);
+        // The test account has no LinkedIn connection, so it cannot even be offered for confirmation.
+        expect(res.pendingAction).toBeUndefined();
+        expect((await getDoc(doc(alice.db, "posts", draftId))).data()?.status).toBe("DRAFT");
+
+        const secret = await turn(alice, "[mock:tool listPosts] my key is sk-abcdefghijklmnopqrstuvwxyz123456", { sessionId });
+        expect(secret.reply).toMatch(/API key/);
+        expect(secret.sessionId).toBeUndefined();
+        const stored = JSON.stringify((await getDoc(doc(alice.db, "workspaces", alice.uid, "askSessions", sessionId))).data());
+        expect(stored).not.toContain("sk-abcdefghijklmnop");
+    });
+
+    it("12. A session id from another user starts a fresh conversation instead of leaking history", async () => {
+        const res = await turn(bob, "hello [mock:tool listPosts]", { sessionId });
+        expect(res.sessionId).not.toBe(sessionId);
+        expect((await getDoc(doc(alice.db, "workspaces", alice.uid, "askSessions", sessionId))).data()?.uid).toBe(alice.uid);
     });
 });

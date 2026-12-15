@@ -13,11 +13,10 @@ import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, For
 import { Label } from "@/components/ui/label"
 import { TagInput } from "./TagInput"
 import { PERSONA_LIMITS, personaFormSchema, type PersonaFormValues } from "@/lib/schemas/persona"
-import { MANAGED_CONNECTION_ID, emptyPersonaValues, toPersonaInput } from "@/lib/autopilot/persona-draft"
+import { CREDITS_ONLY_ID, DEFAULT_BILLING_ID, emptyPersonaValues, toPersonaInput } from "@/lib/autopilot/persona-draft"
 import type { Persona, PersonaInput } from "@/types/autopilot"
 import type { AIConnection } from "@/types/ai"
 
-const MANAGED = MANAGED_CONNECTION_ID
 
 const allTimeZones = (): string[] => {
     try {
@@ -44,7 +43,7 @@ export const personaToFormValues = (p: Persona): PersonaFormValues => ({
         autoRun: p.research.autoRun ?? false,
     },
     publishing: { ...p.publishing, approvalMode: p.publishing.approvalMode === "automatic" ? "automatic" : "manual" },
-    ai: { connectionId: p.ai.connectionId ?? MANAGED, modelProfile: p.ai.modelProfile, monthlyCreditLimit: p.ai.monthlyCreditLimit },
+    ai: { connectionId: p.ai.connectionId ?? (p.ai.billing === "credits" ? CREDITS_ONLY_ID : DEFAULT_BILLING_ID), modelProfile: p.ai.modelProfile, monthlyCreditLimit: p.ai.monthlyCreditLimit },
 })
 
 const toInput = toPersonaInput
@@ -350,7 +349,7 @@ export function PersonaForm({ defaultValues, submitLabel, onSubmit, onCancel, di
                     <Card>
                         <CardHeader>
                             <CardTitle>AI & budget</CardTitle>
-                            <CardDescription>Quality vs cost, and a hard monthly limit.</CardDescription>
+                            <CardDescription>Quality vs cost, and a hard monthly limit on credits.</CardDescription>
                         </CardHeader>
                         <CardContent className="grid gap-4 md:grid-cols-2">
                             <FormField control={form.control} name="ai.connectionId" render={({ field }) => (
@@ -359,7 +358,8 @@ export function PersonaForm({ defaultValues, submitLabel, onSubmit, onCancel, di
                                     <Select value={field.value} onValueChange={field.onChange}>
                                         <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
                                         <SelectContent>
-                                            <SelectItem value={MANAGED}>LinkedLoom credits (managed)</SelectItem>
+                                            <SelectItem value={DEFAULT_BILLING_ID}>Workspace default (credits first, then your default key)</SelectItem>
+                                            <SelectItem value={CREDITS_ONLY_ID}>LinkedLoom credits only</SelectItem>
                                             {connections.filter((c) => c.status === "active" || c.id === field.value).map((c) => (
                                                 <SelectItem key={c.id} value={c.id}>
                                                     Your {c.provider === "openai" ? "OpenAI" : "Gemini"} key · {c.label} ({c.keyHint})
@@ -368,7 +368,7 @@ export function PersonaForm({ defaultValues, submitLabel, onSubmit, onCancel, di
                                         </SelectContent>
                                     </Select>
                                     <FormDescription>
-                                        With your own key you pay the provider directly and no credits are used. Manage keys under AI keys.
+                                        The default uses your free monthly credits first and your default key after that, so runs keep going. A specific key bills your Gemini account directly and uses no credits. &quot;Credits only&quot; stops when credits run out. Manage keys under Settings → AI keys.
                                     </FormDescription>
                                     <FormMessage />
                                 </FormItem>

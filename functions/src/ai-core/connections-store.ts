@@ -1,5 +1,6 @@
 import { HttpsError } from "firebase-functions/v2/https";
 import { workspaceRef } from "../autopilot/workspace";
+import { isMockEnabled } from "./providers/mock";
 import { getSecretStore } from "./secret-store";
 import type { ProviderId } from "./types";
 
@@ -17,6 +18,9 @@ export interface AIConnectionDoc {
     keyHint: string;
     billingMode: "byok";
     status: ConnectionStatus;
+    /** The workspace's default key: pays for AI once free credits are used up (see billing-source.ts). At most one per workspace. */
+    isDefault?: boolean;
+    createdAt?: FirebaseFirestore.Timestamp;
     lastValidatedAt?: FirebaseFirestore.Timestamp;
     lastError?: string;
 }
@@ -40,4 +44,25 @@ export async function resolveConnectionKey(workspaceId: string, connectionId: st
     if (!secretRef) throw new HttpsError("failed-precondition", "That AI connection has no stored key. Add it again.");
     const apiKey = await getSecretStore().access(secretRef);
     return { provider: connection.provider, apiKey };
+}
+
+/**
+ * Providers a user may add keys for. OpenAI is coming soon: its code exists, but nothing else (Ask tools, web search)
+ * works with it yet, so it stays off unless BYOK_OPENAI_ENABLED=true (or the mock AI runs under the emulators, which
+ * keeps the OpenAI code paths testable).
+ */
+export function isByokProviderEnabled(provider: ProviderId): boolean {
+    return provider === "gemini" || process.env.BYOK_OPENAI_ENABLED === "true" || isMockEnabled();
+}
+
+/** The workspace's default key, whatever its status (callers decide what to do with an invalid one), or null. */
+export async function findDefaultConnection(workspaceId: string): Promise<AIConnectionDoc | null> {
+    const snap = await connectionsRef(workspaceId).where("isDefault", "==", true).limit(5).get();
+    const docs = snap.docs.map((d) => d.data() as AIConnectionDoc).filter((c) => c.status !== "revoked" && isByokProviderEnabled(c.provider));
+    return docs[0] ?? null;
+}
+
+/** Mark a connection invalid after the provider rejected its key during a real call, so the screen and the resolver agree. */
+export async function markConnectionInvalid(workspaceId: string, connectionId: string, message: string): Promise<void> {
+    await connectionsRef(workspaceId).doc(connectionId).update({ status: "invalid", lastError: message.slice(0, 300), updatedAt: new Date() });
 }

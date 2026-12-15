@@ -44,6 +44,7 @@ export type AuditAction =
     | "ai.connection.add"
     | "ai.connection.test"
     | "ai.connection.revoke"
+    | "ai.connection.default"
     | "credits.grant"
     | "persona.testGenerate"
     | "persona.demo"
@@ -61,7 +62,8 @@ export type AuditAction =
     | "post.republish"
     | "run.cancel"
     | "run.retry"
-    | "schedule.sync";
+    | "schedule.sync"
+    | "ask.action";
 
 export type AuditLog = {
     action: AuditAction;

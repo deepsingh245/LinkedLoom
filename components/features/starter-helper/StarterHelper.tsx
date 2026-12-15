@@ -29,7 +29,7 @@ const AUTOPILOT_STEPS: Step[] = [
   { target: "context", title: "Company context", description: "Add company or product notes so Autopilot can write with accurate details about your business." },
   { target: "runs", title: "Research runs", description: "Inspect research progress, skipped runs, and failures before deciding whether to run again." },
   { target: "stop", title: "Stop all", description: "Use this control to halt research and approvals across personas; already scheduled posts stay queued." },
-  { target: "settings", title: "Autopilot settings", description: "Manage writing voices, AI keys, and credits from this menu." },
+  { target: "settings", title: "Autopilot settings", description: "Manage your writing voices from this menu. AI keys and credits are under Settings." },
 ];
 
 type Mode = "onboarding" | "replay";

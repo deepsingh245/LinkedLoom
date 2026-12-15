@@ -3,11 +3,13 @@
 import * as React from "react"
 import Link from "next/link"
 import { useQuery } from "@tanstack/react-query"
-import { Linkedin, MailCheck } from "lucide-react"
+import { Coins, Linkedin, MailCheck } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useAuth } from "@/components/providers/auth-provider"
 import { api } from "@/lib/api"
 import { daysUntil, getLinkedInConnectionStatus } from "@/lib/firebase/account"
+import { nextRefillLabel } from "@/lib/firebase/errors"
+import { useAiBlocked } from "@/lib/query/hooks/use-ai-billing"
 import { queryKeys } from "@/lib/query/query-keys"
 import { Routes } from "@/lib/routes"
 import { successToast, dangerToast } from "@/lib/toast"
@@ -66,12 +68,29 @@ export function AccountNotices() {
     const days = linkedin?.connected ? daysUntil(linkedin.expiresAt) : null
     const linkedinNotice = linkedin?.connected && (linkedin.expired || (days !== null && days <= LINKEDIN_WARN_DAYS))
 
+    const ai = useAiBlocked(user?.uid)
+    const showAi = ai.blocked && !hidden.ai
     const showVerify = needsVerification && !hidden.verify
     const showLinkedIn = !!linkedinNotice && !hidden[`linkedin-${linkedin?.expiresAt}`]
-    if (!showVerify && !showLinkedIn) return null
+    if (!showVerify && !showLinkedIn && !showAi) return null
 
     return (
         <div className="mb-4 space-y-3">
+            {showAi && (
+                <Notice
+                    icon={<Coins className="h-4 w-4" aria-hidden="true" />}
+                    title="AI is paused: no credits left"
+                    text={`${ai.keyProblem ? "Your default AI key isn't working. " : ""}Autopilot, Create Post and Ask LinkedLoom are paused (images always need credits). Add your own Google Gemini key to continue now, or wait for your free credits to refill on ${nextRefillLabel()}. Need more credits? Contact us.`}
+                    onHide={() => hide("ai")}
+                >
+                    <Button asChild size="sm" className="h-9">
+                        <Link href={Routes.SETTINGS_AI_KEYS}>{ai.keyProblem ? "Fix AI keys" : "Add an AI key"}</Link>
+                    </Button>
+                    <Button asChild size="sm" variant="outline" className="h-9">
+                        <Link href={Routes.SETTINGS_CONTACT}>Contact us</Link>
+                    </Button>
+                </Notice>
+            )}
             {showVerify && <VerifyEmailNotice email={user?.email ?? ""} onHide={() => hide("verify")} />}
             {showLinkedIn && (
                 <Notice

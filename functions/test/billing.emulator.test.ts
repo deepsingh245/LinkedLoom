@@ -5,6 +5,7 @@ import { getApps, initializeApp } from "firebase-admin/app";
 import { Timestamp } from "firebase-admin/firestore";
 import {
     grantCredits,
+    grantMonthlyCredits,
     releaseReservation,
     reservationsRef,
     reserveCredits,
@@ -117,3 +118,43 @@ describe("credits ledger", () => {
     });
 });
 
+
+describe("monthly free credits", () => {
+    const monthlyId = (month: string) => `monthly-${month}`;
+
+    it("tops the balance up to the monthly amount, once per month", async () => {
+        // The workspace starts with 10 credits (see beforeEach).
+        const first = await grantMonthlyCredits(ws, "202601");
+        expect(first).toMatchObject({ applied: true, granted: 190, balance: 200 });
+        expect((await wallet()).balance).toBe(200);
+        const entry = (await ledgerRef(ws).doc(monthlyId("202601")).get()).data();
+        expect(entry).toMatchObject({ type: "grant", amount: 190, balanceAfter: 200, meta: { reason: "monthly", month: "202601" } });
+
+        // A second caller (the scheduled job after the lazy grant, or a replay) changes nothing.
+        expect(await grantMonthlyCredits(ws, "202601")).toMatchObject({ applied: false, granted: 0, balance: 200 });
+        expect((await wallet()).balance).toBe(200);
+    });
+
+    it("does not stack unused credits, and does not take any away", async () => {
+        await grantCredits(ws, 500, "bought");
+        expect(await grantMonthlyCredits(ws, "202602")).toMatchObject({ applied: true, granted: 0, balance: 510 });
+        expect((await wallet()).balance).toBe(510);
+        // The marker is still written, so the month is done.
+        expect((await ledgerRef(ws).doc(monthlyId("202602")).get()).exists).toBe(true);
+    });
+
+    it("refills again in the next month", async () => {
+        await grantMonthlyCredits(ws, "202603");
+        const r = await reserveCredits(ws, { amount: 150, idempotencyKey: "m1", feature: "t" });
+        await settleReservation(ws, r, 150);
+        expect((await wallet()).balance).toBe(50);
+        expect(await grantMonthlyCredits(ws, "202604")).toMatchObject({ applied: true, granted: 150, balance: 200 });
+    });
+
+    it("a balance error says it is a balance error (so Ask and runs can fall back to the default key)", async () => {
+        const err = await reserveCredits(ws, { amount: 999, idempotencyKey: "big", feature: "t" }).catch((e) => e);
+        expect(err.details).toMatchObject({ kind: "insufficient_credits" });
+        const limited = await reserveCredits(ws, { amount: 5, idempotencyKey: "lim", feature: "t", personaId: "p1", personaMonthlyLimit: 2 }).catch((e) => e);
+        expect(limited.details).toMatchObject({ kind: "persona_limit" });
+    });
+});

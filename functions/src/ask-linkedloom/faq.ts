@@ -14,7 +14,7 @@ export interface FaqEntry {
     links: Array<{ label: string; href: string }>;
 }
 
-const FAQ_ENTRIES: FaqEntry[] = [
+export const FAQ_ENTRIES: FaqEntry[] = [
     {
         id: "approval_safety",
         keywords: ["approve", "approval", "auto-publish", "autopublish", "pause", "stop all", "kill switch", "control", "publish without asking"],
@@ -29,10 +29,10 @@ const FAQ_ENTRIES: FaqEntry[] = [
         id: "ai_keys_credits",
         keywords: ["byok", "api key", "keys", "credit", "credits", "gemini", "openai", "quota", "model"],
         answer:
-            "By default, Autopilot runs on LinkedLoom's managed AI with a per-persona monthly credit limit. You can also bring your own Gemini or OpenAI API key under AI keys (keys are stored in Secret Manager and only shown masked).",
+            "Every workspace gets 200 free AI credits each month (refilled on the 1st). Credits are used first, for Autopilot, Create Post and Ask. When they run out, LinkedLoom uses your default Google Gemini key if you added one under Settings > AI keys (the first key you add becomes the default, and you can change it). Without a key, AI tasks pause until the credits refill. A persona can also use a specific key or credits only. OpenAI keys are coming soon. Keys are stored in Secret Manager and only shown masked.",
         links: [
-            { label: "Manage AI keys", href: "/autopilot/ai" },
-            { label: "View credits & usage", href: "/autopilot/credits" },
+            { label: "Manage AI keys", href: "/settings/ai-keys" },
+            { label: "View credits & usage", href: "/settings/credits" },
         ],
     },
     {

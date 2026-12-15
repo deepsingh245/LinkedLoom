@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -20,7 +20,7 @@ import type { UserPreferences } from "@/types";
 import { applyDisplayPreferences, mergePreferences } from "@/lib/preferences";
 import { NAV_LABELS, SETTINGS_SECTIONS, breadcrumbFor } from "@/lib/navigation";
 import { StarterHelper } from "@/components/features/starter-helper/StarterHelper";
-import { ASK_LINKEDLOOM_OPEN_EVENT, AskLinkedLoomPanel } from "@/components/features/ask-linkedloom/AskLinkedLoomPanel";
+import { ASK_LINKEDLOOM_LAUNCHER_ID, ASK_LINKEDLOOM_OPEN_EVENT, AskLinkedLoomPanel } from "@/components/features/ask-linkedloom/AskLinkedLoomPanel";
 
 const AUTOPILOT_ENABLED = process.env.NEXT_PUBLIC_AUTOPILOT_ENABLED === "true";
 
@@ -45,9 +45,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         setLastPath(pathname);
         setOpen(false);
     }
+    // Apply the saved theme only when the saved value itself changes (first load, or another device). Re-applying it on
+    // every render would undo a toggle for a moment, until the new choice finishes saving: the page flickered back and forth.
+    const lastSavedTheme = useRef<string | undefined>(undefined);
     useEffect(() => {
         const savedTheme = profile?.preferences?.theme;
-        if (savedTheme) setTheme(savedTheme);
+        if (!savedTheme || savedTheme === lastSavedTheme.current) return;
+        lastSavedTheme.current = savedTheme;
+        setTheme(savedTheme);
     }, [profile?.preferences?.theme, setTheme]);
     useEffect(() => {
         applyDisplayPreferences(mergePreferences(profile?.preferences));
@@ -125,6 +130,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             {!askOpen && (
                 <Button
                     type="button"
+                    id={ASK_LINKEDLOOM_LAUNCHER_ID}
                     onClick={() => setAskOpen(true)}
                     aria-label="Ask LinkedLoom"
                     className="fixed bottom-20 right-4 z-40 h-11 gap-2 rounded-full bg-primary px-4 text-xs font-semibold text-primary-foreground shadow-lg transition-transform hover:bg-primary/90 active:translate-y-px lg:bottom-6 lg:right-6"
@@ -141,7 +147,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 function SettingsNavigation() {
     const pathname = usePathname();
     return (
-        <nav aria-label="Settings sections" className="flex max-w-full flex-wrap gap-1 rounded-xl border border-border bg-card p-1">
+        <nav aria-label="Settings sections" className="flex w-fit max-w-full flex-wrap gap-1 rounded-xl border border-border bg-card p-1">
             {SETTINGS_SECTIONS.map((section) => {
                 const active = pathname === section.href || pathname.startsWith(`${section.href}/`);
                 return (

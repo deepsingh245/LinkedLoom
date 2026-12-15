@@ -4,9 +4,18 @@ import { parse, requireUid } from "../shared/callable";
 import { enforceRateLimit } from "../shared/rate-limit";
 import { MODEL_PROFILES, PERSONA_LIMITS, TONES } from "../autopilot/limits";
 import { assertWorkspaceAccess, createPersonaInWorkspace } from "../autopilot/personas";
-import { isValidTimeZone, personaInputSchema, type PersonaInput } from "../autopilot/schema";
-import { workspaceRef } from "../autopilot/workspace";
+import { isValidTimeZone, type PersonaInput } from "../autopilot/schema";
+import { buildPersonaPayload } from "./persona-draft";
+import { workspaceRef, writeAudit } from "../autopilot/workspace";
+import { isMockEnabled } from "../ai-core/providers/mock";
 import { answerCuratedFaq } from "./faq";
+import {
+    confirmBucket, createLiveDriver, looksLikeSecret, newTurnId, pendingToolName, resolvePendingAction, runAssistantTurn, SECRET_LINKS, SECRET_REPLY,
+    type ConfirmResponse,
+} from "./assistant";
+import { createToolDeps } from "./tools/deps";
+import type { MutatedDomain } from "./tools/types";
+import type { PublicPendingAction } from "./sessions";
 import {
     resolveAskExtractor,
     type AskDraftPatch,
@@ -54,11 +63,16 @@ export type AskPendingDraft = z.infer<typeof pendingDraftSchema>;
 
 export const askTurnRequestSchema = z
     .object({
-        workspaceId: z.string().trim().min(1).max(128).regex(/^[A-Za-z0-9_-]+$/).optional(),
+        workspaceId: z.string().trim().min(1).max(128).regex(/^[A-Za-z0-9_-]+$/).nullish().transform((v) => v ?? undefined),
         message: z.string().trim().min(1, { message: "Please enter a message." }).max(2000),
         pendingDraft: pendingDraftSchema.nullish().transform((v) => v ?? null),
-        timezone: z.string().trim().max(80).optional(),
-        idempotencyKey: z.string().trim().min(8).max(128).regex(/^[A-Za-z0-9_-]+$/).optional(),
+        timezone: z.string().trim().max(80).nullish().transform((v) => v ?? undefined),
+        idempotencyKey: z.string().trim().min(8).max(128).regex(/^[A-Za-z0-9_-]+$/).nullish().transform((v) => v ?? undefined),
+        /** Conversation id from an earlier reply (assistant engine). Unknown or expired ids start a new conversation. */
+        // The Firebase SDK sends an unset field as null, so null means "not given".
+        sessionId: z.string().trim().min(8).max(64).regex(/^[A-Za-z0-9_-]+$/).nullish().transform((v) => v ?? undefined),
+        /** The app has Autopilot switched on (NEXT_PUBLIC_AUTOPILOT_ENABLED). Without it the assistant does not offer Autopilot actions. */
+        autopilotAvailable: z.boolean().nullish().transform((v) => v ?? undefined),
     })
     .strict();
 
@@ -78,7 +92,7 @@ export interface WorkspaceConnectionSummary {
 }
 
 export interface AskTurnResponse {
-    kind: "help" | "question" | "created" | "cancelled";
+    kind: "help" | "question" | "created" | "cancelled" | "answer" | "confirm" | "done";
     reply: string;
     pendingDraft: AskPendingDraft | null;
     missingFields: AskRequiredField[];
@@ -88,6 +102,10 @@ export interface AskTurnResponse {
     draftStatus?: "paused";
     deduplicated?: boolean;
     adapter: "live_ai" | "local_adapter";
+    /** Assistant engine only. */
+    sessionId?: string;
+    pendingAction?: PublicPendingAction;
+    mutatedDomains?: MutatedDomain[];
 }
 
 export interface AskTurnDeps {
@@ -237,50 +255,6 @@ function resolveConnectionChoice(
     return { status: "ok" };
 }
 
-function buildPersonaPayload(draft: AskPendingDraft, fallbackTimezone?: string): PersonaInput {
-    const timezone = draft.timezone && isValidTimeZone(draft.timezone)
-        ? draft.timezone
-        : fallbackTimezone && isValidTimeZone(fallbackTimezone)
-            ? fallbackTimezone
-            : "UTC";
-
-    return parse(personaInputSchema, {
-        name: draft.name,
-        ...(draft.description ? { description: draft.description } : {}),
-        identity: {
-            role: draft.role,
-            targetAudience: draft.targetAudience,
-            tone: draft.tone ?? "professional",
-            language: draft.language ?? "English",
-            ...(draft.customInstructions ? { customInstructions: draft.customInstructions } : {}),
-        },
-        research: {
-            topics: draft.topics ?? [],
-            keywords: draft.keywords ?? [],
-            excludedTopics: draft.excludedTopics ?? [],
-            feedUrls: draft.feedUrls ?? [],
-            freshnessHours: draft.freshnessHours ?? 48,
-            minSourceCount: draft.minSourceCount ?? 2,
-            webSearch: draft.webSearch ?? false,
-            // Inactive chat drafts always keep automatic research off.
-            autoRun: false,
-        },
-        publishing: {
-            accountIds: ["linkedin"],
-            postsPerDay: draft.postsPerDay ?? 1,
-            timezone,
-            postingWindows: draft.postingWindows?.length ? draft.postingWindows : [{ start: "09:00", end: "11:00" }],
-            approvalMode: "manual",
-            allowImages: draft.allowImages ?? false,
-        },
-        ai: {
-            ...(draft.connectionId ? { connectionId: draft.connectionId } : {}),
-            modelProfile: draft.modelProfile ?? "balanced",
-            monthlyCreditLimit: draft.monthlyCreditLimit ?? 1000,
-        },
-    });
-}
-
 export async function processAskTurn(
     deps: AskTurnDeps,
     params: { uid: string; workspaceId: string; request: AskTurnRequest }
@@ -362,7 +336,7 @@ export async function processAskTurn(
             reply: connCheck.message!,
             pendingDraft: merged,
             missingFields: computeMissingFields(merged),
-            ...(connCheck.status === "missing" ? { links: [{ label: "Open AI keys", href: "/autopilot/ai" }] } : {}),
+            ...(connCheck.status === "missing" ? { links: [{ label: "Open AI keys", href: "/settings/ai-keys" }] } : {}),
             adapter: deps.extractor.adapter,
         };
     }
@@ -438,11 +412,35 @@ async function defaultLoadWorkspaceOptions(workspaceId: string) {
  * Ask LinkedLoom v1 callable: answers product-help questions and guides users
  * through creating an inactive (paused) Autopilot persona draft.
  */
-export const askLinkedLoom = onCall(async (request) => {
+/**
+ * Which engine handles a message. A live Gemini key (and not mock mode) → the tool-calling assistant.
+ * Emulators, mock mode and ASK_LINKEDLOOM_LOCAL_ADAPTER keep the original guided flow, so local runs and existing
+ * tests need no AI key. In mock mode a message with a [mock:tool …] marker uses the assistant with a scripted model.
+ */
+export function useAssistantEngine(message: string): boolean {
+    if (isMockEnabled()) return message.includes("[mock:tool");
+    return !!process.env.GEMINI_API_KEY?.trim();
+}
+
+export const askLinkedLoom = onCall({ timeoutSeconds: 120 }, async (request) => {
     const uid = requireUid(request);
     await enforceRateLimit(uid, "action");
     const parsed = parse(askTurnRequestSchema, request.data);
     const workspaceId = await assertWorkspaceAccess(uid, parsed.workspaceId ?? uid);
+
+    if (useAssistantEngine(parsed.message)) {
+        const adapter = isMockEnabled() ? "local_adapter" : "live_ai";
+        // A pasted key never reaches a model and is not stored in the conversation.
+        if (looksLikeSecret(parsed.message)) {
+            return { kind: "answer", reply: SECRET_REPLY, pendingDraft: null, missingFields: [], links: SECRET_LINKS, mutatedDomains: [], adapter } satisfies AskTurnResponse;
+        }
+        const turnId = newTurnId();
+        const result = await runAssistantTurn(
+            { uid, workspaceId, message: parsed.message, sessionId: parsed.sessionId, autopilotAvailable: parsed.autopilotAvailable === true, timezone: parsed.timezone },
+            { driver: createLiveDriver({ uid, workspaceId, turnId }), tools: createToolDeps() }
+        );
+        return { ...result, pendingDraft: null, missingFields: [], adapter } satisfies AskTurnResponse;
+    }
 
     let extractor: AskExtractor;
     try {
@@ -472,4 +470,31 @@ export const askLinkedLoom = onCall(async (request) => {
         },
         { uid, workspaceId, request: parsed }
     );
+});
+
+const confirmRequestSchema = z
+    .object({
+        workspaceId: z.string().trim().min(1).max(128).regex(/^[A-Za-z0-9_-]+$/).optional(),
+        sessionId: z.string().trim().min(8).max(64).regex(/^[A-Za-z0-9_-]+$/),
+        pendingActionId: z.string().trim().min(8).max(64).regex(/^[A-Za-z0-9_-]+$/),
+        decision: z.enum(["confirm", "cancel"]),
+    })
+    .strict();
+
+/**
+ * The click behind an Ask LinkedLoom confirmation card. Runs (or cancels) the one action the assistant prepared in this
+ * conversation: checks the caller owns the session, that the action is still waiting and not expired, and claims it
+ * exactly once. The arguments come from what the server stored, never from this request.
+ */
+export const confirmAskLinkedLoomAction = onCall({ timeoutSeconds: 120 }, async (request): Promise<ConfirmResponse> => {
+    const uid = requireUid(request);
+    const parsed = parse(confirmRequestSchema, request.data);
+    const workspaceId = await assertWorkspaceAccess(uid, parsed.workspaceId ?? uid);
+    const deps = { tools: createToolDeps() };
+    const tool = parsed.decision === "confirm" ? await pendingToolName({ uid, workspaceId, sessionId: parsed.sessionId }, deps) : undefined;
+    await enforceRateLimit(uid, tool ? confirmBucket(tool) : "action");
+    const result = await resolvePendingAction({ uid, workspaceId, sessionId: parsed.sessionId, pendingActionId: parsed.pendingActionId, decision: parsed.decision }, deps);
+    if (result.kind === "done" && result.tool) await writeAudit(workspaceId, uid, "ask.action", undefined, { tool: result.tool, domains: result.mutatedDomains });
+    const { tool: _tool, ...publicResult } = result;
+    return publicResult;
 });

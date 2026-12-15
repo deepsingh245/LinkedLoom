@@ -12,7 +12,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Post } from "@/types";
 import { Loader2, Wand2 } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/use-router";
 import { useState } from "react";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useUpdatePost } from "@/lib/query/hooks/use-posts";

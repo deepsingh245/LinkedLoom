@@ -1,4 +1,5 @@
 import { FieldValue, Timestamp, type DocumentData, type DocumentReference } from "firebase-admin/firestore";
+import { personaBilling } from "../../ai-core/billing-source";
 import { assertConnectionUsable } from "../../ai-core/connections-store";
 import { runAIGrounded, runAIStructured, type RunContext } from "../../ai-core/execute";
 import { GROUNDING_COST_MICRO_USD_PER_QUERY } from "../../ai-core/pricing";
@@ -23,6 +24,8 @@ import {
 import { qualityScore, quoteInText, verifyDeterministic } from "./verify";
 import { approveContentInternal } from "../approval/approve";
 import { loadContextText } from "../context/store";
+import { isDiscoveryEngineOn } from "../../ai-core/discovery-engine";
+import { groundDraft, rankShortlist, RANK_POOL_MAX, type DraftGrounding } from "./discovery";
 
 /**
  * The research pipeline as resumable steps. Each step:
@@ -69,6 +72,8 @@ export interface AcceptedArtifact {
     claims: ContentClaim[];
     checked: number;
     supported: number;
+    /** Optional Discovery Engine grounding check; present only when it ran. */
+    grounding?: DraftGrounding;
 }
 
 export interface VerifyArtifact {
@@ -177,7 +182,7 @@ export function buildStepCtx(input: {
             uid: input.uid,
             feature: `autopilot.research.${feature}`,
             personaId: input.personaId,
-            connectionId: persona.ai.connectionId,
+            ...personaBilling(persona.ai),
             modelProfile: persona.ai.modelProfile,
             chargeCredits: true,
             personaMonthlyLimit: persona.ai.monthlyCreditLimit,
@@ -360,22 +365,37 @@ export async function stepFilter(ctx: StepCtx): Promise<StepOutcome> {
     scored.sort((a, b) => b.score - a.score || (b.c.publishedAtMs ?? 0) - (a.c.publishedAtMs ?? 0));
 
     // Same story from several feeds: keep the best one. (Search results often carry only a site name as title.)
+    // With Discovery Engine ranking on, collect a bigger pool first so it can pick the most relevant few.
+    const rankOn = isDiscoveryEngineOn("rank");
+    const poolLimit = rankOn ? RANK_POOL_MAX : RESEARCH_LIMITS.maxCandidatesToFetch;
     const kept: string[] = [];
-    const items: SCandidate[] = [];
+    let items: SCandidate[] = [];
     for (const { c } of scored) {
         if (c.origin === "feed") {
             if (kept.some((fp) => jaccard(titleTokens(c.title), fp.split(" ")) >= 0.6)) { duplicates++; continue; }
             kept.push(fingerprint(c.title));
         }
         items.push(c);
-        if (items.length >= RESEARCH_LIMITS.maxCandidatesToFetch) break;
+        if (items.length >= poolLimit) break;
     }
+
+    // Optional semantic ranking: only reorders what the rules above already allowed; failure keeps the current order.
+    let rankNote: string | undefined;
+    if (rankOn && items.length > 1) {
+        const ranked = await rankShortlist(items, research);
+        if (ranked.ranked) {
+            items = ranked.items;
+            ctx.stats.rankedCandidates = items.length;
+            rankNote = `Ranked ${items.length} articles by relevance.`;
+        }
+    }
+    items = items.slice(0, RESEARCH_LIMITS.maxCandidatesToFetch);
 
     ctx.stats.afterFilter = items.length;
     ctx.stats.duplicates = duplicates;
     await writeArtifact(ctx.workspaceId, ctx.runId, "shortlist", { items, duplicates } satisfies ShortlistArtifact);
     await ctx.flush();
-    return items.length ? { state: "done" } : { state: "skipped", note: "Nothing new and relevant was found." };
+    return items.length ? { state: "done", ...(rankNote ? { note: rankNote } : {}) } : { state: "skipped", note: "Nothing new and relevant was found." };
 }
 
 // ------------------------------------------------------------------ 3. FETCH
@@ -556,6 +576,11 @@ export async function stepVerify(ctx: StepCtx): Promise<StepOutcome> {
         ctx.rejections = state.rejections;
         ctx.stats.draftsRejected = state.rejections.length;
         ctx.stats.draftsAccepted = state.accepted.length;
+        const grounded = state.accepted.filter((a) => a.grounding);
+        if (grounded.length) {
+            ctx.stats.groundingChecked = grounded.length;
+            ctx.stats.groundingAvgScore = Math.round((grounded.reduce((sum, a) => sum + a.grounding!.score, 0) / grounded.length) * 100);
+        }
         await ctx.flush();
     };
 
@@ -598,6 +623,9 @@ export async function stepVerify(ctx: StepCtx): Promise<StepOutcome> {
                 reasons: [!verdicts.length ? "The fact-check returned no claims." : `Unsupported claim: “${unsupported[0].text.slice(0, 120)}”.`],
             });
         } else {
+            // Extra signal from Discovery Engine (off by default). The draft already passed every check above,
+            // so this can only inform its quality score; it never accepts or rejects anything.
+            const grounding = isDiscoveryEngineOn("grounding") ? await groundDraft(d.post, cited, companyContext) : null;
             state.accepted.push({
                 topic: d.topic,
                 post: d.post,
@@ -606,6 +634,7 @@ export async function stepVerify(ctx: StepCtx): Promise<StepOutcome> {
                 claims: cited.flatMap((s) => s.claims.map((c) => ({ claim: c.claim, quote: c.quote.slice(0, RESEARCH_LIMITS.evidenceQuoteMax), sourceUrl: s.url }))),
                 checked: verdicts.length,
                 supported: verdicts.length,
+                ...(grounding ? { grounding } : {}),
             });
         }
         state.next = di + 1;
@@ -695,6 +724,7 @@ export async function stepStore(ctx: StepCtx): Promise<StepOutcome & StoreResult
             claimsSupported: a.supported,
             newestSourceAgeHours: newest ? Math.max(0, (Date.now() - newest) / 3_600_000) : undefined,
             freshnessHours: research.freshnessHours,
+            groundingScore: a.grounding?.score,
         });
         scores.set(id, score);
         batch.set(ref, {
@@ -711,7 +741,12 @@ export async function stepStore(ctx: StepCtx): Promise<StepOutcome & StoreResult
             claims: a.claims.slice(0, 12),
             fingerprint: fingerprint(a.topic),
             qualityScore: score,
-            verification: { deterministic: "passed", ai: "passed", claimsChecked: a.checked },
+            verification: {
+                deterministic: "passed",
+                ai: "passed",
+                claimsChecked: a.checked,
+                ...(a.grounding ? { grounding: { score: Math.round(a.grounding.score * 100), claims: a.grounding.claims, unsupported: a.grounding.unsupported } } : {}),
+            },
             state: "PENDING_APPROVAL",
             approvalStatus: "pending",
             version: 1,

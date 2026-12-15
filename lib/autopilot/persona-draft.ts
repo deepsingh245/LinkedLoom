@@ -1,7 +1,9 @@
 import type { PersonaFormValues } from "@/lib/schemas/persona";
 import type { PersonaInput } from "@/types/autopilot";
 
-export const MANAGED_CONNECTION_ID = "managed";
+/** Form values for "how this persona pays": the workspace default (credits first, then the default key), credits only, or a key id. */
+export const DEFAULT_BILLING_ID = "default";
+export const CREDITS_ONLY_ID = "credits";
 
 export function browserTimeZone(): string {
   try {
@@ -33,7 +35,7 @@ export const emptyPersonaValues = (): PersonaFormValues => ({
     approvalMode: "manual",
     allowImages: false,
   },
-  ai: { connectionId: MANAGED_CONNECTION_ID, modelProfile: "balanced", monthlyCreditLimit: 1000 },
+  ai: { connectionId: DEFAULT_BILLING_ID, modelProfile: "balanced", monthlyCreditLimit: 1000 },
 });
 
 /**
@@ -50,7 +52,7 @@ export function toPersonaInput(v: PersonaFormValues): PersonaInput {
     ai: {
       modelProfile: v.ai.modelProfile,
       monthlyCreditLimit: v.ai.monthlyCreditLimit,
-      ...(v.ai.connectionId !== MANAGED_CONNECTION_ID ? { connectionId: v.ai.connectionId } : {}),
+      ...(v.ai.connectionId === CREDITS_ONLY_ID ? { billing: "credits" as const } : v.ai.connectionId !== DEFAULT_BILLING_ID ? { connectionId: v.ai.connectionId } : {}),
     },
   };
 }

@@ -41,10 +41,10 @@ export function PublishingHealthBanner({ userId }: { userId?: string }) {
     const plural = (n: number) => (n === 1 ? "post is" : "posts are")
 
     return (
-        <Card role="status" className="space-y-1.5 rounded-xl border border-[#f0dcc0] bg-[#fffaf1] p-4 text-sm shadow-none">
-            <p className="flex items-center gap-2 font-semibold text-[#7a5a1f]"><AlertTriangle className="h-4 w-4 shrink-0" />Publishing needs your attention</p>
+        <Card role="status" className="space-y-1.5 rounded-xl border border-[#f0dcc0] bg-[#fffaf1] dark:border-orange-500/25 dark:bg-orange-500/10 p-4 text-sm shadow-none">
+            <p className="flex items-center gap-2 font-semibold text-[#7a5a1f] dark:text-orange-200"><AlertTriangle className="h-4 w-4 shrink-0" />Publishing needs your attention</p>
             {overdue > 0 && (
-                <p className="text-xs leading-relaxed text-[#6b5a3a]">
+                <p className="text-xs leading-relaxed text-[#6b5a3a] dark:text-orange-100/80">
                     {overdue} scheduled {plural(overdue)} past {overdue === 1 ? "its" : "their"} time.{" "}
                     {stale
                         ? `The publishing scheduler ${lastRun ? `last ran ${ago(now - lastRun)}` : "hasn't reported yet"}, so ${overdue === 1 ? "it" : "they"} will go out when it runs again. Posts more than 3 hours late are held back for your decision instead.`
@@ -52,9 +52,9 @@ export function PublishingHealthBanner({ userId }: { userId?: string }) {
                 </p>
             )}
             {missed > 0 && (
-                <p className="text-xs leading-relaxed text-[#6b5a3a]">
+                <p className="text-xs leading-relaxed text-[#6b5a3a] dark:text-orange-100/80">
                     {missed} {plural(missed)} too late to publish automatically and {missed === 1 ? "was" : "were"} held back. Open {missed === 1 ? "it" : "each"} and choose <strong>Publish now</strong> or <strong>Reschedule</strong>.{" "}
-                    <Link href={`${Routes.SCHEDULE}?tab=attention`} className="font-semibold text-[#7a5a1f] underline underline-offset-2">Review</Link>
+                    <Link href={`${Routes.SCHEDULE}?tab=attention`} className="font-semibold text-[#7a5a1f] underline dark:text-orange-200 underline-offset-2">Review</Link>
                 </p>
             )}
         </Card>

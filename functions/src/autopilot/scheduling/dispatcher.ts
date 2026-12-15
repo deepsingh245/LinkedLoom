@@ -2,6 +2,7 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { logger } from "firebase-functions/v2";
 import { FieldValue, getFirestore, Timestamp, type DocumentData } from "firebase-admin/firestore";
+import { resolveBilling } from "../../ai-core/billing-source";
 import { consumeDailyQuota } from "../../ai-core/usage";
 import { errorMessage } from "../../ai-core/redact";
 import { walletRef } from "../../billing/credits";
@@ -52,11 +53,20 @@ async function guardReason(workspaceId: string, personaId: string, persona: Docu
         return `Paused: ${waiting} drafts are waiting for your review. Review or reject some and automatic research resumes.`;
     }
 
-    // Own-key (BYOK) runs don't use credits.
+    // A pinned key doesn't use credits. "Credits only" needs enough credits. The workspace default needs credits or a working default key.
     if (!persona.ai?.connectionId) {
-        const wallet = (await walletRef(workspaceId).get()).data();
-        const available = Math.max(0, (wallet?.balance ?? 0) - (wallet?.reserved ?? 0));
-        if (available < MIN_CREDITS_TO_RUN) return `Low credits: ${available} available, at least ${MIN_CREDITS_TO_RUN} needed for a run.`;
+        if (persona.ai?.billing === "credits") {
+            const wallet = (await walletRef(workspaceId).get()).data();
+            const available = Math.max(0, (wallet?.balance ?? 0) - (wallet?.reserved ?? 0));
+            if (available < MIN_CREDITS_TO_RUN) return `Low credits: ${available} available, at least ${MIN_CREDITS_TO_RUN} needed for a run.`;
+        } else {
+            try {
+                await resolveBilling(workspaceId, { needCredits: MIN_CREDITS_TO_RUN });
+            } catch (error) {
+                if (error instanceof HttpsError && error.code === "resource-exhausted") return error.message;
+                throw error;
+            }
+        }
     }
     return null;
 }

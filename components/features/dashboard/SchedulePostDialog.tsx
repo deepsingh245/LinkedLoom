@@ -22,7 +22,7 @@ import { Post } from "@/types";
 import { format, set, isBefore } from "date-fns";
 import { Loader2, Linkedin } from "lucide-react";
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/use-router";
 import { Routes } from "@/lib/routes";
 import { toast } from "sonner";
 import { useAuth } from "@/components/providers/auth-provider";

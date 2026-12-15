@@ -22,6 +22,19 @@ export function useCreditWallet(userId: string | undefined) {
   });
 }
 
+/**
+ * Whether AI is blocked for this workspace: no credits left and no working default key. Same rule as the backend
+ * (functions/src/ai-core/billing-source.ts). `keyProblem` = a default key exists but was rejected.
+ */
+export function useAiBlocked(userId: string | undefined) {
+  const { data: wallet } = useCreditWallet(userId);
+  const { data: connections } = useAIConnections(userId);
+  if (!wallet || !connections) return { blocked: false, keyProblem: false };
+  const defaultKey = connections.find((c) => c.isDefault);
+  const blocked = wallet.available < 1 && defaultKey?.status !== "active";
+  return { blocked, keyProblem: blocked && !!defaultKey };
+}
+
 export function useCreditLedger(userId: string | undefined) {
   return useQuery({
     queryKey: queryKeys.autopilot.ledger(userId!),
@@ -74,6 +87,20 @@ export function useTestAIConnection(userId?: string) {
   });
 }
 
+export function useSetDefaultAIConnection(userId?: string) {
+  const invalidate = useInvalidateAutopilot(userId);
+  return useMutation({
+    mutationFn: (connectionId: string) => api.firebaseService.setDefaultAIConnection(connectionId),
+    onSuccess: () => {
+      invalidate();
+      successToast('Default key updated.');
+    },
+    onError: (error) => {
+      dangerToast(callableErrorMessage(error, 'Failed to change the default key.'));
+    },
+  });
+}
+
 export function useRevokeAIConnection(userId?: string) {
   const invalidate = useInvalidateAutopilot(userId);
   return useMutation({
@@ -82,7 +109,7 @@ export function useRevokeAIConnection(userId?: string) {
       invalidate();
       successToast(
         result.detachedPersonas
-          ? `Key removed. ${result.detachedPersonas} persona(s) switched to managed credits.`
+          ? `Key removed. ${result.detachedPersonas} persona(s) now follow the workspace default.`
           : 'Key removed.'
       );
     },

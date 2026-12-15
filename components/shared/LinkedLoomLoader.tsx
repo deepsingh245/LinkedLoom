@@ -35,17 +35,25 @@ export function LinkedLoomLoader({
       aria-live="polite"
       className={cn("inline-flex items-center gap-2.5", className)}
     >
+      {/* overflow-visible: the two L shapes slide apart while spinning and would otherwise clip at the edge. */}
       <svg
         width={px}
         height={px}
         viewBox="56 56 400 400"
         fill="none"
         aria-hidden="true"
-        className="shrink-0"
+        className="shrink-0 overflow-visible"
       >
-        <g className={paused ? undefined : "ll-pivot-motion"}>
-          <path d={LEFT_L_PATH} className="fill-[#20242B] dark:fill-[#EDEDEE]" />
-          <path d={LEFT_L_PATH} fill="#357D72" transform="rotate(180 256 256)" />
+        {/* The mark's centre (256,256) becomes the origin, so the spin pivots on the middle of the logo. */}
+        <g transform="translate(256 256)">
+          <g className={paused ? undefined : "ll-pivot-spin"}>
+            <g className={paused ? undefined : "ll-pivot-apart-a"}>
+              <path d={LEFT_L_PATH} transform="translate(-256 -256)" className="fill-[#20242B] dark:fill-[#EDEDEE]" />
+            </g>
+            <g className={paused ? undefined : "ll-pivot-apart-b"}>
+              <path d={LEFT_L_PATH} transform="rotate(180) translate(-256 -256)" fill="#357D72" />
+            </g>
+          </g>
         </g>
       </svg>
       {showLabel ? (

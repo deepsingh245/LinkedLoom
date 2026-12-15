@@ -19,7 +19,7 @@ import { viewerTimeZone } from "@/lib/calendar/dates";
 import { usePublishPostById, useRepublishPost } from "@/lib/query/hooks/use-publishing";
 import { useResolvePublishCheck } from "@/lib/query/hooks/use-research";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/use-router";
 import { SchedulePostDialog } from "./SchedulePostDialog";
 import { SharedAlertDialog } from "@/components/shared/SharedAlertDialog";
 import { useAuth } from "@/components/providers/auth-provider";

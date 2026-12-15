@@ -279,7 +279,7 @@ export function createLiveAIAskExtractor(apiKey: string): AskExtractor {
             try {
                 const result = await getProvider("gemini").generateStructured(
                     {
-                        model: "gemini-2.5-flash",
+                        model: "gemini-3.5-flash-lite",
                         system: SYSTEM_PROMPT,
                         prompt: `${context}\n\n<<<USER_INPUT>>>\n${escapeBlockText(message)}\n<<<END USER_INPUT>>>`,
                         maxOutputTokens: 600,

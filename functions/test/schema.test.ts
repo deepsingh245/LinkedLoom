@@ -42,6 +42,13 @@ describe("personaInputSchema", () => {
         expect(personaInputSchema.safeParse(valid()).success).toBe(true);
     });
 
+    it("accepts how a persona pays: workspace default, credits only, or a pinned key; rejects anything else", () => {
+        for (const ai of [{ billing: "default" }, { billing: "credits" }, { connectionId: "k1" }, {}]) {
+            expect(personaInputSchema.safeParse({ ...valid(), ai: { ...valid().ai, ...ai } }).success).toBe(true);
+        }
+        expect(fails((p) => { p.ai.billing = "managed"; })).toBe(true);
+    });
+
     it("dedupes tags and feed URLs", () => {
         const p: any = valid();
         p.research.topics = ["AI", "AI", "Tools"];

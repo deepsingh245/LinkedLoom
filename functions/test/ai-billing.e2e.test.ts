@@ -240,3 +240,74 @@ describe("admin grants", () => {
         expect((await wallet(bob)).balance).toBe(before + 50);
     });
 });
+
+describe("default key and running out of credits", () => {
+    let carol: Client;
+    let first: string;
+    let second: string;
+    let third: string;
+    const zeroCredits = (c: Client) => adminDb().doc(`workspaces/${c.uid}/creditWallets/main`).update({ balance: 0, reserved: 0 });
+    const usageFor = async (c: Client, feature: string) =>
+        (await getDocs(collection(c.db, "workspaces", c.uid, "usageRecords"))).docs.map((d) => d.data()).filter((r) => r.feature === feature);
+    const isDefault = async (c: Client, id: string) => (await getDoc(doc(c.db, "workspaces", c.uid, "aiConnections", id))).data()!.isDefault;
+
+    beforeAll(async () => {
+        carol = await client("carol");
+        await carol.call("setAutopilotEnabled", { enabled: true });
+    }, 60_000);
+
+    it("the first Gemini key becomes the default; later keys don't take over", async () => {
+        first = (await carol.call<any>("addAIConnection", { provider: "gemini", label: "First", apiKey: "test-valid-key-aaaa1111" })).id;
+        second = (await carol.call<any>("addAIConnection", { provider: "gemini", label: "Second", apiKey: "test-valid-key-bbbb2222" })).id;
+        expect(await isDefault(carol, first)).toBe(true);
+        expect(await isDefault(carol, second)).toBe(false);
+    });
+
+    it("the default can be changed, and only to a working Gemini key", async () => {
+        await carol.call("setDefaultAIConnection", { connectionId: second });
+        expect(await isDefault(carol, second)).toBe(true);
+        expect(await isDefault(carol, first)).toBe(false);
+        third = (await carol.call<any>("addAIConnection", { provider: "openai", label: "OpenAI", apiKey: "test-valid-key-cccc3333" })).id;
+        expect(await isDefault(carol, third)).toBe(false);
+        expect(await code(carol.call("setDefaultAIConnection", { connectionId: third }))).toBe("failed-precondition");
+        expect(await code(bob.call("setDefaultAIConnection", { connectionId: second }))).toBe("not-found");
+    });
+
+    it("removing the default hands the role to the next working Gemini key", async () => {
+        const res = await carol.call<any>("revokeAIConnection", { connectionId: second });
+        expect(res.newDefaultId).toBe(first);
+        expect(await isDefault(carol, first)).toBe(true);
+    });
+
+    it("uses credits first: Create Post runs on LinkedLoom while credits last, even with a default key", async () => {
+        await carol.call("generatePost", { topic: "credits first", tone: "professional", length: 600 });
+        const [record] = await usageFor(carol, "editor.generatePost");
+        expect(record).toMatchObject({ billingMode: "managed", status: "ok" });
+    });
+
+    it("with no credits, Create Post switches to the default key", async () => {
+        await zeroCredits(carol);
+        await carol.call("generatePost", { topic: "default key", tone: "professional", length: 600 });
+        const records = await usageFor(carol, "editor.generatePost");
+        expect(records.some((r) => r.billingMode === "byok" && r.credits === 0 && r.status === "ok")).toBe(true);
+    });
+
+    it("with no credits and no default key, AI stops with the out-of-credits message", async () => {
+        await carol.call("revokeAIConnection", { connectionId: first });
+        await carol.call("revokeAIConnection", { connectionId: third });
+        const error = await carol.call("generatePost", { topic: "stopped", tone: "professional", length: 600 }).catch((e) => e);
+        expect(error.code).toBe("functions/resource-exhausted");
+        expect(error.details).toMatchObject({ kind: "out_of_credits" });
+        expect(error.message).toMatch(/out of AI credits/);
+        // Images need credits too: a key can't pay for them.
+        expect(await code(carol.call("generateImage", { prompt: "a mountain" }))).toBe("resource-exhausted");
+    });
+
+    it("a persona on the workspace default is skipped, not failed, when nothing can pay; adding a key lets it run", async () => {
+        const personaId = (await carol.call<{ id: string }>("createPersona", persona())).id;
+        expect(await code(carol.call("testPersonaGeneration", { personaId }))).toBe("resource-exhausted");
+        await carol.call("addAIConnection", { provider: "gemini", label: "Back", apiKey: "test-valid-key-dddd4444" });
+        const res = await carol.call<any>("testPersonaGeneration", { personaId });
+        expect(res).toMatchObject({ billingMode: "byok", credits: 0 });
+    });
+});

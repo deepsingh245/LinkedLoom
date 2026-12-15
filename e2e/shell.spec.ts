@@ -83,7 +83,7 @@ test.describe("signed-in shell", () => {
         const settings = page.getByRole("button", { name: /Autopilot settings/ });
         await settings.focus();
         await page.keyboard.press("Enter");
-        await expect(page.getByRole("menuitem", { name: "AI keys" })).toBeVisible();
+        await expect(page.getByRole("menuitem", { name: "Writing voices" })).toBeVisible();
         await page.keyboard.press("ArrowDown");
         await page.keyboard.press("Escape");
         await expect(page.getByRole("menu")).toHaveCount(0);

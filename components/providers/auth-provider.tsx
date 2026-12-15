@@ -4,11 +4,12 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { onAuthStateChanged, User } from 'firebase/auth'
 import { auth } from '@/lib/firebase'
-import { useRouter } from 'next/navigation'
+import { useRouter } from '@/lib/use-router'
 import { Routes } from "@/lib/routes"
 import { UserProfile } from '@/types'
 import { subscribeToUserProfile } from '@/lib/firebase/user'
 import { clearSessionCookie } from '@/lib/auth/session-cookie'
+import { LoaderOverlay } from '@/components/shared/GlobalLoader'
 
 interface AuthContextType {
     user: User | null;
@@ -61,7 +62,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     return (
         <AuthContext.Provider value={{ user, profile, loading }}>
-            {!loading && children}
+            {loading ? <LoaderOverlay label="Loading your workspace…" /> : children}
         </AuthContext.Provider>
     )
 }

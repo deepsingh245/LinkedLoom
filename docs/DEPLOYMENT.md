@@ -124,7 +124,9 @@ REDDIT_MAX_POSTS_PER_DAY=5
 # AI (Autopilot Phase 2) – managed keys LinkedLoom pays for
 OPENAI_API_KEY=                 # only needed if managed calls use OpenAI (default managed provider is Gemini)
 AUTOPILOT_TRIAL_CREDITS=200     # credits every new workspace starts with
-EDITOR_TEXT_DAILY_CAP=100       # Create Post text generations per user per day (metered, free)
+FREE_MONTHLY_CREDITS=200        # free credits every workspace is topped up to on the 1st of each month (UTC)
+# BYOK_OPENAI_ENABLED=true      # OpenAI keys are "coming soon" and off; set true only once Ask and web search work with them
+EDITOR_TEXT_DAILY_CAP=100       # Create Post text generations per user per day (metered, not charged)
 EDITOR_IMAGE_DAILY_CAP=30       # Create Post images per user per day
 BYOK_DAILY_CALL_CAP=200         # AI calls per workspace per day on users' own keys
 AUTOPILOT_DAILY_RUNS=10         # research runs per workspace per day
@@ -306,6 +308,23 @@ or Console → Functions → pick function → Logs.
 
 Delete a function that no longer exists in code: `firebase functions:delete <name>`.
 
+### 7.4 Ask LinkedLoom assistant and Discovery Engine
+
+Ask LinkedLoom (the panel in the app shell) is a tool-calling assistant: Gemini (`gemini-3.5-flash-lite`) with a fixed tool list, a per-conversation session and a confirm step for anything that publishes or is hard to undo. It needs only `GEMINI_API_KEY` (the same key as the editor). Without a key, in the emulators and in mock mode it falls back to the original guided flow, so local work needs nothing.
+
+1. Rules: deploy `firestore.rules` (adds `workspaces/{id}/askSessions`, readable by its owner only, never writable by a client).
+2. **TTL policy** (Console → Firestore → Time-to-live): collection group `askSessions`, field `expiresAt`. The privacy page says chats expire after 24 hours; without the policy they are only *ignored* after 24 hours, not deleted.
+3. Daily cap: `ASK_DAILY_CAP` (default 100 messages per workspace per day, counted once per message however many model steps it takes). Every model call is metered in `usageRecords` (feature `ask.turn`), and each message is paid once, by credits first and then the workspace's default Gemini key (see `ai-core/billing-source.ts`). Paid with credits: a hold of `ASK_RESERVE_CREDITS` is taken before the first model call (the message is refused with "Not enough AI credits" if the balance can't cover it), then settled for the real cost, never less than 1 credit; the hold is released if no model usage was recorded. Clicking Confirm or Cancel on a prepared action is free. Discovery Engine calls are not charged to users. ⚠️ `gemini-3.5-flash-lite` has no entry in `ai-core/pricing.ts`, so cost is estimated with the conservative fallback price; add the real price and bump `PRICE_VERSION`.
+4. Confirmations: `confirmAskLinkedLoomAction` runs the one action the assistant prepared (publish now, approve a draft, auto-publish on, Stop all, delete a persona, remove an AI key). It uses the `publish` rate bucket for publishing and `action` for the rest, and each action is claimed exactly once.
+
+**Discovery Engine (optional, off by default).** Used by Ask (product knowledge search) and by Autopilot (ranking candidate articles in Step 2, grounding score for drafts in Step 6). Every call falls back silently to the existing behaviour when it is off, slow or failing.
+
+1. Enable the **Discovery Engine API** and make sure billing is on (it draws on the project's Google Cloud credit).
+2. Give the Functions service account `roles/discoveryengine.editor` (Console → IAM). No key file is used; calls run on Application Default Credentials.
+3. Knowledge base for search: run `npm run export:ask-kb` in the repo root. It writes `tmp/ask-kb/*.md` (help-center answers, pages and deep links, product truth from `docs/DESIGN.md`, starter-guide steps, privacy policy) and refuses to write if anything looks like a secret. Upload the folder to a Cloud Storage bucket, then Console → Agent Builder → **Data stores → Create** (Cloud Storage, unstructured documents), pick that folder and note the Data Store ID. Re-run the export and re-import whenever product copy changes. Never put `.env` files, `functions/src`, HANDOFF, DEPLOYMENT or AGENTS in the bucket.
+4. Set in `functions/.env.linkedloom` (names only here; see `functions/.env.example`): `DISCOVERY_ENGINE_ENABLED=true`, `DISCOVERY_ENGINE_PROJECT_ID`, `DISCOVERY_ENGINE_LOCATION` (default `global`), `DISCOVERY_ENGINE_DATA_STORE_ID`, and per feature `DISCOVERY_ENGINE_SUMMARY_ENABLED`, `DISCOVERY_ENGINE_RANK_ENABLED`, `DISCOVERY_ENGINE_GROUNDING_ENABLED`.
+5. It is never used under the emulator or in mock mode unless `DISCOVERY_ENGINE_ALLOW_EMULATOR=true`. Not yet verified against a live project: check one search, one rank and one grounding call in the logs (`Discovery Engine …` warnings name the feature and a redacted error, never text) before relying on it.
+
 ## 8. Frontend
 
 ```bash
@@ -354,7 +373,7 @@ If functions fail to load with "Timeout after 10000" on a cold start, set `$env:
 ### Tests (functions folder)
 
 ```bash
-npm test             # ~230 unit tests (persona validation, pricing, redaction, SSRF guard, research, schedule math, workflow, publishing, prompts, rate limits, ops alerts), no emulator needed
+npm test             # ~310 unit tests (persona validation, pricing, redaction, SSRF guard, research, schedule math, workflow, publishing, prompts, rate limits, ops alerts), no emulator needed
 npm run lint         # ESLint 9 flat config (functions/eslint.config.mjs), correctness rules only
 npm run test:rules   # Firestore rules tests in the emulator (needs Java)
 npm run test:e2e     # builds, then the emulator suites (~145 tests): callables, credits, research, scheduling, durability, approval & publishing, contact, and security.e2e (cross-tenant, key leaks, prompt injection, SSRF, rate limits, slot races, ops)

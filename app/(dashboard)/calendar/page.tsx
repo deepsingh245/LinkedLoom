@@ -2,7 +2,8 @@
 
 import { Suspense, useMemo, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/use-router";
 import { format } from "date-fns";
 import type { DayButton } from "react-day-picker";
 import { ArrowRight, Bot, CalendarClock, Clock3, FileText, Pencil, Plus } from "lucide-react";
