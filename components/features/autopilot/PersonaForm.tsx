@@ -295,7 +295,7 @@ export function PersonaForm({ defaultValues, submitLabel, onSubmit, onCancel, di
                                 <FormItem>
                                     <FormLabel>RSS / Atom feeds <span className="text-muted-foreground">(optional)</span></FormLabel>
                                     <FormControl><TagInput value={field.value} onChange={field.onChange} max={PERSONA_LIMITS.feedUrlsMax} maxLength={2048} placeholder="https://example.com/feed.xml" /></FormControl>
-                                    <FormDescription>Research reads these feeds when you start a run or enable automatic research.</FormDescription>
+                                    <FormDescription>Feeds are optional if Web search is on. To run research with Web search off, add at least one RSS or Atom feed URL from a source you trust.</FormDescription>
                                     <FormMessage />
                                 </FormItem>
                             )} />

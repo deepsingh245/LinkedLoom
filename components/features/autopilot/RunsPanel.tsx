@@ -42,7 +42,7 @@ function RunRow({ run, onCancel, onRetry, cancelling, retrying }: {
 
     return (
         <Card className="overflow-hidden rounded-xl border border-[#e2e6ea] bg-white p-0 shadow-none">
-            <button type="button" className="flex w-full items-center gap-3 p-3 text-left transition-colors hover:bg-[#fafcfb] md:p-4" onClick={() => setOpen((value) => !value)} aria-expanded={open}>
+            <button type="button" className="flex w-full items-center gap-3 p-3 text-left transition-colors hover:bg-muted/50 md:p-4" onClick={() => setOpen((value) => !value)} aria-expanded={open}>
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#f2f6f5] text-muted-foreground">
                     {open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                 </span>

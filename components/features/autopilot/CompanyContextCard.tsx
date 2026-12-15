@@ -121,7 +121,7 @@ export function CompanyContextCard({ userId, personas }: CompanyContextCardProps
                                         {usable.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
                                     </SelectContent>
                                 </Select>
-                                <Button type="button" variant="ghost" size="icon" disabled={remove.isPending} onClick={() => remove.mutate(doc.id)} aria-label={`Delete ${doc.name}`} className="h-8 w-8 text-[#9c5d5d] hover:bg-[#fff3f3]">
+                                <Button type="button" variant="ghost" size="icon" disabled={remove.isPending} onClick={() => remove.mutate(doc.id)} aria-label={`Delete ${doc.name}`} className="h-8 w-8 text-[#9c5d5d] hover:bg-destructive/10">
                                     <Trash2 className="h-4 w-4" />
                                 </Button>
                             </div>
