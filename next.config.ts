@@ -12,7 +12,8 @@ function contentSecurityPolicy(): string {
   const dev = isDev ? ["http://127.0.0.1:*", "http://localhost:*", "ws://127.0.0.1:*", "ws://localhost:*"] : [];
   const directives: Record<string, string[]> = {
     "default-src": ["'self'"],
-    "script-src": ["'self'", "'unsafe-inline'", ...(isDev ? ["'unsafe-eval'"] : [])],
+    // apis.google.com serves the gapi loader that Firebase Auth uses for Google sign-in (popup).
+    "script-src": ["'self'", "'unsafe-inline'", "https://apis.google.com", ...(isDev ? ["'unsafe-eval'"] : [])],
     "style-src": ["'self'", "'unsafe-inline'"],
     "img-src": ["'self'", "data:", "blob:", "https://firebasestorage.googleapis.com", "https://storage.googleapis.com", "https://*.licdn.com", "https://*.googleusercontent.com", ...dev],
     "font-src": ["'self'", "data:"],
