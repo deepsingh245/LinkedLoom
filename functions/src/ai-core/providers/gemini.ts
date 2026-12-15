@@ -12,7 +12,7 @@ function toProviderError(error: unknown): ProviderError {
         if (status === 401 || status === 403) return new ProviderError("auth", "Gemini rejected the API key.", status);
         if (status === 400 && /api key/i.test(error.message)) return new ProviderError("auth", "Gemini rejected the API key.", status);
         if (status === 429) return new ProviderError("rate_limit", "Gemini rate limit reached.", status);
-        if (status >= 400 && status < 500) return new ProviderError("bad_request", `Gemini rejected the request (${status}).`, status);
+        if (status >= 400 && status < 500) return new ProviderError("bad_request", `Gemini rejected the request (${status}).`, status, error.message);
         return new ProviderError("unavailable", `Gemini is unavailable (${status}).`, status);
     }
     // Timeouts / network errors after the request was sent: outcome unknown.

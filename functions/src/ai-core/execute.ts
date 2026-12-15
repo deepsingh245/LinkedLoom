@@ -6,7 +6,7 @@ import { resolveConnectionKey } from "./connections-store";
 import { costMicroUsd, estimateMaxCredits, microUsdToCredits, PRICE_VERSION } from "./pricing";
 import { getProvider } from "./providers";
 import { isMockEnabled } from "./providers/mock";
-import { errorMessage } from "./redact";
+import { errorMessage, redact } from "./redact";
 import { DEFAULT_MANAGED_PROVIDER, resolveModel } from "./registry";
 import { consumeDailyQuota, recordUsage, UsageStatus } from "./usage";
 import {
@@ -161,7 +161,11 @@ async function run<R extends AIResult>(
             status,
             error: `${providerError.kind}: ${errorMessage(providerError, [apiKey])}`,
         });
-        logger.warn("AI call failed", { feature: ctx.feature, provider, model, billingMode, kind: providerError.kind, workspaceId: ctx.workspaceId });
+        logger.warn("AI call failed", {
+            feature: ctx.feature, provider, model, billingMode, kind: providerError.kind, workspaceId: ctx.workspaceId,
+            ...(providerError.status ? { status: providerError.status } : {}),
+            ...(providerError.detail ? { detail: redact(providerError.detail, [apiKey]).slice(0, 400) } : {}),
+        });
         throw toHttpsError(providerError, billingMode);
     }
 

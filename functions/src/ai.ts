@@ -10,7 +10,7 @@ import { ensureWorkspace } from "./autopilot/workspace";
 import { randomUUID } from "crypto";
 
 // Editor AI features are metered (usage records + daily caps) but never charged credits.
-const EDITOR_TEXT_MODEL = { provider: "gemini" as const, model: "gemini-2.5-flash" };
+const EDITOR_TEXT_MODEL = { provider: "gemini" as const, model: "gemini-3.5-flash-lite" };
 const IMAGE_MODEL = "gemini-2.5-flash-image";
 const TEXT_DAILY_CAP = Number(process.env.EDITOR_TEXT_DAILY_CAP || 100);
 const IMAGE_DAILY_CAP = Number(process.env.EDITOR_IMAGE_DAILY_CAP || 30);

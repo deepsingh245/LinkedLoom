@@ -73,7 +73,8 @@ export interface AIProvider {
 export type ProviderErrorKind = "auth" | "rate_limit" | "bad_request" | "bad_output" | "ambiguous" | "unavailable";
 
 export class ProviderError extends Error {
-    constructor(public kind: ProviderErrorKind, message: string, public status?: number) {
+    /** `detail` is the provider's own error text (redacted by the caller before it is logged). */
+    constructor(public kind: ProviderErrorKind, message: string, public status?: number, public detail?: string) {
         super(message);
         this.name = "ProviderError";
     }
