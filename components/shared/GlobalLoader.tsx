@@ -16,7 +16,6 @@ import { LinkedLoomLoader } from "@/components/shared/LinkedLoomLoader";
  */
 const SHOW_DELAY_MS = 120;
 const SAFETY_TIMEOUT_MS = 10_000;
-const PREVIEW_MS = process.env.NODE_ENV === "production" ? 0 : 8_000;
 
 const active = new Map<string, ReturnType<typeof setTimeout>>();
 const listeners = new Set<() => void>();
@@ -65,12 +64,6 @@ export function GlobalLoader() {
     const pathname = usePathname();
     const busy = useSyncExternalStore(subscribe, () => active.size > 0, () => false);
     const [delayPassed, setDelayPassed] = useState(false);
-
-    // TEMP, for finishing the loader's design: in development, show it for PREVIEW_MS on every page load.
-    // Production builds ignore it. Set PREVIEW_MS to 0 (or delete this effect) when the design is final.
-    useEffect(() => {
-        if (PREVIEW_MS > 0) showGlobalLoader("preview", PREVIEW_MS);
-    }, []);
 
     useEffect(() => {
         document.addEventListener("click", onDocumentClick, true);

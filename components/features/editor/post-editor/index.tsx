@@ -30,6 +30,8 @@ import { normalizeStatus } from "@/lib/posts/status"
 import { EDITOR_HANDOFF_KEY } from "@/lib/posts/open-in-editor"
 import { parseDayKey, viewerTimeZone } from "@/lib/calendar/dates"
 import { editorActions, LINKEDIN_MAX_LENGTH, momentFrom, scheduleProblem } from "@/lib/posts/editor-rules"
+import { editorSnapshot, hasUnsavedChanges } from "@/lib/posts/unsaved"
+import { useUnsavedChangesGuard } from "@/lib/use-unsaved-changes-guard"
 
 import { AIGeneration, AI_LIMITS, type AiMode } from "./AIGeneration"
 import { VisualAsset } from "./VisualAsset"
@@ -37,6 +39,7 @@ import { PostSettings } from "./PostSettings"
 import { EditorTextArea } from "./EditorTextArea"
 import { PlatformTabs } from "./PlatformTabs"
 import { ImageSection } from "./ImageSection"
+import { UnsavedChangesDialog } from "../UnsavedChangesDialog"
 
 const DEFAULT_TIME = "09:00";
 
@@ -134,6 +137,8 @@ export function PostEditor() {
     const [uploading, setUploading] = React.useState(false)
     const [loaded, setLoaded] = React.useState<LoadedPost | null>(null)
     const editingPostId = loaded?.id ?? null
+    // What was last saved (or loaded), to tell whether leaving would lose anything.
+    const [savedSnapshot, setSavedSnapshot] = React.useState(() => editorSnapshot({ content: "", subreddit: "", imageUrl: null }))
     const fileInputRef = React.useRef<HTMLInputElement>(null)
     const referenceFileInputRef = React.useRef<HTMLInputElement>(null)
 
@@ -151,6 +156,7 @@ export function PostEditor() {
                 if (draft.topic) setTopic(draft.topic);
                 if (draft.subreddit) setSubreddit(draft.subreddit);
                 if (draft.imageUrl) setImageUrl(draft.imageUrl);
+                setSavedSnapshot(editorSnapshot({ content: draft.content || "", subreddit: draft.subreddit || "", imageUrl: draft.imageUrl || null }));
                 if (draft.id) {
                     const scheduledFor = draft.scheduledFor ? new Date(draft.scheduledFor) : undefined;
                     const validSchedule = scheduledFor && !Number.isNaN(scheduledFor.getTime()) ? scheduledFor : undefined;
@@ -412,8 +418,10 @@ export function PostEditor() {
             // Firestore rejects `undefined` values.
             ...(subreddit.trim() ? { subreddit: subreddit.trim() } : {}),
         };
+        const savedAs = editorSnapshot({ content, subreddit, imageUrl: storageUrl || null });
         if (editingPostId) {
             await updateMutation.mutateAsync({ postId: editingPostId, data: fields });
+            setSavedSnapshot(savedAs);
             return editingPostId;
         }
         const created = await createMutation.mutateAsync({
@@ -426,6 +434,7 @@ export function PostEditor() {
         });
         const id = String(created.id);
         setLoaded({ id, status: "DRAFT", source: "manual" });
+        setSavedSnapshot(savedAs);
         return id;
     }
 
@@ -466,6 +475,21 @@ export function PostEditor() {
     })
 
     const saveLabel = editingPostId ? "Save changes" : "Save draft";
+
+    // Leaving with unsaved work (a link, the Back button, closing the tab) asks first: save, discard or keep editing.
+    const dirty = hasUnsavedChanges({
+        current: editorSnapshot({ content, subreddit, imageUrl }),
+        saved: savedSnapshot,
+        isExistingPost: !!editingPostId,
+        hasText,
+        hasImage: !!imageUrl,
+    });
+    const leaveGuard = useUnsavedChangesGuard(dirty);
+    const saveAndLeave = () => run(async () => {
+        await persistPost();
+        successToast(editingPostId ? "Changes saved." : "Draft saved. Find it under Posts → Drafts.");
+        leaveGuard.proceed();
+    });
     const statusLine = editingPostId
         ? isScheduledPost && loaded?.scheduledFor
             ? `Scheduled for ${formatMoment(loaded.scheduledFor)} (${timeZone}). Changes aren't saved until you press Save changes.`
@@ -625,6 +649,16 @@ export function PostEditor() {
                     </Card>
                 </section>
             </div>
+
+            <UnsavedChangesDialog
+                open={leaveGuard.pending !== null}
+                canSave={hasText}
+                saving={saving}
+                saveLabel={saveLabel}
+                onSave={saveAndLeave}
+                onDiscard={leaveGuard.proceed}
+                onStay={leaveGuard.stay}
+            />
 
             <SharedAlertDialog
                 open={confirmPublish}
