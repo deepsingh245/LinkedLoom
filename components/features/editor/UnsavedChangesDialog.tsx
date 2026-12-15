@@ -2,6 +2,7 @@ import { Loader2 } from "lucide-react"
 
 import {
     AlertDialog,
+    AlertDialogCancel,
     AlertDialogContent,
     AlertDialogDescription,
     AlertDialogHeader,
@@ -34,7 +35,9 @@ export function UnsavedChangesDialog({ open, canSave, saving, saveLabel, onSave,
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-                    <Button type="button" variant="outline" onClick={onStay} disabled={saving}>Keep editing</Button>
+                    <AlertDialogCancel asChild>
+                        <Button type="button" variant="outline" disabled={saving}>Keep editing</Button>
+                    </AlertDialogCancel>
                     <Button type="button" variant="outline" onClick={onDiscard} disabled={saving} className="text-destructive hover:text-destructive">Discard changes</Button>
                     {canSave && (
                         <Button type="button" onClick={onSave} disabled={saving}>

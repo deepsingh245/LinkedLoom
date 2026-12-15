@@ -81,7 +81,10 @@ test.describe("Content Studio", () => {
         await page.keyboard.press("ArrowRight");
         await page.keyboard.press("ArrowRight");
         await page.keyboard.press("Enter");
-        await panel.getByLabel("Time").fill("10:30");
+        for (const [name, value] of [["Hour", "10"], ["Minute", "30"], ["AM or PM", "AM"]]) {
+            await panel.getByRole("combobox", { name }).press("Enter");
+            await page.getByRole("option", { name: value, exact: true }).press("Enter");
+        }
         const confirm = panel.getByRole("button", { name: /^Schedule for / });
         await expect(confirm).toBeEnabled();
         await confirm.press("Enter");
