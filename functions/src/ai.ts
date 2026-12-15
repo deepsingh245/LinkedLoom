@@ -192,6 +192,40 @@ export const enhanceImagePrompt = onCall(
     }
 );
 
+/**
+ * The editor's "Write with AI": validates the request, runs the metered model call, refuses non-posts.
+ * Shared by the `generatePost` callable and Ask LinkedLoom's draft tool so both keep the same limits and daily cap.
+ */
+export async function generatePostForUser(uid: string, data: unknown): Promise<{ content: string }> {
+    // Validation, prompt and refusal rules live in editor/post-prompt.ts (unit-tested there).
+    const parsed = parsePostRequest(data);
+    if (!parsed.ok) throw new HttpsError("invalid-argument", parsed.message);
+    const req = parsed.request;
+
+    const workspaceId = await ensureWorkspace(uid);
+    const { system, prompt } = buildPostPrompt(req);
+
+    const result = await runAIStructured(
+        {
+            workspaceId,
+            uid,
+            feature: req.mode === "rephrase" ? "editor.rephrasePost" : "editor.generatePost",
+            managedModel: EDITOR_TEXT_MODEL,
+            chargeCredits: false,
+            dailyCap: textCap,
+        },
+        { system, prompt, maxOutputTokens: maxOutputTokensFor(req) },
+        POST_RESULT_SPEC
+    );
+
+    // The model's own `reason` is never shown: it's model-written text.
+    if (result.data.kind === "not_a_post") throw new HttpsError("failed-precondition", NOT_A_POST_MESSAGE[req.mode]);
+    const content = result.data.post.trim();
+    if (!content) throw new HttpsError("internal", "The AI returned an unexpected response. Please try again.", { kind: "bad_output" });
+
+    return { content };
+}
+
 export const generatePost = onCall(
     async (request) => {
         if (!request.auth) {
@@ -200,34 +234,6 @@ export const generatePost = onCall(
                 "User must be logged in."
             );
         }
-
-        // Validation, prompt and refusal rules live in editor/post-prompt.ts (unit-tested there).
-        const parsed = parsePostRequest(request.data);
-        if (!parsed.ok) throw new HttpsError("invalid-argument", parsed.message);
-        const req = parsed.request;
-
-        const uid = request.auth.uid;
-        const workspaceId = await ensureWorkspace(uid);
-        const { system, prompt } = buildPostPrompt(req);
-
-        const result = await runAIStructured(
-            {
-                workspaceId,
-                uid,
-                feature: req.mode === "rephrase" ? "editor.rephrasePost" : "editor.generatePost",
-                managedModel: EDITOR_TEXT_MODEL,
-                chargeCredits: false,
-                dailyCap: textCap,
-            },
-            { system, prompt, maxOutputTokens: maxOutputTokensFor(req) },
-            POST_RESULT_SPEC
-        );
-
-        // The model's own `reason` is never shown: it's model-written text.
-        if (result.data.kind === "not_a_post") throw new HttpsError("failed-precondition", NOT_A_POST_MESSAGE[req.mode]);
-        const content = result.data.post.trim();
-        if (!content) throw new HttpsError("internal", "The AI returned an unexpected response. Please try again.", { kind: "bad_output" });
-
-        return { content };
+        return generatePostForUser(request.auth.uid, request.data);
     }
 );

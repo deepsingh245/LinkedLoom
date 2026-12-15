@@ -51,9 +51,54 @@ export interface CallOptions {
     timeoutMs: number;
 }
 
+// ---- Tool (function) calling ----
+export interface AIToolDeclaration {
+    name: string;
+    description: string;
+    /** JSON Schema (an object schema) for the arguments. */
+    parameters: Record<string, unknown>;
+}
+
+export interface AIToolCall {
+    id?: string;
+    name: string;
+    args: Record<string, unknown>;
+}
+
+/** One turn of a tool conversation, provider neutral. */
+export type AIToolTurn =
+    | { role: "user"; text: string }
+    /**
+     * A model turn. `raw` is the provider's own copy of it and, when present, is sent back unchanged:
+     * some models (Gemini 3) require their own tool-call turn, including hidden signatures, to be echoed.
+     * It only needs to live for the current request; never store it.
+     */
+    | { role: "model"; text?: string; toolCalls?: AIToolCall[]; raw?: unknown }
+    | { role: "tool"; results: Array<{ name: string; id?: string; result: unknown }> };
+
+export interface AIToolsRequest {
+    model: string;
+    system?: string;
+    turns: AIToolTurn[];
+    tools: AIToolDeclaration[];
+    maxOutputTokens: number;
+    temperature?: number;
+    /** "none" forces a plain-text answer (used once the tool budget is spent). Default "auto". */
+    toolChoice?: "auto" | "none";
+}
+
+export interface AIToolsResult extends AIResult {
+    /** Empty when the model answered in text. */
+    toolCalls: AIToolCall[];
+    /** The model's turn as the provider wants it echoed back (see AIToolTurn). */
+    raw?: unknown;
+}
+
 export interface AIProvider {
     id: ProviderId;
     generateText(request: AIRequest, options: CallOptions): Promise<AIResult>;
+    /** Multi-turn generation with function calling (providers that support it). */
+    generateWithTools?(request: AIToolsRequest, options: CallOptions): Promise<AIToolsResult>;
     generateStructured<T>(request: AIRequest, spec: StructuredSpec<T>, options: CallOptions): Promise<StructuredAIResult<T>>;
     /** Web-search-grounded generation (providers that support it). Sources are the pages the answer is based on. */
     search?(request: AIRequest, options: CallOptions): Promise<GroundedResult>;

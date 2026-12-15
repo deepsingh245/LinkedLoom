@@ -14,7 +14,7 @@ export interface FaqEntry {
     links: Array<{ label: string; href: string }>;
 }
 
-const FAQ_ENTRIES: FaqEntry[] = [
+export const FAQ_ENTRIES: FaqEntry[] = [
     {
         id: "approval_safety",
         keywords: ["approve", "approval", "auto-publish", "autopublish", "pause", "stop all", "kill switch", "control", "publish without asking"],

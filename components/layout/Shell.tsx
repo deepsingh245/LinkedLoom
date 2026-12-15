@@ -20,7 +20,7 @@ import type { UserPreferences } from "@/types";
 import { applyDisplayPreferences, mergePreferences } from "@/lib/preferences";
 import { NAV_LABELS, SETTINGS_SECTIONS, breadcrumbFor } from "@/lib/navigation";
 import { StarterHelper } from "@/components/features/starter-helper/StarterHelper";
-import { ASK_LINKEDLOOM_OPEN_EVENT, AskLinkedLoomPanel } from "@/components/features/ask-linkedloom/AskLinkedLoomPanel";
+import { ASK_LINKEDLOOM_LAUNCHER_ID, ASK_LINKEDLOOM_OPEN_EVENT, AskLinkedLoomPanel } from "@/components/features/ask-linkedloom/AskLinkedLoomPanel";
 
 const AUTOPILOT_ENABLED = process.env.NEXT_PUBLIC_AUTOPILOT_ENABLED === "true";
 
@@ -125,6 +125,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             {!askOpen && (
                 <Button
                     type="button"
+                    id={ASK_LINKEDLOOM_LAUNCHER_ID}
                     onClick={() => setAskOpen(true)}
                     aria-label="Ask LinkedLoom"
                     className="fixed bottom-20 right-4 z-40 h-11 gap-2 rounded-full bg-primary px-4 text-xs font-semibold text-primary-foreground shadow-lg transition-transform hover:bg-primary/90 active:translate-y-px lg:bottom-6 lg:right-6"

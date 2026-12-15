@@ -11,7 +11,8 @@
     "test:tz": "node scripts/test-time-zones.mjs",
     "test:ui": "playwright test --project=chromium-light",
     "test:a11y": "playwright test e2e/a11y.spec.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "export:ask-kb": "node --no-warnings --experimental-strip-types scripts/export-ask-kb.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

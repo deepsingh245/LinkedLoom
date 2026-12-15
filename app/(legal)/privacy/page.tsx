@@ -3,7 +3,7 @@ import { LegalPage, CONTACT_EMAIL } from "@/components/legal/LegalPage";
 
 export const metadata: Metadata = {
     title: "Privacy Policy",
-    description: "How LinkedLoom collects, uses and deletes your data, including data from LinkedIn and Reddit.",
+    description: "How LinkedLoom collects, uses and deletes your data, including data from LinkedIn.",
 };
 
 export default function PrivacyPage() {
@@ -11,7 +11,7 @@ export default function PrivacyPage() {
         <LegalPage title="Privacy Policy">
             <section>
                 <p>
-                    LinkedLoom helps you write, schedule and publish your own posts to LinkedIn and Reddit.
+                    LinkedLoom helps you write, schedule and publish your own posts to LinkedIn. Publishing to Reddit is not currently offered (see section 4).
                     This policy explains what we collect, why, who we share it with, and how you can delete it.
                 </p>
             </section>
@@ -25,18 +25,19 @@ export default function PrivacyPage() {
                         <strong>AI Autopilot (research):</strong> persona settings you create (topics, feed URLs, schedule), research runs, and the drafts they
                         produce, including titles, links, dates and short quoted excerpts of the public web pages used as sources. During a run, fetched article text may also be held in server-only temporary run artifacts. These are deleted when the run ends and marked to expire after 24 hours if the run does not finish.
                     </li>
+                    <li><strong>Ask LinkedLoom chats:</strong> the last messages of a conversation with the in-app assistant, and any action waiting for your confirmation, stored privately in your workspace and set to expire after 24 hours. Text you ask it about is sent to Google&apos;s AI services to produce the answer. Please don&apos;t paste passwords or API keys into the chat.</li>
                     <li><strong>Messages you send us:</strong> when you use the <a href="/contact">contact form</a>, your name, email address, topic and message (and your account ID if you&apos;re signed in). We keep them to answer you and email them to our team; we don&apos;t use them for anything else.</li>
                     <li><strong>LinkedIn connection:</strong> when you connect LinkedIn, an access token and basic profile identifiers needed to publish on your behalf.</li>
                     <li>
-                        <strong>Reddit connection:</strong> when you connect Reddit, your Reddit username and user ID, profile icon URL,
+                        <strong>Reddit (not currently offered):</strong> if you connected Reddit before it was paused, we may still hold your Reddit username and user ID, profile icon URL,
                         OAuth access and refresh tokens, and a log of posts we submitted for you (time, subreddit and post ID).
-                        For your analytics dashboard we also read the score and comment count of <em>your own</em> recent submissions.
+                        We are not adding new Reddit connections or publishing to Reddit at the moment.
                     </li>
                     <li><strong>Technical data:</strong> basic usage and device information handled by our hosting and authentication providers.</li>
                 </ul>
                 <p className="mt-3">
                     We do <strong>not</strong> access your Reddit password, private messages, mod mail, email address, IP address, browsing history,
-                    or other users&apos; content. We do not scrape Reddit.
+                    or other users&apos; content, and we do not scrape Reddit.
                 </p>
             </section>
 
@@ -54,7 +55,7 @@ export default function PrivacyPage() {
                         To use the company information you upload to Autopilot (.md or .txt files such as company details, brand guidelines or product descriptions): the text is stored privately in your workspace and parts of it are sent to the selected AI provider when drafts are written. You can turn each file off or delete it at any time. Don&apos;t upload passwords, personal data of others or confidential material you aren&apos;t allowed to share with an AI provider.
                     </li>
                     <li>To generate drafts and images with AI when you ask for it, or when you opt into automatic research. Relevant persona settings, source excerpts and draft text may be sent to the selected AI provider.</li>
-                    <li>To secure the service, prevent abuse (for example, a daily limit on Reddit posts per user) and fix problems.</li>
+                    <li>To secure the service, prevent abuse (for example, daily limits on AI use and research runs) and fix problems.</li>
                 </ul>
                 <p className="mt-3">
                     We do not sell your data. We do not use Reddit data, or any data obtained from Reddit, to train, fine-tune or prompt
@@ -67,22 +68,22 @@ export default function PrivacyPage() {
                 <p>We share data only with providers that run the service for us:</p>
                 <ul>
                     <li>Google Firebase / Google Cloud (authentication, database, file storage, hosting and server functions).</li>
-                    <li>Google AI services (Gemini / Vertex AI) to generate text and images when you request them, and to search the web when you enable web search.</li>
+                    <li>Google AI services (Gemini / Vertex AI, and Google Cloud search and ranking services) to generate text and images when you request them, to search the web when you enable web search, to rank research sources and to check drafts against their sources.</li>
                     <li>OpenAI, only if you connect your own OpenAI API key; your key is stored in Google Cloud Secret Manager and used only to run your requests.</li>
-                    <li>LinkedIn and Reddit, when you publish or sync through the accounts you connected.</li>
+                    <li>LinkedIn, when you publish or sync through the account you connected.</li>
                 </ul>
                 <p className="mt-3">We may also disclose information if required by law.</p>
             </section>
 
             <section>
-                <h2>4. Reddit data and the Reddit User Agreement</h2>
+                <h2>4. Reddit (not currently offered)</h2>
                 <p>
-                    Use of Reddit through LinkedLoom is subject to Reddit&apos;s{" "}
+                    Publishing to Reddit through LinkedLoom is on hold. If you connected Reddit earlier, the data described in section 1 stays private to you and is used only
+                    for that connection. Any use of Reddit through LinkedLoom is subject to Reddit&apos;s{" "}
                     <a href="https://www.redditinc.com/policies/user-agreement" target="_blank" rel="noreferrer">User Agreement</a>,{" "}
                     <a href="https://www.reddit.com/policies/privacy-policy" target="_blank" rel="noreferrer">Privacy Policy</a> and{" "}
                     <a href="https://support.reddithelp.com/hc/en-us/articles/42728983564564-Responsible-Builder-Policy" target="_blank" rel="noreferrer">Responsible Builder Policy</a>.
-                    Posts you publish on Reddit are public and governed by Reddit and the rules of each subreddit.
-                    If you delete a post on Reddit, it is no longer shown in your LinkedLoom analytics.
+                    Posts you published on Reddit are public and governed by Reddit and the rules of each subreddit.
                 </p>
             </section>
 
@@ -90,8 +91,8 @@ export default function PrivacyPage() {
                 <h2>5. Retention and deletion</h2>
                 <ul>
                     <li>
-                        <strong>Disconnect Reddit:</strong> in <em>Settings → Profile → Reddit → Disconnect</em>. We revoke your tokens at Reddit and
-                        delete your stored Reddit credentials, Reddit post log and the linked username.
+                        <strong>Reddit data:</strong> if you connected Reddit earlier and want it removed, email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+                        We revoke your tokens at Reddit and delete your stored Reddit credentials, Reddit post log and the linked username.
                     </li>
                     <li>You can revoke LinkedLoom&apos;s access at any time at <a href="https://www.reddit.com/prefs/apps" target="_blank" rel="noreferrer">reddit.com/prefs/apps</a>.</li>
                     <li>You can delete drafts and posts inside the app.</li>

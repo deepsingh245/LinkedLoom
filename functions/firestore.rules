@@ -113,6 +113,13 @@ service cloud.firestore {
         allow write: if false;
       }
 
+      // Ask LinkedLoom conversations. Each person reads only their own; every write goes through the callables
+      // (functions/src/ask-linkedloom/sessions.ts), including the confirmation that is waiting for a click.
+      match /askSessions/{sessionId} {
+        allow read: if isWorkspaceMember(workspaceId) && resource.data.uid == request.auth.uid;
+        allow write: if false;
+      }
+
       // Research & drafts (Phase 3). Written by Cloud Functions only.
       // runLocks is intentionally absent: the catch-all denies it to clients.
       match /workflowRuns/{runId} {

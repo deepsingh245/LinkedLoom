@@ -40,7 +40,7 @@ Where the project stands, what's missing before launch, what to build next, and 
 4. **Settings to fill in:** `NEXT_PUBLIC_CONTACT_EMAIL` (legal pages), `SMTP_URI` secret and `CONTACT_INBOX_EMAIL` (contact form and ops alerts), optionally `OPS_ALERT_EMAIL`. Add the production domain to Firebase Auth **Authorized domains**.
 5. **App Check:** needs a reCAPTCHA key registered in the console, then a small change in `lib/firebase.ts`.
 6. **Console:** budget alerts, Firestore backups, TTL policies on `researchItems.expireAt`, `artifacts.expireAt` and (optionally) `oauthStates`.
-7. **Legal copy:** the privacy policy still has Reddit wording. It may matter for Reddit's API review, so decide before changing it.
+7. **Legal copy:** the privacy policy no longer describes Reddit as live (it says publishing to Reddit is on hold and keeps the data-handling promises for anyone who connected earlier). **Still to do:** `app/(legal)/terms/page.tsx` has Reddit wording, and `lib/marketing.ts` (`START_FREE_PROMISE`) still says "LinkedIn, X, and Reddit", which contradicts the product-truth rule in `docs/DESIGN.md`. Decide with the owner, then change both (Ask's knowledge export deliberately leaves terms and marketing out until then).
 8. **Stray accounts** from the old LinkedIn login flow (LinkedIn-only email, empty workspace) were never merged. List `users` documents that have `linkedin` but no personas or posts and decide case by case.
 9. **Manual browser pass** with the seeded emulators: the A4 run dialog and auto-research setting, the A5 screens (approve, reschedule, unschedule, auto-publish, needs-check, MISSED, republish), and the editor rephrase plus Undo.
 
@@ -99,6 +99,7 @@ reconcileResearchSchedule (daily) → rebuilds the schedule index from personas
 - Credits are an append-only ledger with reservations. Reserve the worst case, settle the real cost, release the rest; `sweepCreditReservations` releases holds that never settled. 100 credits is about $1 illustratively, with a 1.3 margin. New workspaces get 200 trial credits.
 - Editor AI (post writer, image prompt, image) is **metered but not charged**, with daily caps per workspace (`EDITOR_TEXT_DAILY_CAP` 100, `EDITOR_IMAGE_DAILY_CAP` 30). BYOK calls are capped separately (`BYOK_DAILY_CALL_CAP` 200).
 - Heavy SDKs (`openai`, `@google/genai`, `secret-manager`, `cheerio`, `vertexai`, `nodemailer`) are lazy-loaded with `require()` inside functions. Eager imports once pushed function discovery past Firebase's 10 s limit.
+- **Discovery Engine** (`ai-core/discovery-engine.ts`, optional, off by default, `DISCOVERY_ENGINE_*`): product-knowledge search for Ask, candidate ranking in research Step 2 (`autopilot/research/discovery.ts` `rankShortlist`, reorders only, never drops) and a grounding score for drafts in Step 6 (blended into `qualityScore` at 20%, never accepts or rejects a draft). Every call returns `null` on any problem and the old behaviour continues. Billed to the GCP project, not to user credits. **Live behaviour not verified yet.**
 
 ### 3.3 Editor AI writer (`functions/src/editor/`)
 
@@ -138,10 +139,19 @@ reconcileResearchSchedule (daily) → rebuilds the schedule index from personas
 
 All Autopilot data is under `workspaces/{uid}` (`workspaceId == uid` today). Clients **read** (owner only); every write goes through callables.
 
-- **Client-readable:** `personas`, `settings/config` (kill switch), `members`, `auditLogs`, `aiConnections`, `creditWallets/main`, `creditLedger`, `creditReservations`, `usageRecords`, `personaUsage`, `workflowRuns`, `contentItems`, `researchItems`, `contextDocs`.
+- **Client-readable:** `askSessions` (own conversations only), `personas`, `settings/config` (kill switch), `members`, `auditLogs`, `aiConnections`, `creditWallets/main`, `creditLedger`, `creditReservations`, `usageRecords`, `personaUsage`, `workflowRuns`, `contentItems`, `researchItems`, `contextDocs`.
 - **Server-only:** `aiConnectionSecrets`, `runLocks`, `usageCounters`, `workflowRuns/*/artifacts`, `contextTexts`, and top-level `researchSchedule`, `rateLimits`, `system/*` (except the readable `publisher` heartbeat), `linkedinIdentities`, `oauthStates`, `contactMessages`, `contactRateLimits`, `mail`, `_emulatorSecrets`, `_mockFlags`.
 - Drafts leave Autopilot through `approveContent` (→ `posts/autopilot_<id>`) or `exportContentToDraft` ("Send to my drafts" → a plain `DRAFT`).
 - Rules: `functions/firestore.rules`, `storage.rules`. Indexes: `functions/firestore.indexes.json` (collection-group overrides for `personas.research.autoRun`, `workflowRuns.status`, `workflowRuns.createdAt`, `usageRecords.createdAt`, plus `posts` and `creditReservations`).
+
+### 3.8 Ask LinkedLoom assistant (`functions/src/ask-linkedloom/`)
+
+- One callable, two engines. With a live `GEMINI_API_KEY` (and not mock mode) `askLinkedLoom` runs the tool-calling assistant (`assistant.ts`). Under the emulators, in mock mode or with `ASK_LINKEDLOOM_LOCAL_ADAPTER` it keeps the original guided persona flow (`turn.ts` `processAskTurn`), so local work and the old tests need no key. In mock mode a `[mock:tool name {json}]` marker in the message scripts the model and routes to the assistant (this is how the e2e and Playwright tests drive it).
+- **Tools** (`tools/registry.ts`, one table): tier 1 read-only (knowledge search, overview, posts, analytics, personas, drafts, runs, AI keys; at most 4 per message); tier 2 reversible writes (draft, schedule, persona (paused, manual), pause/resume/archive, run research, edit draft…; at most 3 per message); tier 3 confirm-first (`publishPostNow`, `approveDraft`, `turnOnAutoPublish`, `stopAutopilot`, `deletePersona`, `revokeAiConnection`): `prepare` validates and describes, the arguments are stored server-side in the session, and only `confirmAskLinkedLoomAction` runs them (`pending → executing → done|cancelled|failed`, claimed once in a transaction, 10 minute expiry). Tier 4 (API keys, Reddit, admin, billing) has no tools. The model never supplies a uid or workspace id; callables are reused through `tools/deps.ts` `invoke` (`onCall(...).run`), so their validation, rate limits and audit apply.
+- Autopilot tools are offered only when the browser says Autopilot is on (`autopilotAvailable`, from `NEXT_PUBLIC_AUTOPILOT_ENABLED`) and the workspace kill switch is not off.
+- Tool results and knowledge snippets are fenced (`escapeBlockText`) and the system prompt says they are data. A pasted API key or token is refused before any model call and never stored.
+- Conversations: `workspaces/{uid}/askSessions/{id}` (server-written, owner-readable, last 16 messages, `expiresAt` +24 h; needs a TTL policy). Server post helpers: `functions/src/posts/service.ts` (mirrors the client post rules).
+- Metering: every model step goes through `runAITools` (usage records, feature `ask.turn`); the daily cap (`ASK_DAILY_CAP`, 100) is taken on the first step of a message only. **Credits:** each message is charged once (`createLiveDriver` `begin`/`finish`): a hold of `ASK_RESERVE_CREDITS` before the first step (refused with `resource-exhausted` if the balance is short), settled for the real cost with a 1-credit minimum, released if nothing was used. Confirm/Cancel clicks are free; the steps themselves run with `chargeCredits: false`. `gemini-3.5-flash-lite` still has no price in `pricing.ts`, so the fallback price decides the cost until it is added.
 
 ## 4. Decisions (don't relitigate without the owner)
 

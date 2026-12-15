@@ -34,5 +34,6 @@ export enum FirebaseFunctions {
     GET_LINKEDIN_CONNECTION_STATUS = "getLinkedInConnectionStatus",
     GET_OPS_SUMMARY = "getOpsSummary",
     ASK_LINKEDLOOM = "askLinkedLoom",
+    CONFIRM_ASK_LINKEDLOOM_ACTION = "confirmAskLinkedLoomAction",
 }
 

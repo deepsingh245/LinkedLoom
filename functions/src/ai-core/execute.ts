@@ -12,6 +12,9 @@ import { consumeDailyQuota, recordUsage, UsageStatus } from "./usage";
 import {
     AIRequest,
     AIResult,
+    AIToolDeclaration,
+    AIToolsResult,
+    AIToolTurn,
     BillingMode,
     GroundedResult,
     ModelProfile,
@@ -191,4 +194,35 @@ export function runAIGrounded(ctx: RunContext, prompt: RunPrompt): Promise<Groun
 
 export function runAIStructured<T>(ctx: RunContext, prompt: RunPrompt, spec: StructuredSpec<T>): Promise<StructuredAIResult<T> & { meta: RunMeta }> {
     return run(ctx, prompt, (provider, request, apiKey) => provider.generateStructured(request, spec, { apiKey, timeoutMs: TIMEOUT_MS }));
+}
+
+export interface ToolConversation {
+    turns: AIToolTurn[];
+    tools: AIToolDeclaration[];
+    toolChoice?: "auto" | "none";
+}
+
+/**
+ * One model step of a tool-calling conversation (Gemini function calling). Shares quota, usage records and
+ * credit handling with every other AI call. A caller looping over several steps in one user turn should set
+ * `ctx.dailyCap` on the first step only (each step is one call) and give each step its own idempotency key.
+ */
+export function runAITools(ctx: RunContext, prompt: Omit<RunPrompt, "prompt">, conversation: ToolConversation): Promise<AIToolsResult & { meta: RunMeta }> {
+    // Only used to size a credit reservation; the real conversation travels in `conversation`.
+    const sizeProxy = conversation.turns.map((t) => (t.role === "user" ? t.text : t.role === "model" ? t.text ?? "" : JSON.stringify(t.results))).join("\n");
+    return run(ctx, { ...prompt, prompt: sizeProxy }, (provider, request, apiKey) => {
+        if (!provider.generateWithTools) throw new ProviderError("bad_request", `${provider.id} doesn't support tool calling.`);
+        return provider.generateWithTools(
+            {
+                model: request.model,
+                system: request.system,
+                turns: conversation.turns,
+                tools: conversation.tools,
+                maxOutputTokens: request.maxOutputTokens,
+                temperature: request.temperature,
+                toolChoice: conversation.toolChoice,
+            },
+            { apiKey, timeoutMs: TIMEOUT_MS }
+        );
+    });
 }

@@ -1,4 +1,4 @@
-import { AIProvider, AIRequest, AIResult, CallOptions, GroundedResult, ProviderError, StructuredAIResult, StructuredSpec } from "../types";
+import { AIProvider, AIRequest, AIResult, AIToolsRequest, AIToolsResult, AIToolTurn, CallOptions, GroundedResult, ProviderError, StructuredAIResult, StructuredSpec } from "../types";
 import { GROUNDING_COST_MICRO_USD_PER_QUERY } from "../pricing";
 import { parseStructured, toProviderJsonSchema } from "./structured";
 
@@ -88,9 +88,76 @@ async function search(request: AIRequest, options: CallOptions): Promise<Grounde
     }
 }
 
+type GeminiContent = import("@google/genai").Content;
+
+/** Provider-neutral turns → Gemini `contents`. A model turn with `raw` is echoed back untouched. */
+export function toGeminiContents(turns: AIToolTurn[]): GeminiContent[] {
+    return turns.map((turn): GeminiContent => {
+        if (turn.role === "user") return { role: "user", parts: [{ text: turn.text }] };
+        if (turn.role === "model") {
+            if (turn.raw) return turn.raw as GeminiContent;
+            return {
+                role: "model",
+                parts: [
+                    ...(turn.text ? [{ text: turn.text }] : []),
+                    ...(turn.toolCalls ?? []).map((c) => ({ functionCall: { ...(c.id ? { id: c.id } : {}), name: c.name, args: c.args } })),
+                ],
+            };
+        }
+        return {
+            role: "user",
+            parts: turn.results.map((r) => ({
+                functionResponse: { ...(r.id ? { id: r.id } : {}), name: r.name, response: { output: r.result } },
+            })),
+        };
+    });
+}
+
+async function generateWithTools(request: AIToolsRequest, options: CallOptions): Promise<AIToolsResult> {
+    try {
+        const { FunctionCallingConfigMode } = sdk();
+        const response = await client(options.apiKey, options.timeoutMs).models.generateContent({
+            model: request.model,
+            contents: toGeminiContents(request.turns),
+            config: {
+                ...(request.system ? { systemInstruction: request.system } : {}),
+                maxOutputTokens: request.maxOutputTokens,
+                ...(request.temperature !== undefined ? { temperature: request.temperature } : {}),
+                ...(request.tools.length ?
+                    {
+                        tools: [{ functionDeclarations: request.tools.map((t) => ({ name: t.name, description: t.description, parametersJsonSchema: t.parameters })) }],
+                        toolConfig: { functionCallingConfig: { mode: request.toolChoice === "none" ? FunctionCallingConfigMode.NONE : FunctionCallingConfigMode.AUTO } },
+                    } :
+                    {}),
+            },
+        });
+        const content = response.candidates?.[0]?.content;
+        const toolCalls = (response.functionCalls ?? [])
+            .filter((c) => c.name)
+            .map((c) => ({ ...(c.id ? { id: c.id } : {}), name: c.name as string, args: (c.args ?? {}) as Record<string, unknown> }));
+        // Visible text only (not hidden "thought" parts).
+        const text = (content?.parts ?? []).filter((p) => typeof p.text === "string" && !p.thought).map((p) => p.text).join("");
+        const usage = response.usageMetadata;
+        return {
+            text,
+            toolCalls,
+            ...(content ? { raw: content } : {}),
+            usage: {
+                inputTokens: usage?.promptTokenCount ?? 0,
+                outputTokens: (usage?.candidatesTokenCount ?? 0) + (usage?.thoughtsTokenCount ?? 0),
+            },
+            model: request.model,
+            provider: "gemini",
+        };
+    } catch (error) {
+        throw toProviderError(error);
+    }
+}
+
 export const geminiProvider: AIProvider = {
     id: "gemini",
     search,
+    generateWithTools,
     generateText: (request, options) => generate(request, options),
     async generateStructured<T>(request: AIRequest, spec: StructuredSpec<T>, options: CallOptions): Promise<StructuredAIResult<T>> {
         const result = await generate(request, options, toProviderJsonSchema(spec));

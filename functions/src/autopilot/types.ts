@@ -61,7 +61,8 @@ export type AuditAction =
     | "post.republish"
     | "run.cancel"
     | "run.retry"
-    | "schedule.sync";
+    | "schedule.sync"
+    | "ask.action";
 
 export type AuditLog = {
     action: AuditAction;
