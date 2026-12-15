@@ -10,7 +10,7 @@ import { RunSteps, statsSummary } from "./RunSteps"
 import { useCancelRun, useRunResearch } from "@/lib/query/hooks/use-research"
 import { subscribeToRun } from "@/lib/firebase/research"
 import { queryKeys } from "@/lib/query/query-keys"
-import { Routes } from "@/lib/routes"
+import { Routes, autopilotPersonaRoute } from "@/lib/routes"
 import type { Persona } from "@/types/autopilot"
 import type { WorkflowRun } from "@/types/research"
 
@@ -87,7 +87,7 @@ export function RunResearchDialog({ persona, userId, open, onOpenChange }: RunRe
                 <DialogHeader>
                     <DialogTitle>Run research for “{persona.name}”</DialogTitle>
                     <DialogDescription>
-                        Reads your feeds{persona.research.webSearch ? " and searches the web (Gemini)" : ""}, writes up to 3 sourced drafts and fact-checks them.
+                        {hasSources ? <>{persona.research.feedUrls.length > 0 ? "Reads your feeds" : "Searches the web (Gemini)"}{persona.research.feedUrls.length > 0 && persona.research.webSearch ? " and searches the web (Gemini)" : ""}, writes up to 3 sourced drafts and fact-checks them.</> : "Choose a research source to write sourced, fact-checked drafts."}
                         This uses AI ({persona.ai.connectionId ? "your key" : "LinkedLoom credits"}) and can take a few minutes. Nothing is published.
                     </DialogDescription>
                 </DialogHeader>
@@ -95,7 +95,7 @@ export function RunResearchDialog({ persona, userId, open, onOpenChange }: RunRe
                 {!hasSources && (
                     <p className="flex items-start gap-2 rounded-xl border border-border bg-accent/40 p-3 text-sm text-muted-foreground">
                         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                        Add at least one RSS feed (or turn on web search) in this persona first.
+                        To run research, add an RSS or Atom feed URL, or turn on Web search in this persona. <Link href={autopilotPersonaRoute(persona.id)} className="font-medium text-primary underline underline-offset-2 hover:text-foreground">Edit persona</Link>
                     </p>
                 )}
 
