@@ -12,6 +12,7 @@ export enum FirebaseFunctions {
     ADD_AI_CONNECTION = "addAIConnection",
     TEST_AI_CONNECTION = "testAIConnection",
     REVOKE_AI_CONNECTION = "revokeAIConnection",
+    SET_DEFAULT_AI_CONNECTION = "setDefaultAIConnection",
     TEST_PERSONA_GENERATION = "testPersonaGeneration",
     RUN_RESEARCH = "runResearch",
     CANCEL_RUN = "cancelRun",

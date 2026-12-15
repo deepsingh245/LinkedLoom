@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emptyPersonaValues, toPersonaInput } from "./persona-draft";
+import { CREDITS_ONLY_ID, DEFAULT_BILLING_ID, emptyPersonaValues, toPersonaInput } from "./persona-draft";
 import { personaFormSchema } from "@/lib/schemas/persona";
 
 describe("persona-draft helpers", () => {
@@ -18,5 +18,32 @@ describe("persona-draft helpers", () => {
     expect("connectionId" in input.ai).toBe(false);
     expect(input.publishing.approvalMode).toBe("manual");
     expect(input.research.autoRun).toBe(false);
+  });
+});
+
+const withBilling = (connectionId: string) => {
+  const values = emptyPersonaValues();
+  values.ai.connectionId = connectionId;
+  return toPersonaInput(values).ai;
+};
+
+describe("toPersonaInput: how a persona pays", () => {
+  it("starts on the workspace default and sends neither a key nor a billing flag", () => {
+    expect(emptyPersonaValues().ai.connectionId).toBe(DEFAULT_BILLING_ID);
+    const ai = withBilling(DEFAULT_BILLING_ID);
+    expect(ai).not.toHaveProperty("connectionId");
+    expect(ai).not.toHaveProperty("billing");
+  });
+
+  it("'credits only' becomes billing: credits, with no key", () => {
+    const ai = withBilling(CREDITS_ONLY_ID);
+    expect(ai).toMatchObject({ billing: "credits" });
+    expect(ai).not.toHaveProperty("connectionId");
+  });
+
+  it("a saved key is pinned by id", () => {
+    const ai = withBilling("abc123");
+    expect(ai).toMatchObject({ connectionId: "abc123" });
+    expect(ai).not.toHaveProperty("billing");
   });
 });

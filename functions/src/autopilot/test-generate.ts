@@ -1,5 +1,6 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { z } from "zod";
+import { personaBilling } from "../ai-core/billing-source";
 import { runAIStructured } from "../ai-core/execute";
 import { parse, requireUid } from "../shared/callable";
 import { personaIdSchema } from "./schema";
@@ -57,7 +58,7 @@ export const testPersonaGeneration = onCall({ timeoutSeconds: 120 }, async (requ
             uid,
             feature: "autopilot.testGenerate",
             personaId,
-            connectionId: persona.ai.connectionId,
+            ...personaBilling(persona.ai),
             modelProfile: persona.ai.modelProfile,
             chargeCredits: true,
             personaMonthlyLimit: persona.ai.monthlyCreditLimit,

@@ -6,13 +6,20 @@ const { consumeDailyQuota, recordUsage } = vi.hoisted(() => ({
 }));
 const { usageUpdate } = vi.hoisted(() => ({ usageUpdate: vi.fn(async (..._args: unknown[]) => undefined) }));
 vi.mock("../src/ai-core/usage", () => ({ consumeDailyQuota, recordUsage, usageRecordsRef: () => ({ doc: (id: string) => ({ update: (data: unknown) => usageUpdate(id, data) }) }) }));
-const { reserveCredits, settleReservation, releaseReservation } = vi.hoisted(() => ({
+const { reserveCredits, settleReservation, releaseReservation, availableCredits } = vi.hoisted(() => ({
     reserveCredits: vi.fn(async (..._args: unknown[]) => "res_x"),
     settleReservation: vi.fn(async (..._args: unknown[]) => 1),
     releaseReservation: vi.fn(async (..._args: unknown[]) => undefined),
+    availableCredits: vi.fn(async (..._args: unknown[]) => 1000),
 }));
-vi.mock("../src/billing/credits", () => ({ reserveCredits, settleReservation, releaseReservation }));
+vi.mock("../src/billing/credits", () => ({ reserveCredits, settleReservation, releaseReservation, availableCredits, nextRefillLabel: () => "1 January" }));
+const { findDefaultConnection, resolveConnectionKey } = vi.hoisted(() => ({
+    findDefaultConnection: vi.fn(async (..._args: unknown[]): Promise<unknown> => null),
+    resolveConnectionKey: vi.fn(async (..._args: unknown[]) => ({ provider: "gemini", apiKey: "user-key" })),
+}));
+vi.mock("../src/ai-core/connections-store", () => ({ findDefaultConnection, resolveConnectionKey, markConnectionInvalid: vi.fn(async () => undefined) }));
 
+import { HttpsError } from "firebase-functions/v2/https";
 import { runAITools } from "../src/ai-core/execute";
 import { ASK_RESERVE_CREDITS, createLiveDriver } from "../src/ask-linkedloom/assistant";
 import { parseMockToolCalls } from "../src/ai-core/providers/mock";
@@ -113,7 +120,9 @@ describe("Ask credits (live driver, mock provider)", () => {
     beforeEach(() => {
         process.env.AI_PROVIDER_MOCK = "true";
         process.env.FUNCTIONS_EMULATOR = "true";
-        for (const m of [consumeDailyQuota, recordUsage, reserveCredits, settleReservation, releaseReservation]) m.mockClear();
+        for (const m of [consumeDailyQuota, recordUsage, reserveCredits, settleReservation, releaseReservation, findDefaultConnection, resolveConnectionKey]) m.mockClear();
+        availableCredits.mockResolvedValue(1000);
+        findDefaultConnection.mockResolvedValue(null);
     });
     afterEach(() => {
         delete process.env.AI_PROVIDER_MOCK;
@@ -153,6 +162,38 @@ describe("Ask credits (live driver, mock provider)", () => {
         await expect(partial.step({ ...input, turns: [{ role: "user", text: "[mock:rate_limit]" }], index: 1 })).rejects.toBeTruthy();
         await partial.finish!(false);
         expect(settleReservation).toHaveBeenCalledTimes(1);
+    });
+
+    it("runs on the default key, with no hold and no credits, once credits are used up", async () => {
+        availableCredits.mockResolvedValue(0);
+        findDefaultConnection.mockResolvedValue({ id: "k1", provider: "gemini", status: "active", isDefault: true });
+        const driver = createLiveDriver({ uid: "u1", workspaceId: "w1", turnId: "turn5" });
+        await driver.begin!();
+        expect(reserveCredits).not.toHaveBeenCalled();
+        await driver.step({ ...input, index: 0 });
+        expect(resolveConnectionKey).toHaveBeenCalledWith("w1", "k1");
+        expect(recordUsage.mock.calls[0][2]).toMatchObject({ billingMode: "byok", credits: 0, status: "ok" });
+        await driver.finish!(true);
+        expect(settleReservation).not.toHaveBeenCalled();
+        expect(releaseReservation).not.toHaveBeenCalled();
+    });
+
+    it("refuses the message with the out-of-credits error when credits and the default key are both gone", async () => {
+        availableCredits.mockResolvedValue(0);
+        const driver = createLiveDriver({ uid: "u1", workspaceId: "w1", turnId: "turn6" });
+        await expect(driver.begin!()).rejects.toMatchObject({ code: "resource-exhausted", details: { kind: "out_of_credits" } });
+        expect(recordUsage).not.toHaveBeenCalled();
+    });
+
+    it("falls back to the default key when another request spent the credits between the check and the hold", async () => {
+        findDefaultConnection.mockResolvedValue({ id: "k1", provider: "gemini", status: "active", isDefault: true });
+        reserveCredits.mockRejectedValueOnce(new HttpsError("resource-exhausted", "Not enough AI credits", { kind: "insufficient_credits" }));
+        const driver = createLiveDriver({ uid: "u1", workspaceId: "w1", turnId: "turn7" });
+        await driver.begin!();
+        await driver.step({ ...input, index: 0 });
+        expect(resolveConnectionKey).toHaveBeenCalledWith("w1", "k1");
+        await driver.finish!(true);
+        expect(settleReservation).not.toHaveBeenCalled();
     });
 
     it("refuses the message when the balance can't cover it, before any model call", async () => {

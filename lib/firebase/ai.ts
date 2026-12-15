@@ -74,6 +74,14 @@ export const revokeAIConnection = async (connectionId: string) => {
   return (await call({ connectionId })).data;
 };
 
+export const setDefaultAIConnection = async (connectionId: string) => {
+  const call = httpsCallable<{ connectionId: string }, { id: string; isDefault: boolean }>(
+    functions,
+    FirebaseFunctions.SET_DEFAULT_AI_CONNECTION
+  );
+  return (await call({ connectionId })).data;
+};
+
 export const testPersonaGeneration = async (personaId: string, topic?: string) => {
   const call = httpsCallable<{ personaId: string; topic?: string }, TestGenerationResult>(
     functions,

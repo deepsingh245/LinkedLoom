@@ -41,7 +41,9 @@ export interface PersonaInput {
     allowImages: boolean;
   };
   ai: {
+    /** A pinned key (BYOK). Without one: `billing` "credits" = credits only; otherwise the workspace default (credits first, then its default key). */
     connectionId?: string;
+    billing?: "default" | "credits";
     modelProfile: ModelProfile;
     monthlyCreditLimit: number;
   };

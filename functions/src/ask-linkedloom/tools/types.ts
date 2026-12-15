@@ -110,6 +110,8 @@ export interface ConnectionSummary {
     label: string;
     provider: string;
     status: string;
+    /** The workspace's default key: pays once free credits are used up, and for Create Post and Ask. */
+    isDefault?: boolean;
 }
 
 export interface EngagementSummary {

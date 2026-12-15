@@ -1,18 +1,23 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import type { VertexAI } from "@google-cloud/vertexai";
 import { runAI, runAIStructured } from "./ai-core/execute";
+import { isInsufficientCredits, outOfCreditsError } from "./ai-core/billing-source";
+import { releaseReservation, reserveCredits, settleReservation } from "./billing/credits";
 import { buildPostPrompt, maxOutputTokensFor, NOT_A_POST_MESSAGE, parsePostRequest, POST_RESULT_SPEC } from "./editor/post-prompt";
 import { buildImagePrompt, parseImagePrompt } from "./editor/image-prompt";
-import { costMicroUsd, PRICE_VERSION } from "./ai-core/pricing";
+import { costMicroUsd, creditsFor, microUsdToCredits, PRICE_VERSION } from "./ai-core/pricing";
 import { consumeDailyQuota, recordUsage } from "./ai-core/usage";
 import { errorMessage } from "./ai-core/redact";
 import { ensureWorkspace } from "./autopilot/workspace";
 import { randomUUID } from "crypto";
 
-// Editor AI features are metered (usage records + daily caps) but never charged credits.
+// Editor AI features are metered (usage records + daily caps). Text is not charged: it runs on LinkedLoom while the workspace has
+// credits, then on its default key; with neither it stops (ai-core/billing-source.ts). Images are charged credits (below).
 const EDITOR_TEXT_MODEL = { provider: "gemini" as const, model: "gemini-3.5-flash-lite" };
 const IMAGE_MODEL = "gemini-2.5-flash-image";
 const TEXT_DAILY_CAP = Number(process.env.EDITOR_TEXT_DAILY_CAP || 100);
+/** Worst case for one image, used to hold credits before the call: a long prompt plus a reference image in, a full-size image out. */
+const IMAGE_RESERVE_CREDITS = creditsFor(IMAGE_MODEL, { inputTokens: 3000, outputTokens: 2000 });
 const IMAGE_DAILY_CAP = Number(process.env.EDITOR_IMAGE_DAILY_CAP || 30);
 
 const textCap = {
@@ -89,13 +94,22 @@ export const generateImage = onCall(
             `You've reached today's limit of ${IMAGE_DAILY_CAP} AI images. Try again tomorrow.`
         );
         const idempotencyKey = randomUUID();
+        // Images are made on LinkedLoom's own Google Cloud project, so they always cost credits (a user's key can't pay for them).
+        // Hold the worst case first; settle the real cost after, release it if the image fails.
+        let reservationId: string;
+        try {
+            reservationId = await reserveCredits(workspaceId, { amount: IMAGE_RESERVE_CREDITS, idempotencyKey, feature: "editor.generateImage" });
+        } catch (error) {
+            if (isInsufficientCredits(error)) throw outOfCreditsError({ images: true });
+            throw error;
+        }
         const usageBase = {
             feature: "editor.generateImage",
             uid,
             provider: "gemini" as const,
             model: IMAGE_MODEL,
             billingMode: "managed" as const,
-            credits: 0,
+            reservationId,
             priceVersion: PRICE_VERSION,
         };
 
@@ -137,10 +151,13 @@ export const generateImage = onCall(
                 inputTokens: response.usageMetadata?.promptTokenCount ?? 0,
                 outputTokens: response.usageMetadata?.candidatesTokenCount ?? 0,
             };
+            const cost = costMicroUsd(IMAGE_MODEL, usage);
+            const credits = await settleReservation(workspaceId, reservationId, microUsdToCredits(cost));
             await recordUsage(workspaceId, idempotencyKey, {
                 ...usageBase,
                 usage,
-                costMicroUsd: costMicroUsd(IMAGE_MODEL, usage),
+                costMicroUsd: cost,
+                credits,
                 status: "ok",
             });
 
@@ -153,10 +170,12 @@ export const generateImage = onCall(
                 error?.status === "RESOURCE_EXHAUSTED" ||
                 error?.message?.includes("429");
 
+            await releaseReservation(workspaceId, reservationId, "failed").catch(() => undefined);
             await recordUsage(workspaceId, idempotencyKey, {
                 ...usageBase,
                 usage: { inputTokens: 0, outputTokens: 0 },
                 costMicroUsd: 0,
+                credits: 0,
                 status: "failed",
                 error: errorMessage(error),
             });
@@ -184,7 +203,7 @@ export const enhanceImagePrompt = onCall(
         const uid = request.auth.uid;
         const workspaceId = await ensureWorkspace(uid);
         const result = await runAI(
-            { workspaceId, uid, feature: "editor.enhanceImagePrompt", managedModel: EDITOR_TEXT_MODEL, chargeCredits: false, dailyCap: textCap },
+            { workspaceId, uid, feature: "editor.enhanceImagePrompt", managedModel: EDITOR_TEXT_MODEL, billing: "auto", chargeCredits: false, dailyCap: textCap },
             { ...buildImagePrompt(parsed.text), maxOutputTokens: 512 }
         );
 
@@ -211,6 +230,7 @@ export async function generatePostForUser(uid: string, data: unknown): Promise<{
             uid,
             feature: req.mode === "rephrase" ? "editor.rephrasePost" : "editor.generatePost",
             managedModel: EDITOR_TEXT_MODEL,
+            billing: "auto",
             chargeCredits: false,
             dailyCap: textCap,
         },

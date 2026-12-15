@@ -72,7 +72,7 @@ A web app that helps professionals and founders keep a consistent presence on **
 - **Automation, opt-in per persona:** automatic research starts about 90 minutes before each posting window and is skipped when 6 or more drafts wait, credits are low or the window has passed. Auto-publish is off by default, needs confirmation and schedules only drafts scoring at least 70/100, re-checking every rule at publish time.
 - **Safety:** **Stop all** halts research and approvals (posts already scheduled stay queued until you unschedule them); pause a single persona; audit and run logs; stuck runs are recovered or failed automatically.
 - **Try a demo:** sample drafts in a persona's voice without researching.
-- **Credits and keys:** every AI call costs credits and each workspace starts with 200 free trial credits, or you add your own **Gemini or OpenAI key** (kept in Google Secret Manager, shown only masked). A credits page shows usage and history; daily caps apply.
+- **Credits and keys:** each workspace gets **200 free AI credits every month**, used first. When they run out, your **default Google Gemini key** (the first one you add; you can change it) pays instead, for Autopilot, Create Post text and Ask, or AI pauses until the credits refill. AI images always use credits. A persona can also pin one key or use credits only. Keys are kept in Google Secret Manager and shown only masked (OpenAI keys are coming soon). Settings has AI keys and a Credits & usage page; daily caps apply.
 
 ### Planned (not built)
 

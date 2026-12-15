@@ -9,6 +9,8 @@ export interface AIConnection {
   label: string;
   keyHint: string;
   status: AIConnectionStatus;
+  /** The default key pays for AI once free credits are used up, and for Create Post and Ask. */
+  isDefault?: boolean;
   lastError?: string;
   lastValidatedAt?: Date;
   createdAt?: Date;

@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { KeyRound, Plus, RefreshCw, Trash2 } from "lucide-react"
+import { KeyRound, Plus, RefreshCw, Star, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -22,7 +22,9 @@ import {
 } from "@/components/ui/alert-dialog"
 import { useAuth } from "@/components/providers/auth-provider"
 import { SettingsSubpage } from "@/components/features/settings/SettingsSubpage"
-import { useAddAIConnection, useAIConnections, useRevokeAIConnection, useTestAIConnection } from "@/lib/query/hooks/use-ai-billing"
+import { useAddAIConnection, useAIConnections, useCreditWallet, useRevokeAIConnection, useSetDefaultAIConnection, useTestAIConnection } from "@/lib/query/hooks/use-ai-billing"
+import { Routes } from "@/lib/routes"
+import Link from "next/link"
 import { QueryError } from "@/components/features/autopilot/QueryError"
 import type { AIConnection, AIProviderId } from "@/types/ai"
 
@@ -69,7 +71,7 @@ function AddKeyDialog({ open, onOpenChange, userId }: { open: boolean; onOpenCha
                             <SelectTrigger id="key-provider"><SelectValue /></SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="gemini">Google Gemini</SelectItem>
-                                <SelectItem value="openai">OpenAI</SelectItem>
+                                <SelectItem value="openai" disabled>OpenAI (coming soon)</SelectItem>
                             </SelectContent>
                         </Select>
                     </div>
@@ -108,8 +110,10 @@ function AddKeyDialog({ open, onOpenChange, userId }: { open: boolean; onOpenCha
 function ConnectionRow({ connection, userId }: { connection: AIConnection; userId?: string }) {
     const test = useTestAIConnection(userId)
     const revoke = useRevokeAIConnection(userId)
+    const makeDefault = useSetDefaultAIConnection(userId)
     const [confirm, setConfirm] = useState(false)
-    const busy = test.isPending || revoke.isPending
+    const busy = test.isPending || revoke.isPending || makeDefault.isPending
+    const canBeDefault = connection.status === "active" && connection.provider === "gemini" && !connection.isDefault
 
     return (
         <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -121,6 +125,7 @@ function ConnectionRow({ connection, userId }: { connection: AIConnection; userI
                         <Badge variant={connection.status === "active" ? "published" : "draft"}>
                             {connection.status === "active" ? "Working" : "Key rejected"}
                         </Badge>
+                        {connection.isDefault && <Badge variant="scheduled">Default</Badge>}
                     </div>
                     <p className="text-xs text-muted-foreground">
                         {providerName(connection.provider)} · <span aria-hidden="true">{connection.keyHint}</span><span className="sr-only">key ending in {connection.keyHint.replace(/[^\w]/g, "")}</span>
@@ -129,7 +134,12 @@ function ConnectionRow({ connection, userId }: { connection: AIConnection; userI
                     {connection.lastError && <p className="text-xs text-destructive">{connection.lastError}</p>}
                 </div>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
+                {canBeDefault && (
+                    <Button variant="outline" size="sm" disabled={busy} onClick={() => makeDefault.mutate(connection.id)}>
+                        <Star className="mr-1 h-4 w-4" /> {makeDefault.isPending ? "Saving..." : "Make default"}
+                    </Button>
+                )}
                 <Button variant="outline" size="sm" disabled={busy} onClick={() => test.mutate(connection.id)}>
                     <RefreshCw className="mr-1 h-4 w-4" /> {test.isPending ? "Testing..." : "Test"}
                 </Button>
@@ -143,7 +153,7 @@ function ConnectionRow({ connection, userId }: { connection: AIConnection; userI
                     <AlertDialogHeader>
                         <AlertDialogTitle>Remove “{connection.label}”?</AlertDialogTitle>
                         <AlertDialogDescription>
-                            The key is deleted from Secret Manager. Personas using it switch to LinkedLoom credits.
+                            The key is deleted from Secret Manager. Personas using it follow the workspace default instead{connection.isDefault ? ", and your next working Gemini key becomes the default" : ""}.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
@@ -159,13 +169,24 @@ function ConnectionRow({ connection, userId }: { connection: AIConnection; userI
 export default function AIKeysPage() {
     const { user } = useAuth()
     const { data: connections = [], isLoading, error, refetch } = useAIConnections(user?.uid)
+    const { data: wallet } = useCreditWallet(user?.uid)
     const [open, setOpen] = useState(false)
+    const hasDefault = connections.some((c) => c.isDefault && c.status === "active")
 
     return (
         <SettingsSubpage
             title="AI keys"
-            description="Use your own Gemini or OpenAI key so personas bill your provider account instead of LinkedLoom credits."
+            description="Add your own Google Gemini key to keep AI running after your free credits are used. OpenAI keys are coming soon."
         >
+
+            <Card className="space-y-2 rounded-xl border border-[#e2e6ea] bg-white p-4 shadow-none">
+                <h2 className="text-sm font-semibold text-[#283139]">How AI is paid for</h2>
+                <ol className="list-decimal space-y-1 pl-5 text-xs leading-relaxed text-muted-foreground">
+                    <li>Your free credits come first: {wallet ? <strong className="text-foreground">{wallet.available} available</strong> : "200 free every month"}. They refill to 200 on the 1st of each month.</li>
+                    <li>When they run out, your <strong className="text-foreground">default key</strong> pays instead, for Autopilot, Create Post text and Ask. AI images always use credits. {hasDefault ? "" : "You have no default key yet."}</li>
+                    <li>With no credits and no key, AI tasks pause. A persona can also use a specific key or credits only (set on the persona). Need more credits? <Link href={Routes.SETTINGS_CONTACT} className="font-semibold text-primary underline underline-offset-2">Contact us</Link>.</li>
+                </ol>
+            </Card>
 
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e2e6ea] bg-white p-4">
                 <div>
@@ -185,7 +206,7 @@ export default function AIKeysPage() {
                 <Card className="p-10 text-center space-y-2">
                     <KeyRound className="mx-auto h-8 w-8 text-primary" />
                     <p className="font-medium text-foreground">No keys yet</p>
-                    <p className="text-sm text-muted-foreground">Personas use LinkedLoom credits until you add a key.</p>
+                    <p className="text-sm text-muted-foreground">Your free credits are used until you add a key. The first Gemini key you add becomes the default.</p>
                 </Card>
             ) : (
                 <div className="space-y-3">

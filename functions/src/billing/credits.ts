@@ -89,7 +89,8 @@ export async function reserveCredits(workspaceId: string, input: ReserveInput): 
         if (wallet.balance - wallet.reserved < amount) {
             throw new HttpsError(
                 "resource-exhausted",
-                `Not enough AI credits (need about ${amount}, have ${Math.max(0, wallet.balance - wallet.reserved)} available).`
+                `Not enough AI credits (need about ${amount}, have ${Math.max(0, wallet.balance - wallet.reserved)} available).`,
+                { kind: "insufficient_credits" }
             );
         }
         if (input.personaMonthlyLimit !== undefined) {
@@ -97,7 +98,8 @@ export async function reserveCredits(workspaceId: string, input: ReserveInput): 
             if (used + amount > input.personaMonthlyLimit) {
                 throw new HttpsError(
                     "resource-exhausted",
-                    `This persona's monthly credit limit (${input.personaMonthlyLimit}) would be exceeded.`
+                    `This persona's monthly credit limit (${input.personaMonthlyLimit}) would be exceeded.`,
+                    { kind: "persona_limit" }
                 );
             }
         }
@@ -179,5 +181,46 @@ export async function releaseReservation(workspaceId: string, reservationId: str
             reservationId,
             meta: { released: held, reason },
         });
+    });
+}
+
+/** Free credits every workspace gets each month (the balance is topped up to this on the 1st, UTC). */
+export const freeMonthlyCredits = () => Number(process.env.FREE_MONTHLY_CREDITS || 200);
+
+/** Credits that can be spent right now (balance minus what running requests hold). */
+export async function availableCredits(workspaceId: string): Promise<number> {
+    const data = (await walletRef(workspaceId).get()).data();
+    return Math.max(0, (data?.balance ?? 0) - (data?.reserved ?? 0));
+}
+
+/** "1 January": when the next monthly refill lands (always the 1st, UTC). */
+export function nextRefillLabel(now = new Date()): string {
+    const next = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+    return `1 ${next.toLocaleString("en-GB", { month: "long", timeZone: "UTC" })}`;
+}
+
+/**
+ * The monthly free credits: raises the balance to `freeMonthlyCredits()` if it is lower, once per calendar month
+ * (UTC). Unused credits do not pile up. Idempotent: the ledger entry `monthly-YYYYMM` is the marker, so a replay, a
+ * second caller or the scheduled job running after a lazy grant does nothing. The first month's top-up is 0 for a
+ * new workspace, because the trial credits already fill the balance.
+ */
+export async function grantMonthlyCredits(
+    workspaceId: string,
+    month = monthKey()
+): Promise<{ applied: boolean; granted: number; balance: number }> {
+    const target = freeMonthlyCredits();
+    return getFirestore().runTransaction(async (tx) => {
+        const id = `monthly-${month}`;
+        const entry = await tx.get(ledgerRef(workspaceId).doc(id));
+        const wallet = await readWallet(tx, workspaceId);
+        if (entry.exists) return { applied: false, granted: 0, balance: wallet.balance };
+        const granted = Math.max(0, target - wallet.balance);
+        const balance = wallet.balance + granted;
+        if (granted > 0) {
+            tx.set(walletRef(workspaceId), { balance, reserved: wallet.reserved, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+        }
+        writeLedger(tx, workspaceId, id, { type: "grant", amount: granted, balanceAfter: balance, meta: { reason: "monthly", month, topUpTo: target } });
+        return { applied: true, granted, balance };
     });
 }

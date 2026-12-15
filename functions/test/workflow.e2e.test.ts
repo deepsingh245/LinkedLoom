@@ -293,14 +293,15 @@ describe("scheduled research", () => {
         expect(done).toMatchObject({ status: "completed", trigger: "retry", retryOf: run.id });
     });
 
-    it("skips scheduled runs when credits are too low (own-key personas are exempt)", async () => {
+    it("skips scheduled runs when credits are too low and there is no default key (pinned-key personas are exempt)", async () => {
         const { c, personaId } = await setup("lowcredit", { autoRun: true });
         await adminDb().doc(`workspaces/${c.uid}/creditWallets/main`).update({ balance: 5 });
         await makeDue(c.uid, personaId);
         expect(outcomeFor(await dispatch(), personaId).outcome).toBe("skipped");
         const [run] = await runs(c);
         expect(run.status).toBe("skipped");
-        expect(run.reason).toMatch(/Low credits: 5 available/);
+        // Default billing (no pinned key, no default key): credits first, then nothing, so the run is skipped with the out-of-credits message.
+        expect(run.reason).toMatch(/out of AI credits/i);
         expect(await usage(c)).toHaveLength(0);
     });
 

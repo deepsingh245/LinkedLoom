@@ -10,10 +10,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/components/providers/auth-provider";
 import { browserTimeZone } from "@/lib/autopilot/persona-draft";
 import { clearAskSession, loadAskSession, saveAskSession } from "@/lib/ask-linkedloom/session";
-import { callableErrorMessage } from "@/lib/firebase/errors";
+import { callableErrorMessage, isOutOfCreditsError } from "@/lib/firebase/errors";
 import { AUTOPILOT_AVAILABLE } from "@/lib/marketing";
 import { useAskLinkedLoom, useConfirmAskAction } from "@/lib/query/hooks/use-ask-linkedloom";
-import { autopilotPersonaRoute } from "@/lib/routes";
+import { autopilotPersonaRoute, Routes } from "@/lib/routes";
 import { successToast } from "@/lib/toast";
 import type { AskActionState, AskConversationMessage, AskPendingAction, AskPendingDraft } from "@/types/ask-linkedloom";
 
@@ -72,7 +72,7 @@ export function AskLinkedLoomPanel({ open, onOpenChange, workspaceId }: AskLinke
   const [input, setInput] = useState("");
   const [pendingDraft, setPendingDraft] = useState<AskPendingDraft | null>(null);
   const [idempotencyKey, setIdempotencyKey] = useState<string>(() => makeIdempotencyKey());
-  const [errorState, setErrorState] = useState<{ message: string; retryMessage: string } | null>(null);
+  const [errorState, setErrorState] = useState<{ message: string; retryMessage: string; outOfCredits?: boolean } | null>(null);
   const [liveAnnouncement, setLiveAnnouncement] = useState("");
 
   const askMutation = useAskLinkedLoom(user?.uid);
@@ -106,7 +106,9 @@ export function AskLinkedLoomPanel({ open, onOpenChange, workspaceId }: AskLinke
 
   useEffect(() => {
     if (open) {
-      openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      // The launcher unmounts while the panel is open, so focus is on <body> by now; only a real element outside the panel counts as the opener.
+      const active = document.activeElement;
+      openerRef.current = active instanceof HTMLElement && active !== document.body && !active.closest("[role=dialog]") ? active : null;
     }
   }, [open]);
 
@@ -205,7 +207,7 @@ export function AskLinkedLoomPanel({ open, onOpenChange, workspaceId }: AskLinke
         error,
         "Could not reach Ask LinkedLoom. Your draft details are kept—please try again."
       );
-      setErrorState({ message: msg, retryMessage: text });
+      setErrorState({ message: msg, retryMessage: text, outOfCredits: isOutOfCreditsError(error) });
       setLiveAnnouncement(`Error: ${msg}`);
     }
   };
@@ -435,6 +437,17 @@ export function AskLinkedLoomPanel({ open, onOpenChange, workspaceId }: AskLinke
             >
               <p>{errorState.message}</p>
               <div className="flex flex-wrap gap-2">
+                {errorState.outOfCredits && (
+                  <>
+                    <Button asChild size="sm" className="h-9 text-xs">
+                      <Link href={Routes.SETTINGS_AI_KEYS} onClick={() => onOpenChange(false)}>Add an AI key</Link>
+                    </Button>
+                    <Button asChild size="sm" variant="outline" className="h-9 text-xs">
+                      <Link href={Routes.SETTINGS_CONTACT} onClick={() => onOpenChange(false)}>Contact us</Link>
+                    </Button>
+                  </>
+                )}
+                {!errorState.outOfCredits && (
                 <Button
                   type="button"
                   size="sm"
@@ -446,6 +459,7 @@ export function AskLinkedLoomPanel({ open, onOpenChange, workspaceId }: AskLinke
                   <RotateCcw className="mr-1.5 size-3.5" aria-hidden="true" />
                   Retry
                 </Button>
+                )}
                 {pendingDraft && (
                   <Button
                     type="button"

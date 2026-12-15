@@ -128,7 +128,9 @@ export function createToolDeps(db: () => Firestore = getFirestore): ToolDeps {
             },
             connections: async (workspaceId) => {
                 const snap = await workspaceRef(workspaceId).collection("aiConnections").get();
-                return snap.docs.map((d) => ({ id: d.id, label: text(d.data().label, 80), provider: String(d.data().provider ?? ""), status: String(d.data().status ?? "active") }));
+                return snap.docs
+                    .filter((d) => d.data().status !== "revoked")
+                    .map((d) => ({ id: d.id, label: text(d.data().label, 80), provider: String(d.data().provider ?? ""), status: String(d.data().status ?? "active"), isDefault: d.data().isDefault === true }));
             },
             linkedinConnected: async (uid) => {
                 const s = await linkedinStatus(uid);

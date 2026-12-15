@@ -3,6 +3,7 @@ import { logger } from "firebase-functions/v2";
 import { HttpsError } from "firebase-functions/v2/https";
 import type { Firestore } from "firebase-admin/firestore";
 import { releaseReservation, reserveCredits, settleReservation } from "../billing/credits";
+import { isInsufficientCredits, resolveBilling, resolveDefaultKey } from "../ai-core/billing-source";
 import { runAITools } from "../ai-core/execute";
 import { costMicroUsd, creditsFor, microUsdToCredits } from "../ai-core/pricing";
 import { usageRecordsRef } from "../ai-core/usage";
@@ -19,7 +20,8 @@ const ASK_MODEL = { provider: "gemini" as const, model: "gemini-3.5-flash-lite" 
 const ASK_DAILY_CAP = Number(process.env.ASK_DAILY_CAP || 100);
 /**
  * A message is charged once, however many model steps it takes: credits are held up front (a typical bounded turn), then the
- * real cost of all steps is settled (at least 1 credit) and the rest is released. Clicking Confirm on a card makes no model call and is free.
+ * real cost of all steps is settled (at least 1 credit) and the rest is released. When credits are used up the message runs on the
+ * workspace's default key instead (no hold, no credits). Clicking Confirm on a card makes no model call and is free.
  */
 export const ASK_RESERVE_CREDITS = creditsFor(ASK_MODEL.model, { inputTokens: 6000, outputTokens: 1800 });
 const MAX_MODEL_STEPS = 5;
@@ -56,12 +58,26 @@ export interface ModelDriver {
 
 export function createLiveDriver(params: { uid: string; workspaceId: string; turnId: string }): ModelDriver {
     let reservationId: string | undefined;
+    // Set when the message is paid with the workspace's default key instead of credits.
+    let keyId: string | undefined;
     let usedMicroUsd = 0;
     // The usage record that shows the message's credits (steps themselves are recorded at 0).
     let firstRecordKey: string | undefined;
     return {
         async begin() {
-            reservationId = await reserveCredits(params.workspaceId, { amount: ASK_RESERVE_CREDITS, idempotencyKey: `ask_${params.turnId}`, feature: "ask.turn" });
+            // Credits first (hold up front), then the default key; with neither the message is refused before any model call.
+            const choice = await resolveBilling(params.workspaceId, { needCredits: ASK_RESERVE_CREDITS });
+            if (choice.mode === "byok") {
+                keyId = choice.connectionId;
+                return;
+            }
+            try {
+                reservationId = await reserveCredits(params.workspaceId, { amount: ASK_RESERVE_CREDITS, idempotencyKey: `ask_${params.turnId}`, feature: "ask.turn" });
+            } catch (error) {
+                // Another request used the credits between the check and the hold.
+                if (!isInsufficientCredits(error)) throw error;
+                keyId = (await resolveDefaultKey(params.workspaceId)).connectionId;
+            }
         },
         async finish() {
             if (!reservationId) return;
@@ -84,6 +100,7 @@ export function createLiveDriver(params: { uid: string; workspaceId: string; tur
                     uid: params.uid,
                     feature: "ask.turn",
                     managedModel: ASK_MODEL,
+                    ...(keyId ? { connectionId: keyId } : {}),
                     chargeCredits: false,
                     idempotencyKey: `ask_${params.turnId}_${index}`,
                     // One turn = one count against the daily cap, however many model steps it takes.

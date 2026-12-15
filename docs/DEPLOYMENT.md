@@ -124,7 +124,9 @@ REDDIT_MAX_POSTS_PER_DAY=5
 # AI (Autopilot Phase 2) – managed keys LinkedLoom pays for
 OPENAI_API_KEY=                 # only needed if managed calls use OpenAI (default managed provider is Gemini)
 AUTOPILOT_TRIAL_CREDITS=200     # credits every new workspace starts with
-EDITOR_TEXT_DAILY_CAP=100       # Create Post text generations per user per day (metered, free)
+FREE_MONTHLY_CREDITS=200        # free credits every workspace is topped up to on the 1st of each month (UTC)
+# BYOK_OPENAI_ENABLED=true      # OpenAI keys are "coming soon" and off; set true only once Ask and web search work with them
+EDITOR_TEXT_DAILY_CAP=100       # Create Post text generations per user per day (metered, not charged)
 EDITOR_IMAGE_DAILY_CAP=30       # Create Post images per user per day
 BYOK_DAILY_CALL_CAP=200         # AI calls per workspace per day on users' own keys
 AUTOPILOT_DAILY_RUNS=10         # research runs per workspace per day
@@ -312,7 +314,7 @@ Ask LinkedLoom (the panel in the app shell) is a tool-calling assistant: Gemini 
 
 1. Rules: deploy `firestore.rules` (adds `workspaces/{id}/askSessions`, readable by its owner only, never writable by a client).
 2. **TTL policy** (Console → Firestore → Time-to-live): collection group `askSessions`, field `expiresAt`. The privacy page says chats expire after 24 hours; without the policy they are only *ignored* after 24 hours, not deleted.
-3. Daily cap: `ASK_DAILY_CAP` (default 100 messages per workspace per day, counted once per message however many model steps it takes). Every model call is metered in `usageRecords` (feature `ask.turn`), and each message is charged to the workspace's AI credits once: a hold of `ASK_RESERVE_CREDITS` is taken before the first model call (the message is refused with "Not enough AI credits" if the balance can't cover it), then settled for the real cost, never less than 1 credit; the hold is released if no model usage was recorded. Clicking Confirm or Cancel on a prepared action is free. Discovery Engine calls are not charged to users. ⚠️ `gemini-3.5-flash-lite` has no entry in `ai-core/pricing.ts`, so cost is estimated with the conservative fallback price; add the real price and bump `PRICE_VERSION`.
+3. Daily cap: `ASK_DAILY_CAP` (default 100 messages per workspace per day, counted once per message however many model steps it takes). Every model call is metered in `usageRecords` (feature `ask.turn`), and each message is paid once, by credits first and then the workspace's default Gemini key (see `ai-core/billing-source.ts`). Paid with credits: a hold of `ASK_RESERVE_CREDITS` is taken before the first model call (the message is refused with "Not enough AI credits" if the balance can't cover it), then settled for the real cost, never less than 1 credit; the hold is released if no model usage was recorded. Clicking Confirm or Cancel on a prepared action is free. Discovery Engine calls are not charged to users. ⚠️ `gemini-3.5-flash-lite` has no entry in `ai-core/pricing.ts`, so cost is estimated with the conservative fallback price; add the real price and bump `PRICE_VERSION`.
 4. Confirmations: `confirmAskLinkedLoomAction` runs the one action the assistant prepared (publish now, approve a draft, auto-publish on, Stop all, delete a persona, remove an AI key). It uses the `publish` rate bucket for publishing and `action` for the rest, and each action is claimed exactly once.
 
 **Discovery Engine (optional, off by default).** Used by Ask (product knowledge search) and by Autopilot (ranking candidate articles in Step 2, grounding score for drafts in Step 6). Every call falls back silently to the existing behaviour when it is off, slow or failing.

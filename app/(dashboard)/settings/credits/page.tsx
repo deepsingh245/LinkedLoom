@@ -7,7 +7,10 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Pagination, usePagination } from "@/components/ui/pagination"
 import { useAuth } from "@/components/providers/auth-provider"
 import { SettingsSubpage } from "@/components/features/settings/SettingsSubpage"
-import { useCreditLedger, useCreditWallet, useUsageRecords } from "@/lib/query/hooks/use-ai-billing"
+import { useAIConnections, useCreditLedger, useCreditWallet, useUsageRecords } from "@/lib/query/hooks/use-ai-billing"
+import { nextRefillLabel } from "@/lib/firebase/errors"
+import { Routes } from "@/lib/routes"
+import Link from "next/link"
 import { usePersonas } from "@/lib/query/hooks/use-autopilot"
 import type { LedgerEntry } from "@/types/ai"
 
@@ -27,7 +30,7 @@ const FEATURE_LABELS: Record<string, string> = {
 }
 
 function ledgerLabel(e: LedgerEntry): string {
-    if (e.type === "grant") return e.meta?.reason === "trial" ? "Trial credits" : "Credits added"
+    if (e.type === "grant") return e.meta?.reason === "trial" ? "Trial credits" : e.meta?.reason === "monthly" ? "Monthly free credits" : "Credits added"
     if (e.type === "consumption") return "AI usage"
     if (e.type === "reservation") return "Held for a request"
     if (e.type === "release") return "Hold released"
@@ -50,6 +53,8 @@ export default function CreditsPage() {
     const { data: ledger = [] } = useCreditLedger(user?.uid)
     const { data: usage = [] } = useUsageRecords(user?.uid)
     const { data: personas = [] } = usePersonas(user?.uid)
+    const { data: connections = [] } = useAIConnections(user?.uid)
+    const defaultKey = connections.find((c) => c.isDefault)
 
     const month = useMemo(() => {
         const now = new Date()
@@ -78,18 +83,26 @@ export default function CreditsPage() {
     return (
         <SettingsSubpage
             title="Credits & usage"
-            description="Credits pay for AI that runs on LinkedLoom's keys. Your own keys and Create Post don't use credits. Each Ask LinkedLoom message uses at least 1 credit."
+            description="Every workspace gets free credits each month. They pay for Autopilot runs, Ask LinkedLoom messages (at least 1 credit each) and AI images. When they run out, your default AI key pays instead."
         >
 
             {walletLoading ? (
                 <div className="grid gap-4 md:grid-cols-3">{Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-28 rounded-2xl" />)}</div>
             ) : (
                 <div className="grid gap-4 md:grid-cols-3">
-                    <Stat label="Available credits" value={wallet?.available ?? 0} hint={wallet?.reserved ? `${wallet.reserved} held for running requests` : undefined} />
+                    <Stat label="Available credits" value={wallet?.available ?? 0} hint={wallet?.reserved ? `${wallet.reserved} held for running requests. Free credits refill on ${nextRefillLabel()}.` : `Free credits refill on ${nextRefillLabel()}.`} />
                     <Stat label="Credits used this month" value={month.credits} />
-                    <Stat label="AI requests this month" value={month.calls} hint="Includes Create Post (metered, free)" />
+                    <Stat label="AI requests this month" value={month.calls} hint="Includes Create Post text, which is metered and doesn't spend credits" />
                 </div>
             )}
+
+            <Card className="rounded-xl border border-[#e2e6ea] bg-white p-4 shadow-none">
+                <h2 className="text-sm font-semibold text-[#283139]">Where AI is billed</h2>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                    Credits are used first. After that, {defaultKey ? <>your default key <strong className="text-foreground">{defaultKey.label}</strong> pays</> : <>your default AI key would pay, but you haven&apos;t added one</>}. With neither, AI tasks pause until the credits refill.{" "}
+                    <Link href={Routes.SETTINGS_AI_KEYS} className="font-semibold text-primary underline underline-offset-2">Manage AI keys</Link>
+                </p>
+            </Card>
 
             <div className="grid gap-4 lg:grid-cols-2">
                 <Card className="rounded-xl border border-[#e2e6ea] bg-white p-5 shadow-none">
@@ -116,7 +129,7 @@ export default function CreditsPage() {
                         <p className="text-sm text-muted-foreground">No credit activity yet.</p>
                     ) : (
                         <div className="space-y-2">
-                            {ledger.filter((e) => e.type !== "reservation" && e.type !== "release").slice(0, 20).map((e) => (
+                            {ledger.filter((e) => e.type !== "reservation" && e.type !== "release" && !(e.type === "grant" && e.amount === 0)).slice(0, 20).map((e) => (
                                 <div key={e.id} className="flex items-center justify-between gap-3 text-sm">
                                     <div className="min-w-0">
                                         <p className="text-foreground">{ledgerLabel(e)}</p>

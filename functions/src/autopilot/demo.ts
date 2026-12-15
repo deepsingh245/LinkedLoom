@@ -1,6 +1,7 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { FieldValue } from "firebase-admin/firestore";
 import { z } from "zod";
+import { personaBilling } from "../ai-core/billing-source";
 import { runAIStructured } from "../ai-core/execute";
 import { consumeDailyQuota } from "../ai-core/usage";
 import { parse, requireUid } from "../shared/callable";
@@ -74,7 +75,7 @@ export const runPersonaDemo = onCall({ timeoutSeconds: 120 }, async (request) =>
             uid,
             feature: "autopilot.demo",
             personaId,
-            connectionId: persona.ai.connectionId,
+            ...personaBilling(persona.ai),
             modelProfile: persona.ai.modelProfile,
             chargeCredits: true,
             personaMonthlyLimit: persona.ai.monthlyCreditLimit,

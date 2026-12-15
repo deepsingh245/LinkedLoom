@@ -44,6 +44,7 @@ export type AuditAction =
     | "ai.connection.add"
     | "ai.connection.test"
     | "ai.connection.revoke"
+    | "ai.connection.default"
     | "credits.grant"
     | "persona.testGenerate"
     | "persona.demo"

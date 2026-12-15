@@ -84,6 +84,8 @@ export const personaInputSchema = z
         }),
         ai: z.object({
             connectionId: z.string().trim().max(128).optional(),
+            // No pinned key: "default" (or absent) = LinkedLoom credits first, then the workspace's default key; "credits" = credits only.
+            billing: z.enum(["default", "credits"]).optional(),
             modelProfile: z.enum(MODEL_PROFILES),
             monthlyCreditLimit: z.number().int().min(0).max(L.monthlyCreditLimitMax),
         }),

@@ -2,7 +2,8 @@ import { randomUUID } from "crypto";
 import { HttpsError } from "firebase-functions/v2/https";
 import { logger } from "firebase-functions/v2";
 import { releaseReservation, reserveCredits, settleReservation } from "../billing/credits";
-import { resolveConnectionKey } from "./connections-store";
+import { isInsufficientCredits, resolveBilling, resolveDefaultKey } from "./billing-source";
+import { markConnectionInvalid, resolveConnectionKey } from "./connections-store";
 import { costMicroUsd, estimateMaxCredits, microUsdToCredits, PRICE_VERSION } from "./pricing";
 import { getProvider } from "./providers";
 import { isMockEnabled } from "./providers/mock";
@@ -33,8 +34,13 @@ export interface RunContext {
     /** e.g. "editor.generatePost", "autopilot.testGenerate" */
     feature: string;
     personaId?: string;
-    /** BYOK connection; omitted = managed (LinkedLoom key). */
+    /** BYOK connection pinned by the caller (a persona's chosen key). */
     connectionId?: string;
+    /**
+     * "auto" (no pinned key): LinkedLoom credits while the workspace has them, then the workspace's default key, else stop
+     * (billing-source.ts). Omitted and no `connectionId` = LinkedLoom credits only.
+     */
+    billing?: "auto";
     modelProfile?: ModelProfile;
     /** Pin an exact managed model (editor keeps its current model). */
     managedModel?: { provider: ProviderId; model: string };
@@ -98,21 +104,42 @@ async function run<R extends AIResult>(
     const idempotencyKey = ctx.idempotencyKey ?? randomUUID();
 
     // 1. Credentials + model
-    let provider: ProviderId;
-    let apiKey: string;
-    let billingMode: BillingMode;
-    let model: string;
-    if (ctx.connectionId) {
-        const resolved = await resolveConnectionKey(ctx.workspaceId, ctx.connectionId);
+    const promptChars = prompt.prompt.length + (prompt.system?.length ?? 0);
+    let provider!: ProviderId;
+    let apiKey!: string;
+    let billingMode!: BillingMode;
+    let model!: string;
+    let keyId: string | undefined;
+    const useKey = async (connectionId: string) => {
+        const resolved = await resolveConnectionKey(ctx.workspaceId, connectionId);
         provider = resolved.provider;
         apiKey = resolved.apiKey;
         billingMode = "byok";
+        keyId = connectionId;
         model = resolveModel(provider, ctx.modelProfile ?? "balanced").id;
-    } else {
+    };
+    const useCredits = () => {
         provider = ctx.managedModel?.provider ?? DEFAULT_MANAGED_PROVIDER;
         model = ctx.managedModel?.model ?? resolveModel(provider, ctx.modelProfile ?? "balanced").id;
         apiKey = managedKey(provider);
         billingMode = "managed";
+        keyId = undefined;
+    };
+    const auto = !ctx.connectionId && ctx.billing === "auto";
+    if (ctx.connectionId) {
+        await useKey(ctx.connectionId);
+    } else if (auto) {
+        // Credits first (the free monthly credits), then the default key, else stop.
+        const managedProvider = ctx.managedModel?.provider ?? DEFAULT_MANAGED_PROVIDER;
+        const managedModelId = ctx.managedModel?.model ?? resolveModel(managedProvider, ctx.modelProfile ?? "balanced").id;
+        const needCredits = ctx.chargeCredits ?
+            estimateMaxCredits(managedModelId, promptChars, prompt.maxOutputTokens) + microUsdToCredits(prompt.extraMaxCostMicroUsd ?? 0) :
+            1;
+        const choice = await resolveBilling(ctx.workspaceId, { needCredits });
+        if (choice.mode === "byok") await useKey(choice.connectionId);
+        else useCredits();
+    } else {
+        useCredits();
     }
 
     // 2. Quotas (abuse protection; BYOK still uses our infrastructure)
@@ -122,17 +149,24 @@ async function run<R extends AIResult>(
     }
 
     // 3. Reserve credits for the worst case
-    const charge = billingMode === "managed" && ctx.chargeCredits;
-    const promptChars = prompt.prompt.length + (prompt.system?.length ?? 0);
-    const reservationId = charge ?
-        await reserveCredits(ctx.workspaceId, {
-            amount: estimateMaxCredits(model, promptChars, prompt.maxOutputTokens) + microUsdToCredits(prompt.extraMaxCostMicroUsd ?? 0),
-            idempotencyKey,
-            feature: ctx.feature,
-            personaId: ctx.personaId,
-            personaMonthlyLimit: ctx.personaMonthlyLimit,
-        }) :
-        undefined;
+    let reservationId: string | undefined;
+    if (billingMode === "managed" && ctx.chargeCredits) {
+        try {
+            reservationId = await reserveCredits(ctx.workspaceId, {
+                amount: estimateMaxCredits(model, promptChars, prompt.maxOutputTokens) + microUsdToCredits(prompt.extraMaxCostMicroUsd ?? 0),
+                idempotencyKey,
+                feature: ctx.feature,
+                personaId: ctx.personaId,
+                personaMonthlyLimit: ctx.personaMonthlyLimit,
+            });
+        } catch (error) {
+            // The balance dropped between the check and the hold (another request used it): pay with the default key instead.
+            if (!(auto && isInsufficientCredits(error))) throw error;
+            const fallback = await resolveDefaultKey(ctx.workspaceId);
+            await useKey(fallback.connectionId);
+            await consumeDailyQuota(ctx.workspaceId, "byok", BYOK_DAILY_CALLS, "Daily AI call limit for your own keys reached. Try again tomorrow.");
+        }
+    }
 
     const base = {
         feature: ctx.feature,
@@ -154,6 +188,10 @@ async function run<R extends AIResult>(
         const providerError = error instanceof ProviderError ? error : new ProviderError("ambiguous", errorMessage(error, [apiKey]));
         // Never charge on failure. Ambiguous outcomes are absorbed by us and flagged for reconciliation.
         if (reservationId) await releaseReservation(ctx.workspaceId, reservationId, providerError.kind);
+        // The provider rejected the user's own key: mark it, so AI keys and the billing rule see it too.
+        if (keyId && providerError.kind === "auth") {
+            await markConnectionInvalid(ctx.workspaceId, keyId, "The provider rejected this API key.").catch(() => undefined);
+        }
         const status: UsageStatus = providerError.kind === "ambiguous" ? "ambiguous" : "failed";
         // Failures get their own record id: a retry of the same operation can then record its success under the key.
         await recordUsage(ctx.workspaceId, `${idempotencyKey}~${status}-${Date.now()}`, {

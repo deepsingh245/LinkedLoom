@@ -1,4 +1,5 @@
 import { FieldValue, Timestamp, type DocumentData, type DocumentReference } from "firebase-admin/firestore";
+import { personaBilling } from "../../ai-core/billing-source";
 import { assertConnectionUsable } from "../../ai-core/connections-store";
 import { runAIGrounded, runAIStructured, type RunContext } from "../../ai-core/execute";
 import { GROUNDING_COST_MICRO_USD_PER_QUERY } from "../../ai-core/pricing";
@@ -181,7 +182,7 @@ export function buildStepCtx(input: {
             uid: input.uid,
             feature: `autopilot.research.${feature}`,
             personaId: input.personaId,
-            connectionId: persona.ai.connectionId,
+            ...personaBilling(persona.ai),
             modelProfile: persona.ai.modelProfile,
             chargeCredits: true,
             personaMonthlyLimit: persona.ai.monthlyCreditLimit,
