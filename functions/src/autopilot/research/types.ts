@@ -53,6 +53,11 @@ export interface RunStats {
     draftsRejected: number;
     aiCalls: number;
     credits: number;
+    /** Set only when Discovery Engine ranked the shortlist (step 2): how many articles it ordered. */
+    rankedCandidates?: number;
+    /** Set only when Discovery Engine grounding ran (step 6): drafts checked and their average support, 0–100. */
+    groundingChecked?: number;
+    groundingAvgScore?: number;
 }
 
 export const emptyStats = (): RunStats => ({
