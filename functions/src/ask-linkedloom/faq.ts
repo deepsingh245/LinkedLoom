@@ -31,8 +31,8 @@ export const FAQ_ENTRIES: FaqEntry[] = [
         answer:
             "By default, Autopilot runs on LinkedLoom's managed AI with a per-persona monthly credit limit. You can also bring your own Gemini or OpenAI API key under AI keys (keys are stored in Secret Manager and only shown masked).",
         links: [
-            { label: "Manage AI keys", href: "/autopilot/ai" },
-            { label: "View credits & usage", href: "/autopilot/credits" },
+            { label: "Manage AI keys", href: "/settings/ai-keys" },
+            { label: "View credits & usage", href: "/settings/credits" },
         ],
     },
     {

@@ -12,7 +12,7 @@ import { signIn } from "./support/auth";
 const PUBLIC = ["/", "/contact", "/login", "/register", "/privacy", "/terms"];
 const APP = [
     "/dashboard", "/create", "/schedule", "/calendar", "/analytics",
-    "/autopilot", "/autopilot/new", "/autopilot/studio", "/autopilot/ai", "/autopilot/credits",
+    "/autopilot", "/autopilot/new", "/autopilot/studio", "/settings/ai-keys", "/settings/credits",
     "/settings/profile", "/settings/preferences", "/settings/connections", "/settings/billing", "/settings/contact",
 ];
 

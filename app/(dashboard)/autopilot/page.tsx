@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, AudioLines, ChevronDown, Coins, FileCheck2, KeyRound, Pause, Plus, Search, Settings2, Sparkles } from "lucide-react";
+import { AlertTriangle, AudioLines, ChevronDown, FileCheck2, Pause, Plus, Search, Settings2, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -101,9 +101,6 @@ export default function AutopilotPage() {
                     <DropdownMenuContent align="end" className="w-56">
                         <DropdownMenuLabel className="text-xs text-muted-foreground">Autopilot settings</DropdownMenuLabel>
                         <DropdownMenuItem asChild><Link href={Routes.AUTOPILOT_STUDIO}><AudioLines className="mr-2 h-4 w-4" />Writing voices</Link></DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem asChild><Link href={Routes.AUTOPILOT_AI}><KeyRound className="mr-2 h-4 w-4" />AI keys</Link></DropdownMenuItem>
-                        <DropdownMenuItem asChild><Link href={Routes.AUTOPILOT_CREDITS}><Coins className="mr-2 h-4 w-4" />Credits &amp; usage</Link></DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
                 </div>

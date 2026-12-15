@@ -106,7 +106,7 @@ const SECRET_PATTERNS = [/\bsk-[A-Za-z0-9_-]{16,}/, /\bAIza[0-9A-Za-z_-]{25,}/, 
 export const looksLikeSecret = (text: string) => SECRET_PATTERNS.some((re) => re.test(text));
 
 export const SECRET_REPLY = "That looks like an API key or token. Please don't paste keys into chat. I did not save or send that message. To add your own AI key, use the AI keys page.";
-export const SECRET_LINKS: AskLink[] = [{ label: "Open AI keys", href: "/autopilot/ai" }];
+export const SECRET_LINKS: AskLink[] = [{ label: "Open AI keys", href: "/settings/ai-keys" }];
 
 // ---- prompt ------------------------------------------------------------------------------------------------
 

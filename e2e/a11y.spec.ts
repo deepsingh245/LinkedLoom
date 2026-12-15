@@ -42,7 +42,7 @@ async function ready(page: Page, route: string) {
 const PUBLIC = ["/", "/contact", "/login", "/register", "/forgot-password", "/privacy", "/terms", "/this-page-does-not-exist"];
 const APP = [
     "/dashboard", "/schedule", "/calendar", "/analytics",
-    "/autopilot", "/autopilot/new", "/autopilot/studio", "/autopilot/ai", "/autopilot/credits",
+    "/autopilot", "/autopilot/new", "/autopilot/studio", "/settings/ai-keys", "/settings/credits",
     "/settings/profile", "/settings/preferences", "/settings/connections", "/settings/billing", "/settings/contact",
 ];
 

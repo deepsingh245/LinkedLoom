@@ -336,7 +336,7 @@ export async function processAskTurn(
             reply: connCheck.message!,
             pendingDraft: merged,
             missingFields: computeMissingFields(merged),
-            ...(connCheck.status === "missing" ? { links: [{ label: "Open AI keys", href: "/autopilot/ai" }] } : {}),
+            ...(connCheck.status === "missing" ? { links: [{ label: "Open AI keys", href: "/settings/ai-keys" }] } : {}),
             adapter: deps.extractor.adapter,
         };
     }

@@ -102,8 +102,8 @@ A web app that helps professionals and founders keep a consistent presence on **
 | Calendar | `/calendar` (`?date=yyyy-mm-dd`) |
 | Analytics | `/analytics` |
 | Autopilot (personas, Stop all, company context, approval inbox, research runs) | `/autopilot` |
-| New or edit persona, Writing voices, AI keys, Credits | `/autopilot/new`, `/autopilot/[personaId]`, `/autopilot/studio`, `/autopilot/ai`, `/autopilot/credits` |
-| Settings | `/settings/profile`, `/preferences`, `/connections`, `/billing` (UI only), `/contact` |
+| New or edit persona, Writing voices | `/autopilot/new`, `/autopilot/[personaId]`, `/autopilot/studio` |
+| Settings | `/settings/profile`, `/preferences`, `/connections`, `/ai-keys`, `/credits`, `/billing` (UI only), `/contact` |
 | Operations (admin accounts only) | `/admin/ops` |
 
 Autopilot pages and navigation appear only with `NEXT_PUBLIC_AUTOPILOT_ENABLED=true`.

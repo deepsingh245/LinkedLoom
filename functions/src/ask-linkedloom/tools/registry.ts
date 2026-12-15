@@ -134,7 +134,7 @@ export const TOOLS: ToolDef[] = [
         description: "List the person's saved AI provider keys by label and provider (never the keys).",
         schema: z.object({}).strict(),
         when: autopilotOn,
-        run: async (ctx) => out({ connections: await ctx.deps.workspace.connections(ctx.workspaceId) }, { links: [{ label: "Open AI keys", href: "/autopilot/ai" }] }),
+        run: async (ctx) => out({ connections: await ctx.deps.workspace.connections(ctx.workspaceId) }, { links: [{ label: "Open AI keys", href: "/settings/ai-keys" }] }),
     },
 
     // ------------------------------------------------------------------ Tier 2: reversible writes
@@ -436,7 +436,7 @@ export const TOOLS: ToolDef[] = [
         },
         execute: async (ctx, a) => {
             const r = await ctx.deps.invoke("revokeAIConnection", ctx.uid, { connectionId: a.connectionId });
-            return { reply: "The AI key is removed.", result: r, links: [{ label: "Open AI keys", href: "/autopilot/ai" }], mutated: ["autopilot"] };
+            return { reply: "The AI key is removed.", result: r, links: [{ label: "Open AI keys", href: "/settings/ai-keys" }], mutated: ["autopilot"] };
         },
     },
 ];

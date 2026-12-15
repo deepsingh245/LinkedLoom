@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -45,9 +45,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         setLastPath(pathname);
         setOpen(false);
     }
+    // Apply the saved theme only when the saved value itself changes (first load, or another device). Re-applying it on
+    // every render would undo a toggle for a moment, until the new choice finishes saving: the page flickered back and forth.
+    const lastSavedTheme = useRef<string | undefined>(undefined);
     useEffect(() => {
         const savedTheme = profile?.preferences?.theme;
-        if (savedTheme) setTheme(savedTheme);
+        if (!savedTheme || savedTheme === lastSavedTheme.current) return;
+        lastSavedTheme.current = savedTheme;
+        setTheme(savedTheme);
     }, [profile?.preferences?.theme, setTheme]);
     useEffect(() => {
         applyDisplayPreferences(mergePreferences(profile?.preferences));
@@ -142,7 +147,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 function SettingsNavigation() {
     const pathname = usePathname();
     return (
-        <nav aria-label="Settings sections" className="flex max-w-full flex-wrap gap-1 rounded-xl border border-border bg-card p-1">
+        <nav aria-label="Settings sections" className="flex w-fit max-w-full flex-wrap gap-1 rounded-xl border border-border bg-card p-1">
             {SETTINGS_SECTIONS.map((section) => {
                 const active = pathname === section.href || pathname.startsWith(`${section.href}/`);
                 return (
